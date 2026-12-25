@@ -1,3 +1,32 @@
+// The photo wall: choose where the rows break so that every row, the last one too, fills the width at nearly the same height.
+{
+  const wall = document.querySelector('.wall');
+  if (wall) {
+    const photos = [...wall.children], shapes = photos.map(a => +a.style.getPropertyValue('--r'));
+    let before = '';
+    const arrange = () => {
+      const width = wall.clientWidth, gap = parseFloat(getComputedStyle(wall).columnGap), aim = width < 560 ? 200 : 340;
+      const best = [{cost: 0}];
+      for (let end = 1; end <= shapes.length; end++) {
+        best[end] = {cost: Infinity};
+        for (let start = end - 1, sum = 0; start >= 0; start--) {
+          sum += shapes[start];
+          const tall = (width - gap * (end - start - 1)) / sum, cost = best[start].cost + Math.log(tall / aim) ** 2;
+          if (cost < best[end].cost) best[end] = {cost, start, sum};
+        }
+      }
+      const rows = [];
+      for (let end = shapes.length; end; end = best[end].start) rows.push([best[end].start, end, best[end].sum]);
+      if (before === (before = rows.join())) return;
+      wall.classList.add('even');
+      for (const [start, end, sum] of rows)
+        for (let i = start; i < end; i++) photos[i].style.flex = `0 0 calc((100% - ${end - start - 1} * var(--gap) - .1px) * ${(shapes[i] / sum).toFixed(6)})`;
+    };
+    arrange();
+    new ResizeObserver(arrange).observe(wall);
+  }
+}
+
 // Photos: open one over the page, then move with the arrow keys, the buttons or a swipe.
 {
   const links = [...document.querySelectorAll('.wall a')], viewer = document.querySelector('.viewer');
