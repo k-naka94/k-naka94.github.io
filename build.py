@@ -144,7 +144,7 @@ class Site:
         self.write("photos/index.html", f"Photos - {NAME}", "Recent photographs by Kyle Nelson.", f"""<main id="main">
 <header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">Recent favorites. Every one is free to download in full resolution on <a class="ink" href="{FLICKR}">Flickr</a>.</p></div></header>
 <section class="wall" aria-label="Photos">{wall}</section>
-<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is <a class="ink" href="{FLICKR}">on Flickr</a>.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
+<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on <a class="ink" href="{FLICKR}">Flickr</a>.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
 </main>
 <dialog class="viewer" aria-label="Photo"><div class="stage" tabindex="-1" autofocus></div><footer><p aria-live="polite"></p><nav><a href="{FLICKR}">Full size on Flickr</a><button data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 18 18"><path d="M11.5 3 5.5 9l6 6"/></svg></button><button data-go="1" aria-label="Next photo"><svg viewBox="0 0 18 18"><path d="m6.5 3 6 6-6 6"/></svg></button><button data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button></nav></footer></dialog>""", "photos", f"photos/{self.photos[0]['id']}.jpg")
 
@@ -181,6 +181,6 @@ class Site:
 if __name__ == "__main__":
     ask = argparse.ArgumentParser()
     ask.add_argument("--preview", type=Path)
-    ask.add_argument("--glass", action="store_true", help="add the glass and reflections from src/glass")
+    ask.add_argument("--no-glass", action="store_true", help="leave out the glass and reflections from src/glass")
     args = ask.parse_args()
-    Site(args.preview or HERE / "docs", bool(args.preview), args.glass).build()
+    Site(args.preview or HERE / "docs", bool(args.preview), not args.no_glass).build()

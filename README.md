@@ -10,3 +10,4 @@ Kyle Nelson's website. `python3 build.py` makes the pages in `docs/`, which GitH
 - `content/featured.json` picks the three posts on the home page, each with an icon from `src/icons/`.
 - `tools/draw_art.py` draws the picture each post has on the blog page. Run it after copying new posts.
 - The order in `content/photos.json` is the order on the photo page.
+- The glass and soft reflections are only in `src/glass/`. `python3 build.py --no-glass` builds the site without them.
