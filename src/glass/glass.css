@@ -1,0 +1,61 @@
+/* Black glass: one clean diagonal reflection, and a chrome edge that is brightest on top. It only adds to site.css, so taking this file away undoes it. */
+:root{--chrome:linear-gradient(#ffffff94,#e4e6ea42 22%,#d0d2d81f 60%,#e4e6ea3b);--sheen:linear-gradient(#ffffff1c,#ffffff05)}
+
+/* A pane. The page's own light sits behind it; the edge brightens near the pointer. */
+.feed a,.latest a,.trio>div,.steps li,.spec{position:relative;isolation:isolate;border-radius:14px;background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--glow) 13%,transparent),transparent 70%),linear-gradient(#1b1b1ed9,#0c0c0ee6);box-shadow:0 22px 44px -26px #000,0 0 54px -34px color-mix(in srgb,var(--glow) 50%,transparent)}
+.feed a::before,.latest a::before,.trio>div::before,.steps li::before,.art::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;clip-path:polygon(0 0,74% 0,42% 100%,0 100%);background:var(--sheen);pointer-events:none}
+.feed a::after,.latest a::after,.trio>div::after,.steps li::after,.spec::after,.mac::after,.shot-glass::after,.strip a::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:radial-gradient(260px circle at var(--x,-400px) var(--y,-400px),color-mix(in srgb,var(--tint) 75%,#fff),transparent),var(--chrome);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+
+/* Blog */
+.feed a::before{z-index:1;background:linear-gradient(#ffffff17,#ffffff06)}
+.feed .art::before{display:none}
+.feed a{transition:translate .25s cubic-bezier(.2,.7,.2,1)}
+.feed a:hover,.latest a:hover{translate:0 -3px}
+.feed a>div{padding:15px 18px 17px}
+.feed .art{border-radius:13px 13px 0 0}
+.art::before{z-index:1;background:linear-gradient(#ffffff17,#ffffff03)}
+.feed .art::after{box-shadow:inset 0 -1px #ffffff14}
+.newest .art{box-shadow:0 0 90px -30px var(--glow),0 30px 60px -30px #000}
+.latest{gap:clamp(14px,1.8vw,22px)}
+.latest a{border:0;padding:18px 20px 18px;transition:translate .25s cubic-bezier(.2,.7,.2,1)}
+.mark{background:linear-gradient(#3b3c41,#232427 45%,#131315);box-shadow:inset 0 1px #ffffff70,inset 0 0 0 1px #ffffff24,0 6px 14px -6px #000}
+
+/* The bars: a bright upper edge and a slanted reflection, like the lip of a glass sheet */
+.bar,.sub{background:linear-gradient(105deg,#ffffff14,#ffffff05 38%,transparent 38.1%),linear-gradient(#1c1c1fb8,#09090ac2);box-shadow:inset 0 1px #ffffff2e,0 14px 30px -20px #000}
+
+/* Buttons: light above, a crisp turn at the middle */
+.button{background:linear-gradient(#fff,#e9ebef 49%,#cfd2d9 50%,#dfe1e6);box-shadow:inset 0 1px #fff,inset 0 -1px #ffffff80,0 0 0 1px #0006,0 10px 24px -12px #dfe3ea66}
+.button.second{background:linear-gradient(#45464c,#303136 49%,#232428 50%,#2c2d31);box-shadow:inset 0 1px #ffffff59,inset 0 0 0 1px #ffffff14,0 0 0 1px #0008,0 10px 24px -14px #000}
+
+/* Pictures of the app: a sheet of glass over them, and a faint reflection on the floor below */
+.shot-glass{display:block;position:relative;border-radius:10px;overflow:hidden}
+.shot-glass::before{content:"";position:absolute;inset:0;z-index:1;clip-path:polygon(0 0,58% 0,30% 100%,0 100%);background:linear-gradient(#ffffff12,#ffffff02 70%);pointer-events:none}
+.shot-glass .shot{box-shadow:none;width:100%}
+.pair .shot-glass,.feature .shot-glass{box-shadow:0 30px 80px -20px color-mix(in srgb,var(--glow) 34%,transparent)}
+.mac{display:flow-root;overflow:clip;-webkit-box-reflect:below 2px linear-gradient(transparent 91%,#ffffff26)}
+.mac .shot-glass{margin-top:clamp(118px,19%,196px);box-shadow:0 24px 60px #000a}
+.mac .shot-glass>.shot{margin:0}
+.trio>div{padding:20px 22px 22px}
+.trio{gap:clamp(14px,1.8vw,22px)}
+.steps li{padding:0 0 20px;overflow:hidden}
+.steps li>:not(.draw){margin-inline:20px}
+.steps li:not(:has(.draw)){padding-top:20px}
+.draw{border-radius:13px 13px 0 0;box-shadow:inset 0 -1px #ffffff14}
+.steps{gap:clamp(14px,1.8vw,22px)}
+.spec{padding:6px 24px}
+.spec dt:nth-last-of-type(1),.spec dd:last-child{border:0}
+
+/* Photos keep a neutral surround. Nothing is laid over a picture; only its edge catches light. */
+.strip a{position:relative}
+.wall a{position:relative}
+.wall a::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px #ffffff45;opacity:.55;transition:opacity .2s;pointer-events:none}
+.wall a:hover::after{opacity:1;box-shadow:inset 0 0 0 1px #ffffff52,inset 0 1px #ffffffb0}
+.viewer footer{background:linear-gradient(#1c1c1f,#0c0c0d);box-shadow:inset 0 1px #ffffff2e}
+
+.foot{border:0;background:linear-gradient(#111113,#000 80%);box-shadow:inset 0 1px #ffffff24}
+
+@media(max-width:560px){
+  .mac .shot-glass{margin-top:166px}
+  .spec{padding:6px 18px}
+  .spec dt:nth-last-of-type(1){padding-top:13px}
+}

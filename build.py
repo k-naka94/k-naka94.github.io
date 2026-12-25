@@ -22,6 +22,8 @@ INTRO = "Just an ape taking photos, discovering our world, and maybe solving a p
 FLICKR = "https://www.flickr.com/photos/202084889@N02/"
 FLICKR_ABOUT = "https://www.flickr.com/people/202084889@N02/"
 SUBSTACK = "https://nelsonoftheshire.substack.com/"
+NOTE = "No cookies, no tracking. Use anything here as you like, just never to harm, harass or dox anyone."
+GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/glass.js" defer></script>\n'
 APP = json.loads((HERE / "content/darkslide.json").read_text())
 
 e = html.escape
@@ -33,8 +35,8 @@ def day(iso, short=False):
 
 
 class Site:
-    def __init__(self, out, preview):
-        self.out, self.preview = out, preview
+    def __init__(self, out, preview, glass):
+        self.out, self.preview, self.glass = out, preview, glass
         self.posts = sorted((json.loads(p.read_text()) for p in (HERE / "content/posts").glob("*.json")), key=lambda p: (p["date"], p["time"]), reverse=True)
         self.photos = json.loads((HERE / "content/photos.json").read_text())
 
@@ -46,7 +48,7 @@ class Site:
             if self.preview and (to.endswith("/") or not to):
                 to += "index.html"
             return f'{m[1]}="{("../" * depth + to) or "./"}{mark}{tail}"'
-        nav = "".join(f'<li><a href="/{to}/"{" aria-current=page" if path.startswith(to) else ""}>{word}</a></li>'
+        nav = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if path.startswith(to) else ""}>{word}</a></li>'
                       for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide")))
         text = f"""<!DOCTYPE html>
 <html lang="en">
@@ -64,12 +66,12 @@ class Site:
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/site.js" defer></script>
-</head>
+{GLASS if self.glass else ""}</head>
 <body class="{kind}">
 <a class="skip" href="#main">Skip to the page</a>
-<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="/"{" aria-current=page" if path == "index.html" else ""}>{NAME}</a><ul>{nav}</ul></div></nav>
+<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="/"{" aria-current=page" if path == "index.html" else ""}><span>{NAME}</span></a><ul>{nav}</ul></div></nav>
 {body}
-<footer class="foot"><div class="wrap"><p>{NAME}</p><ul><li><a href="{SUBSTACK}">Substack</a></li><li><a href="{FLICKR_ABOUT}">Flickr</a></li></ul></div></footer>
+<footer class="foot"><div class="wrap"><p>{NAME}</p><p class="note">{NOTE}</p><ul><li><a href="{SUBSTACK}">Substack</a></li><li><a href="{FLICKR_ABOUT}">Flickr</a></li></ul></div></footer>
 </body>
 </html>
 """
@@ -96,8 +98,9 @@ class Site:
     def write(self, path, title, about, body, kind="", image=None):
         self.page(path, title, about, self.spread(path, body), kind, image)
 
-    def cover(self, post):
-        return f'<img src="/blog/{post["cover"]}" alt="" loading="lazy" decoding="async">' if post.get("cover") else ""
+    def art(self, post, lazy=True):
+        """The drawing made for a post by tools/draw_art.py."""
+        return f'<span class="art"><img src="/art/{post["slug"]}.svg" width="600" height="400" alt=""{" loading=lazy" if lazy else ""} decoding="async"></span>'
 
     # Pages
 
@@ -122,16 +125,11 @@ class Site:
 
     def blog(self):
         first, rest = self.posts[0], self.posts[1:]
-        rows, year = "", None
-        for p in rest:
-            if p["date"][:4] != year:
-                year = p["date"][:4]
-                rows += f'<h2 class="year"><span class="tint">{year}</span></h2>'
-            rows += f"""<a href="/blog/{p['slug']}/"><time datetime="{p['date']}">{day(p['date'], True)}</time><div><h3>{e(p['title'])}</h3><p>{e(p['subtitle'])}</p></div></a>"""
+        rows = "".join(f"""<a href="/blog/{p['slug']}/">{self.art(p, i > 5)}<div><h3>{e(p['title'])}</h3>{f"<p>{e(p['subtitle'])}</p>" if p['subtitle'] else ""}<p class="small"><time class="tint" datetime="{p['date']}">{day(p['date'])}</time> · {p['minutes']} min read</p></div></a>""" for i, p in enumerate(rest))
         self.write("blog/index.html", f"Blog - {NAME}", "Tech & Philosophy of Life: essays by Kyle Nelson.", f"""<main id="main">
 <header class="open"><div class="wrap"><h1 class="silver">Tech &amp; Philosophy of Life</h1><p class="lead">In these blog posts I explore topics that I believe underpin the most important aspects of our reality.</p></div></header>
-<section class="wrap newest"><a href="/blog/{first['slug']}/">{self.cover(first)}</a><a href="/blog/{first['slug']}/"><p class="small dim">Newest · {day(first['date'])}</p><h2 class="silver">{e(first['title'])}</h2><p class="lead">{e(first['subtitle'])}</p><span class="go"><span class="tint">Read</span></span></a></section>
-<section class="part wrap list">{rows}</section>
+<section class="wrap newest"><a href="/blog/{first['slug']}/">{self.art(first, False)}</a><a href="/blog/{first['slug']}/"><p class="small dim">Newest · {day(first['date'])}</p><h2 class="silver">{e(first['title'])}</h2><p class="lead">{e(first['subtitle'])}</p><span class="go"><span class="tint">Read</span></span></a></section>
+<section class="part wrap feed" aria-label="All posts">{rows}</section>
 </main>""", "blog")
         for i, p in enumerate(self.posts):
             newer, older = self.posts[i - 1] if i else None, self.posts[i + 1] if i + 1 < len(self.posts) else None
@@ -144,9 +142,9 @@ class Site:
     def gallery(self):
         wall = "".join(f"""<a href="/photos/{p['id']}.jpg" style="--r:{p['size'][0] / p['size'][1]:.4f}" data-size="{p['size'][0]}x{p['size'][1]}" data-title="{e(p['title'])}" data-flickr="{e(p['url'])}">{self.photo(p, f"(max-width:560px) 100vw, {round(380 * p['size'][0] / p['size'][1])}px", lazy=i > 5)}</a>""" for i, p in enumerate(self.photos))
         self.write("photos/index.html", f"Photos - {NAME}", "Recent photographs by Kyle Nelson.", f"""<main id="main">
-<header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">Recent favorites. Every one is free to download in full resolution on Flickr.</p></div></header>
+<header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">Recent favorites. Every one is free to download in full resolution on <a class="ink" href="{FLICKR}">Flickr</a>.</p></div></header>
 <section class="wall" aria-label="Photos">{wall}</section>
-<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on Flickr.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
+<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is <a class="ink" href="{FLICKR}">on Flickr</a>.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
 </main>
 <dialog class="viewer" aria-label="Photo"><div class="stage" tabindex="-1" autofocus></div><footer><p aria-live="polite"></p><nav><a href="{FLICKR}">Full size on Flickr</a><button data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 18 18"><path d="M11.5 3 5.5 9l6 6"/></svg></button><button data-go="1" aria-label="Next photo"><svg viewBox="0 0 18 18"><path d="m6.5 3 6 6-6 6"/></svg></button><button data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button></nav></footer></dialog>""", "photos", f"photos/{self.photos[0]['id']}.jpg")
 
@@ -164,7 +162,9 @@ class Site:
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
         shutil.copytree(HERE / "src/assets", self.out / "assets")
-        for name in ("home", "photos", "darkslide") if self.preview else ("home", "photos", "blog", "darkslide"):
+        if self.glass:
+            shutil.copytree(HERE / "src/glass", self.out / "assets", dirs_exist_ok=True)
+        for name in ("home", "photos", "art", "darkslide") if self.preview else ("home", "photos", "art", "blog", "darkslide"):
             if (HERE / "content/files" / name).is_dir():
                 shutil.copytree(HERE / "content/files" / name, self.out / name)
         self.home()
@@ -181,5 +181,6 @@ class Site:
 if __name__ == "__main__":
     ask = argparse.ArgumentParser()
     ask.add_argument("--preview", type=Path)
-    where = ask.parse_args().preview
-    Site(where or HERE / "docs", bool(where)).build()
+    ask.add_argument("--glass", action="store_true", help="add the glass and reflections from src/glass")
+    args = ask.parse_args()
+    Site(args.preview or HERE / "docs", bool(args.preview), args.glass).build()
