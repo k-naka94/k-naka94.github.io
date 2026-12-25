@@ -115,7 +115,7 @@ class Site:
         shots = "".join(f'<a href="/photos/" style="--r:{p["size"][0] / p["size"][1]:.4f}" class="photo">{self.photo(p, "(max-width:560px) 50vw, 400px")}</a>' for p in strip)
         self.write("index.html", NAME, INTRO, f"""<main id="main">
 <header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p></div></header>
-<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From the blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
+<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
 <section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
 </main>""", "home", "home/banner-1920.jpg")
