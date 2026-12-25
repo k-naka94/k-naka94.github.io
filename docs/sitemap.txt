@@ -1,5 +1,6 @@
 https://k-naka94.github.io/
 https://k-naka94.github.io/blog/
+https://k-naka94.github.io/blog/about-me-21-06-11/
 https://k-naka94.github.io/blog/adhd-the-hidden-superpower/
 https://k-naka94.github.io/blog/bitcoin-and-lightning-network/
 https://k-naka94.github.io/blog/bitcoin-and-lightning-network-round/
@@ -13,12 +14,16 @@ https://k-naka94.github.io/blog/bitcoin-mining-and-energy-usage/
 https://k-naka94.github.io/blog/blockchain-protocol-changes-and-governance/
 https://k-naka94.github.io/blog/cardano-and-ethereum-a-tale-of-the-21-10-11/
 https://k-naka94.github.io/blog/common-bitcoin-misconceptions/
+https://k-naka94.github.io/blog/cryptocurrency-origins-21-06-11/
 https://k-naka94.github.io/blog/filevault-for-macos/
 https://k-naka94.github.io/blog/friday-september-17-2021-21-09-17/
+https://k-naka94.github.io/blog/linux-file-systems-and-their-history-21-06-15/
 https://k-naka94.github.io/blog/linux-kernel-management/
 https://k-naka94.github.io/blog/linux-window-managers/
 https://k-naka94.github.io/blog/longevity-and-living-a-balanced-life/
 https://k-naka94.github.io/blog/the-bigger-picture/
 https://k-naka94.github.io/blog/the-universe-economics-and-progress/
+https://k-naka94.github.io/blog/thursday-september-16-2021-21-09-16/
+https://k-naka94.github.io/blog/what-is-microsoft-exchange-anyways-21-06-14/
 https://k-naka94.github.io/darkslide/
 https://k-naka94.github.io/photos/

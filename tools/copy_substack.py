@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Copies the public Substack posts into content/. Run it again after writing a new post, then run build.py.
 
-    python3 tools/copy_substack.py [saved-feed.xml]
+    python3 tools/copy_substack.py            the posts that are not here yet
+    python3 tools/copy_substack.py --again    all of them, for changes made on Substack
 
 Substack's own buttons, forms and tracking are left behind: only the writing, its links and its pictures come along.
 Needs Pillow. Pictures already here are not fetched again."""
@@ -14,14 +15,12 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
-from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
 from PIL import Image, ImageOps
 
-FEED = "https://nelsonoftheshire.substack.com/feed"
+HOME = "https://nelsonoftheshire.substack.com"
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 FILES = CONTENT / "files/blog"
 KEEP = set("p h1 h2 h3 h4 a strong em ul ol li blockquote hr pre code br figure figcaption img".split())
@@ -119,28 +118,39 @@ class Post(HTMLParser):
             self.out.append(html.escape(data, quote=False))
 
 
+def archive():
+    """Every public post there is, newest first. Substack hands them out twelve at a time."""
+    cursor = ""
+    while True:
+        page = json.loads(fetch(f"{HOME}/api/v1/archive?sort=new&limit=12" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")))
+        yield from page["posts"]
+        cursor = page.get("nextCursor")
+        if not cursor:
+            return
+        time.sleep(4)
+
+
 def main():
-    feed = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else fetch(FEED)
-    (CONTENT / "posts").mkdir(parents=True, exist_ok=True)
-    items = {re.sub(r"[^a-z0-9-]", "", i.findtext("link").split("/p/")[1].split("?")[0]): i for i in ET.fromstring(feed).iter("item")}
-    here = set(items) | {p.stem for p in (CONTENT / "posts").glob("*.json")}
-    for slug, item in items.items():
-        url = item.findtext("link")
-        body = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
-        text = "".join(Post(body, here).out)
+    folder = CONTENT / "posts"
+    folder.mkdir(parents=True, exist_ok=True)
+    posts = {re.sub(r"[^a-z0-9-]", "", p["slug"]): p for p in archive() if p["audience"] == "everyone"}
+    for slug, p in posts.items():
+        if (folder / f"{slug}.json").exists() and "--again" not in sys.argv:
+            continue
+        time.sleep(4)
+        body = json.loads(fetch(f"{HOME}/api/v1/posts/{slug}")).get("body_html") or ""
+        text = "".join(Post(body, posts).out)
         text = re.sub(r"<(p|h[2-4]|strong|em|a)>\s*</\1>", "", text)
-        cover = item.find("enclosure")
-        try:
-            cover = picture(cover.get("url"))[0] if cover is not None else None
-        except OSError as x:
-            print("  MISSING cover", x, original(cover.get("url")))
-            cover = None
+        cover = None
+        if p.get("cover_image"):
+            try:
+                cover = picture(p["cover_image"])[0]
+            except OSError as x:
+                print("  MISSING cover", x, p["cover_image"])
         words = len(re.sub(r"<[^>]+>", " ", text).split())
-        subtitle = (item.findtext("description") or "").strip()
-        when = parsedate_to_datetime(item.findtext("pubDate"))
-        post = {"slug": slug, "title": item.findtext("title").strip(), "subtitle": subtitle, "date": when.date().isoformat(), "time": f"{when:%H:%M}",
-                "url": url, "minutes": max(1, round(words / 230)), "cover": cover, "html": text}
-        (CONTENT / "posts" / f"{slug}.json").write_text(json.dumps(post, indent=1, ensure_ascii=False) + "\n")
+        post = {"slug": slug, "title": p["title"].strip(), "subtitle": (p.get("subtitle") or "").strip(), "date": p["post_date"][:10], "time": p["post_date"][11:16],
+                "url": f"{HOME}/p/{slug}", "minutes": max(1, round(words / 230)), "cover": cover, "html": text}
+        (folder / f"{slug}.json").write_text(json.dumps(post, indent=1, ensure_ascii=False) + "\n")
         print(post["date"], post["title"], words)
 
 

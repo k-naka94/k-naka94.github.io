@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = "https://k-naka94.github.io"
 NAME = "Kyle Nelson"
-INTRO = "I take photographs, write about technology and life, and now and then build a tool I wish existed. I try to pay attention and hold things lightly."
+INTRO = "Just an ape taking photos, discovering our world, and maybe solving a problem every once in a while."
 FLICKR = "https://www.flickr.com/photos/202084889@N02/"
 FLICKR_ABOUT = "https://www.flickr.com/people/202084889@N02/"
 SUBSTACK = "https://nelsonoftheshire.substack.com/"
@@ -137,7 +137,7 @@ class Site:
     def gallery(self):
         wall = "".join(f"""<a href="/photos/{p['id']}.jpg" style="--r:{p['size'][0] / p['size'][1]:.4f}" data-size="{p['size'][0]}x{p['size'][1]}" data-title="{e(p['title'])}" data-flickr="{e(p['url'])}">{self.photo(p, f"(max-width:560px) 100vw, {round(380 * p['size'][0] / p['size'][1])}px", lazy=i > 5)}</a>""" for i, p in enumerate(self.photos))
         self.write("photos/index.html", f"Photos - {NAME}", "Recent photographs by Kyle Nelson.", f"""<main id="main">
-<header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">The latest from my cameras. Every one is free to download in full resolution on Flickr.</p></div></header>
+<header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">Recent favorites. Every one is free to download in full resolution on Flickr.</p></div></header>
 <section class="wall" aria-label="Photos">{wall}</section>
 <section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on Flickr.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}">About me on Flickr</a><a class="go" href="{FLICKR}">Photostream</a></p></section>
 </main>

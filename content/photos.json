@@ -1,157 +1,211 @@
 [
  {
-  "id": "b11c823641",
-  "file": "S00",
+  "id": "0440ab6e75",
+  "file": "55681438437_19fa2b7d6e_k",
   "title": "",
   "size": [
-   3000,
-   1690
+   1365,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "55681438437",
+  "url": "https://www.flickr.com/photos/202084889@N02/55681438437/",
+  "hero": false,
+  "strip": false
+ },
+ {
+  "id": "24e4dcb1ee",
+  "file": "55607397802_ecaf3b54a0_k",
+  "title": "",
+  "size": [
+   1365,
+   2048
+  ],
+  "taken": "",
+  "flickr": "55607397802",
+  "url": "https://www.flickr.com/photos/202084889@N02/55607397802/",
+  "hero": false,
+  "strip": true
+ },
+ {
+  "id": "898f5f8e02",
+  "file": "55607397587_cfbcc54231_k",
+  "title": "",
+  "size": [
+   1365,
+   2048
+  ],
+  "taken": "",
+  "flickr": "55607397587",
+  "url": "https://www.flickr.com/photos/202084889@N02/55607397587/",
+  "hero": false,
+  "strip": false
+ },
+ {
+  "id": "cb0fae0b49",
+  "file": "55590885795_a560841c7b_k",
+  "title": "",
+  "size": [
+   2048,
+   1152
+  ],
+  "taken": "",
+  "flickr": "55590885795",
+  "url": "https://www.flickr.com/photos/202084889@N02/55590885795/",
+  "hero": false,
+  "strip": true
+ },
+ {
+  "id": "57931efa4a",
+  "file": "55300922895_ec22b1f293_k",
+  "title": "",
+  "size": [
+   1365,
+   2048
+  ],
+  "taken": "",
+  "flickr": "55300922895",
+  "url": "https://www.flickr.com/photos/202084889@N02/55300922895/",
+  "hero": false,
+  "strip": true
+ },
+ {
+  "id": "3fd609edd4",
+  "file": "55300510586_d2f20c4d23_k",
+  "title": "",
+  "size": [
+   1365,
+   2048
+  ],
+  "taken": "",
+  "flickr": "55300510586",
+  "url": "https://www.flickr.com/photos/202084889@N02/55300510586/",
+  "hero": false,
+  "strip": false
+ },
+ {
+  "id": "40c06a1497",
+  "file": "55072627535_0447dd957f_k",
+  "title": "",
+  "size": [
+   2047,
+   1299
+  ],
+  "taken": "",
+  "flickr": "55072627535",
+  "url": "https://www.flickr.com/photos/202084889@N02/55072627535/",
   "hero": true,
   "strip": false
  },
  {
-  "id": "a4d876dfb5",
-  "file": "S01",
+  "id": "779822f849",
+  "file": "54911222419_175aa15c1d_k",
   "title": "",
   "size": [
-   2000,
-   3000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54911222419",
+  "url": "https://www.flickr.com/photos/202084889@N02/54911222419/",
   "hero": false,
   "strip": true
  },
  {
-  "id": "8b3c5f38cb",
-  "file": "S02",
+  "id": "50edde378b",
+  "file": "54885098603_489a857e08_k",
   "title": "",
   "size": [
-   3000,
-   2000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
-  "hero": false,
-  "strip": true
- },
- {
-  "id": "eca7f58a7f",
-  "file": "S03",
-  "title": "",
-  "size": [
-   2000,
-   3000
-  ],
-  "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
-  "hero": false,
-  "strip": true
- },
- {
-  "id": "0682c1b90d",
-  "file": "S04",
-  "title": "",
-  "size": [
-   2400,
-   2400
-  ],
-  "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
-  "hero": false,
-  "strip": true
- },
- {
-  "id": "3a502f8a73",
-  "file": "S05",
-  "title": "",
-  "size": [
-   3000,
-   2000
-  ],
-  "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54885098603",
+  "url": "https://www.flickr.com/photos/202084889@N02/54885098603/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "4d95fa4c40",
-  "file": "S06",
+  "id": "827eac6aa8",
+  "file": "54884874526_097ed7acb4_k",
   "title": "",
   "size": [
-   2000,
-   3000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54884874526",
+  "url": "https://www.flickr.com/photos/202084889@N02/54884874526/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "3320b0c1eb",
-  "file": "S07",
+  "id": "21546d3310",
+  "file": "54862590702_293a2220c6_k",
   "title": "",
   "size": [
-   3000,
-   1690
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54862590702",
+  "url": "https://www.flickr.com/photos/202084889@N02/54862590702/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "a4d876dfb5",
-  "file": "S08",
+  "id": "8778fcaf81",
+  "file": "54560098142_b333695bdb_k",
   "title": "",
   "size": [
-   2000,
-   3000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54560098142",
+  "url": "https://www.flickr.com/photos/202084889@N02/54560098142/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "e51353cf5a",
-  "file": "S09",
+  "id": "4a5065088b",
+  "file": "54413198908_4d2b58b51c_k",
   "title": "",
   "size": [
-   2000,
-   3000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54413198908",
+  "url": "https://www.flickr.com/photos/202084889@N02/54413198908/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "3a502f8a73",
-  "file": "S10",
+  "id": "cb93cc5a65",
+  "file": "54412951756_15a89c3650_k",
   "title": "",
   "size": [
-   3000,
-   2000
+   1536,
+   2048
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54412951756",
+  "url": "https://www.flickr.com/photos/202084889@N02/54412951756/",
   "hero": false,
   "strip": false
  },
  {
-  "id": "d916d29753",
-  "file": "S11",
+  "id": "df220b218d",
+  "file": "54374384308_0c5627d84a_k",
   "title": "",
   "size": [
-   2210,
-   3000
+   2048,
+   1536
   ],
   "taken": "",
-  "url": "https://www.flickr.com/photos/202084889@N02/",
+  "flickr": "54374384308",
+  "url": "https://www.flickr.com/photos/202084889@N02/54374384308/",
   "hero": false,
   "strip": false
  }
