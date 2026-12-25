@@ -6,3 +6,5 @@ Kyle Nelson's website. `python3 build.py` makes the pages in `docs/`, which GitH
 - `src/` holds the look and the Darkslide page.
 - `tools/copy_substack.py` copies new Substack posts into `content/`.
 - `tools/add_photos.py FOLDER` puts the JPGs of a folder on the photo page, without location or camera data.
+- `tools/set_banner.py PHOTO` sets the wide photo at the top of the home page.
+- `content/featured.json` picks the three posts on the home page, each with an icon from `src/icons/`.

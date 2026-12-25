@@ -102,16 +102,23 @@ class Site:
     # Pages
 
     def home(self):
-        lead = next(p for p in self.photos if p.get("hero"))
-        latest = "".join(f"""<a href="/blog/{p['slug']}/"><h3>{e(p['title'])}</h3><p class="dim">{e(p['subtitle'])}</p><p class="small tint">{day(p['date'])}</p></a>""" for p in self.posts[:3])
+        banner = json.loads((HERE / "content/banner.json").read_text())
+        w, h = banner["size"]
+        # wide enough to fill the screen's height too, so a tall phone gets a sharp one as well
+        lead = f'<img src="/home/banner-1920.jpg" data-set="{",".join(f"/home/banner-{n}.jpg {n}w" for n in (1000, 1920, 3840))}" sizes="max(100vw, {round(w / h * 100)}svh)" width="{w}" height="{h}" alt="" style="object-position:{banner["focus"]}" fetchpriority="high" decoding="async">'
+        latest = ""
+        for pick in json.loads((HERE / "content/featured.json").read_text()):
+            p = next(p for p in self.posts if p["slug"] == pick["slug"])
+            icon = (HERE / f"src/icons/{pick['icon']}.svg").read_text().replace("gold", "gold-" + pick["icon"])
+            latest += f"""<a href="/blog/{p['slug']}/"><h3><span class="mark">{icon}</span>{e(p['title'])}</h3><p class="dim">{e(p['subtitle'])}</p><p class="small"><span class="tint">{day(p['date'])}</span></p></a>"""
         strip = [p for p in self.photos if p.get("strip")]
         shots = "".join(f'<a href="/photos/" style="--r:{p["size"][0] / p["size"][1]:.4f}" class="photo">{self.photo(p, "(max-width:560px) 50vw, 400px")}</a>' for p in strip)
         self.write("index.html", NAME, INTRO, f"""<main id="main">
-<header class="hero"><picture>{self.photo(lead, "100vw", lazy=False)}</picture><div class="wrap"><h1 class="silver">{NAME}</h1><p class="lead">{INTRO}</p></div></header>
-<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From the blog</h2><a class="go" href="/blog/">All posts</a></div><div class="latest">{latest}</div></div></section>
-<section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/">All photos</a></div><div class="strip">{shots}</div></div></section>
-<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/">See Darkslide</a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
-</main>""", "home", f"photos/{lead['id']}.jpg")
+<header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p></div></header>
+<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From the blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
+<section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
+<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+</main>""", "home", "home/banner-1920.jpg")
 
     def blog(self):
         first, rest = self.posts[0], self.posts[1:]
@@ -119,27 +126,27 @@ class Site:
         for p in rest:
             if p["date"][:4] != year:
                 year = p["date"][:4]
-                rows += f'<h2 class="year">{year}</h2>'
+                rows += f'<h2 class="year"><span class="tint">{year}</span></h2>'
             rows += f"""<a href="/blog/{p['slug']}/"><time datetime="{p['date']}">{day(p['date'], True)}</time><div><h3>{e(p['title'])}</h3><p>{e(p['subtitle'])}</p></div></a>"""
         self.write("blog/index.html", f"Blog - {NAME}", "Tech & Philosophy of Life: essays by Kyle Nelson.", f"""<main id="main">
 <header class="open"><div class="wrap"><h1 class="silver">Tech &amp; Philosophy of Life</h1><p class="lead">In these blog posts I explore topics that I believe underpin the most important aspects of our reality.</p></div></header>
-<section class="wrap newest"><a href="/blog/{first['slug']}/">{self.cover(first)}</a><a href="/blog/{first['slug']}/"><p class="small dim">Newest · {day(first['date'])}</p><h2 class="silver">{e(first['title'])}</h2><p class="lead">{e(first['subtitle'])}</p><span class="go">Read</span></a></section>
+<section class="wrap newest"><a href="/blog/{first['slug']}/">{self.cover(first)}</a><a href="/blog/{first['slug']}/"><p class="small dim">Newest · {day(first['date'])}</p><h2 class="silver">{e(first['title'])}</h2><p class="lead">{e(first['subtitle'])}</p><span class="go"><span class="tint">Read</span></span></a></section>
 <section class="part wrap list">{rows}</section>
 </main>""", "blog")
         for i, p in enumerate(self.posts):
             newer, older = self.posts[i - 1] if i else None, self.posts[i + 1] if i + 1 < len(self.posts) else None
             near = (f'<a href="/blog/{older["slug"]}/"><span>Earlier</span><h3>{e(older["title"])}</h3></a>' if older else "") + (f'<a href="/blog/{newer["slug"]}/"><span>Later</span><h3>{e(newer["title"])}</h3></a>' if newer else "")
             self.write(f"blog/{p['slug']}/index.html", p["title"], p["subtitle"] or p["title"], f"""<main id="main" class="post"><article>
-<header><h1 class="silver">{e(p['title'])}</h1>{f'<p class="lead">{e(p["subtitle"])}</p>' if p["subtitle"] else ""}<p class="small"><time datetime="{p['date']}">{day(p['date'])}</time> · {p['minutes']} min read</p></header>
+<header><h1 class="silver">{e(p['title'])}</h1>{f'<p class="lead">{e(p["subtitle"])}</p>' if p["subtitle"] else ""}<p class="small tint"><time datetime="{p['date']}">{day(p['date'])}</time> · {p['minutes']} min read</p></header>
 <div class="body">{p['html']}</div>
-</article><p class="ends small dim">First published on Substack. <a class="go" href="{e(p['url'])}">Comment or subscribe there</a></p><nav class="near" aria-label="Other posts">{near}</nav></main>""", "blog", f"blog/{p['cover']}" if p.get("cover") else None)
+</article><p class="ends small dim">First published on Substack. <a class="go" href="{e(p['url'])}"><span class="tint">Comment or subscribe there</span></a></p><nav class="near" aria-label="Other posts">{near}</nav></main>""", "blog", f"blog/{p['cover']}" if p.get("cover") else None)
 
     def gallery(self):
         wall = "".join(f"""<a href="/photos/{p['id']}.jpg" style="--r:{p['size'][0] / p['size'][1]:.4f}" data-size="{p['size'][0]}x{p['size'][1]}" data-title="{e(p['title'])}" data-flickr="{e(p['url'])}">{self.photo(p, f"(max-width:560px) 100vw, {round(380 * p['size'][0] / p['size'][1])}px", lazy=i > 5)}</a>""" for i, p in enumerate(self.photos))
         self.write("photos/index.html", f"Photos - {NAME}", "Recent photographs by Kyle Nelson.", f"""<main id="main">
 <header class="open"><div class="wrap"><h1 class="silver">Photos</h1><p class="lead">Recent favorites. Every one is free to download in full resolution on Flickr.</p></div></header>
 <section class="wall" aria-label="Photos">{wall}</section>
-<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on Flickr.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}">About me on Flickr</a><a class="go" href="{FLICKR}">Photostream</a></p></section>
+<section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on Flickr.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
 </main>
 <dialog class="viewer" aria-label="Photo"><div class="stage" tabindex="-1" autofocus></div><footer><p aria-live="polite"></p><nav><a href="{FLICKR}">Full size on Flickr</a><button data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 18 18"><path d="M11.5 3 5.5 9l6 6"/></svg></button><button data-go="1" aria-label="Next photo"><svg viewBox="0 0 18 18"><path d="m6.5 3 6 6-6 6"/></svg></button><button data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button></nav></footer></dialog>""", "photos", f"photos/{self.photos[0]['id']}.jpg")
 
@@ -157,7 +164,7 @@ class Site:
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
         shutil.copytree(HERE / "src/assets", self.out / "assets")
-        for name in ("photos", "darkslide") if self.preview else ("photos", "blog", "darkslide"):
+        for name in ("home", "photos", "darkslide") if self.preview else ("home", "photos", "blog", "darkslide"):
             if (HERE / "content/files" / name).is_dir():
                 shutil.copytree(HERE / "content/files" / name, self.out / name)
         self.home()
@@ -166,7 +173,7 @@ class Site:
         self.darkslide()
         if not self.preview:
             (self.out / ".nojekyll").touch()
-            self.write("404.html", f"Not here - {NAME}", "This page does not exist.", f'<main id="main" class="open"><div class="wrap"><h1 class="silver">Nothing here.</h1><p class="lead">The page may have moved.</p><a class="go" href="{SITE}/">Home</a></div></main>'.replace('href="/', f'href="{SITE}/'))
+            self.write("404.html", f"Not here - {NAME}", "This page does not exist.", f'<main id="main" class="open"><div class="wrap"><h1 class="silver">Nothing here.</h1><p class="lead">The page may have moved.</p><a class="go" href="{SITE}/"><span class="tint">Home</span></a></div></main>'.replace('href="/', f'href="{SITE}/'))
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
 
