@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3c41"/><stop offset=".45" stop-color="#232427"/><stop offset="1" stop-color="#131315"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".115"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".22" stop-color="#e4e6ea" stop-opacity=".27"/><stop offset=".6" stop-color="#d0d2d8" stop-opacity=".13"/><stop offset="1" stop-color="#e4e6ea" stop-opacity=".25"/></linearGradient>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2="190"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e8eaed"/><stop offset="1" stop-color="#b4b7be"/></linearGradient></defs>
+<rect x="16" y="16" width="224" height="224" rx="41.700" fill="url(#b)"/>
+<path fill="url(#g)" d="M57.700 16H181.800L110.100 240H57.700A41.700 41.700 0 0 1 16 198.300V57.700A41.700 41.700 0 0 1 57.700 16z"/>
+<rect x="17.750" y="17.750" width="220.500" height="220.500" rx="40" fill="none" stroke="url(#r)" stroke-width="3.500"/>
+<circle cx="128" cy="128" r="57" fill="none" stroke="url(#s)" stroke-width="11"/>
+<path d="M128 96a32 32 0 0 1 32 32" fill="none" stroke="url(#s)" stroke-width="9" stroke-linecap="round"/>
+<circle cx="128" cy="128" r="15" fill="#e31e24"/>
+</svg>
