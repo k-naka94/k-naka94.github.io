@@ -110,7 +110,7 @@ class Site:
 <header class="hero"><picture>{self.photo(lead, "100vw", lazy=False)}</picture><div class="wrap"><h1 class="silver">{NAME}</h1><p class="lead">{INTRO}</p></div></header>
 <section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From the blog</h2><a class="go" href="/blog/">All posts</a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/">All photos</a></div><div class="strip">{shots}</div></div></section>
-<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small Mac app that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/">See Darkslide</a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/">See Darkslide</a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
 </main>""", "home", f"photos/{lead['id']}.jpg")
 
     def blog(self):
@@ -146,11 +146,13 @@ class Site:
     def darkslide(self):
         a = APP
         get = f'<a class="button" href="{a["download"]}" data-download>Download for Mac</a>'
-        if a.get("linux"):
-            get += f'<a class="button second" href="{a["linux"]}">Download for Linux</a>'
+        get += f'<a class="button second" href="{a["linux"]}" data-download="linux">Download for Linux</a>'
         get = f'<p class="get">{get}</p>'
-        button = f'<a class="button" href="#get">Download</a>' if a.get("linux") else f'<a class="button" href="{a["download"]}" data-download>Download</a>'
-        self.write("darkslide/index.html", "Darkslide", "A small Mac app that opens when you connect your camera and sorts the photos on it by day.", (HERE / "src/darkslide.html").read_text().replace("{get}", get).replace("{button}", button).replace("{version}", a["version"]).replace("{size}", a["size"]).replace("{download}", a["download"]).replace("{source}", a["source"]).replace("{sha}", a["sha256"]).replace("{source_sha}", a["source_sha256"]), "darkslide", "darkslide/window.jpg")
+        button = '<a class="button" href="#get">Download</a>'
+        body = (HERE / "src/darkslide.html").read_text().replace("{get}", get).replace("{button}", button)
+        for name, value in a.items():
+            body = body.replace("{" + name + "}", value)
+        self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
 
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)

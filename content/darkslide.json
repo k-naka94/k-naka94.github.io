@@ -4,5 +4,10 @@
   "download": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-1.2/Darkslide-mac.zip",
   "source": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-1.2/Darkslide-1.2-source.zip",
   "sha256": "ddea9e96c56350d58dbed2fcb7e1c9aeb8c84da1b87686f677cc368112cc26b5",
-  "source_sha256": "4c461982d049c94ea1c99493abb17fd84c24a4e48039670e4b10c36fc9f3f032"
+  "source_sha256": "4c461982d049c94ea1c99493abb17fd84c24a4e48039670e4b10c36fc9f3f032",
+  "linux": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-1.2/Darkslide-1.2-x86_64.AppImage",
+  "linux_size": "56 MB",
+  "linux_source": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-1.2/Darkslide-1.2-linux-source.zip",
+  "linux_sha256": "f2ab41fa5a7462a373ec248e20f7b307e5b1dc40171831ffbdfc3c43ab862ac7",
+  "linux_source_sha256": "e92cc31324e422498534ac50dd66a86978e9dba39460581a2d27637cf966ea28"
 }

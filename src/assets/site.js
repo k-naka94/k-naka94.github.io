@@ -71,5 +71,5 @@
 
 // Darkslide: the file starts to download, and the page moves on to how to open it.
 for (const a of document.querySelectorAll('a[data-download]')) {
-  a.addEventListener('click', () => setTimeout(() => document.getElementById('first-open').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250));
+  a.addEventListener('click', () => setTimeout(() => document.getElementById(a.dataset.download || 'first-open').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250));
 }

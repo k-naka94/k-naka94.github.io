@@ -1,10 +1,10 @@
 <div class="sub"><div class="wrap"><strong>Darkslide</strong><div><a class="dim" href="#first-open">First open</a>{button}</div></div></div>
 <main id="main">
-<header class="open title"><div class="wrap"><img class="lens" src="/assets/darkslide.svg" width="88" height="88" alt=""><h1 class="silver">Darkslide</h1><p class="lead" id="get">Connect your camera. Your photos are there, sorted by day, ready to look through and keep.</p>{get}<p class="small dim">Free. Version {version}, {size}. For macOS 12 or later.</p></div></header>
+<header class="open title"><div class="wrap"><img class="lens" src="/assets/darkslide.svg" width="88" height="88" alt=""><h1 class="silver">Darkslide</h1><p class="lead" id="get">Connect your camera. Your photos are there, sorted by day, ready to look through and keep.</p>{get}<p class="small dim">Free. Version {version}. For macOS 12 or later, {size}. For Linux on Intel and AMD computers, {linux_size}.</p></div></header>
 <div class="mac"><div class="island" aria-hidden="true"><div><i></i><p><b class="silver">Your camera is ready!</b><span>Fujifilm X100VI</span></p></div><ul><li>Begin reviewing</li><li>Not now</li><li>Never for this one</li></ul></div><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="The Darkslide window: days in a list on the left, photos grouped under each day on the right"></div>
 
 <section class="part wrap"><div class="trio">
-<div><h3>It asks first</h3><p>Darkslide waits in the menu bar. Plug in a camera or a card, and it offers to begin. No hunting for folders.</p></div>
+<div><h3>It asks first</h3><p>Darkslide waits quietly in the menu bar or tray. Plug in a camera or a card, and it offers to begin. No hunting for folders.</p></div>
 <div><h3>Your picks stay picked</h3><p>Choose one photo or a whole day, move to another day, and come back. Everything you chose is still chosen.</p></div>
 <div><h3>Filed by date</h3><p>Imports land in Pictures by year and month, from the date each photo was taken.</p></div>
 </div></section>
@@ -14,7 +14,7 @@
 <figure><img class="shot" src="/darkslide/list.jpg" width="2400" height="1500" alt="Photos in a list with columns for shutter speed, aperture and ISO" loading="lazy"><figcaption><h3>Or as a list</h3>Sort by time, ISO, aperture and more. Show only JPG or only RAW.</figcaption></figure>
 </div></section>
 
-<section class="part wrap" id="first-open"><div class="head"><h2 class="silver">Opening it the first time</h2></div>
+<section class="part wrap" id="first-open"><div class="head"><h2 class="silver">Opening it on a Mac</h2></div>
 <p class="lead" style="max-width:36em;margin-bottom:34px">Your Mac will stop Darkslide once, because it isn’t registered with Apple. That is expected. You allow it like this:</p>
 <ol class="steps">
 <li><div class="draw" aria-hidden="true"><div class="box"><img src="/assets/darkslide.svg" alt=""><strong>“Darkslide” Not Opened</strong><small>Apple could not verify it.</small><div class="keys"><span class="hit">Done</span><span>Move to Trash</span></div></div></div><h3>Open it, then click Done</h3><p>Drag Darkslide to Applications and open it. When the Mac warns you, click <b>Done</b>, not Move to Trash.</p></li>
@@ -24,12 +24,22 @@
 <div class="notes"><p><b>No Open Anyway button?</b> It is only there for about an hour after you try to open the app. Open Darkslide again, then look once more.</p><p><b>macOS 14 or older?</b> Hold Control, click Darkslide in Applications, choose Open, then Open again.</p></div>
 </section>
 
+<section class="wrap" id="linux" style="padding-bottom:clamp(36px,4.6vw,64px)"><div class="head"><h2 class="silver">Opening it on Linux</h2></div>
+<p class="lead" style="max-width:36em;margin-bottom:28px">It is one file, an AppImage. Nothing gets installed.</p>
+<ol class="steps">
+<li><h3>Allow it to run</h3><p>Right-click the file, choose <b>Properties</b>, and turn on <b>Executable as program</b>. The wording differs a little between desktops.</p></li>
+<li><h3>Open it</h3><p>Double-click the file. If it says FUSE is missing, install the package <b>fuse3</b> and try again.</p></li>
+<li><h3>Let it listen</h3><p>Turn on <b>Open at login</b> in its window, and it notices your camera by itself from then on.</p></li>
+</ol>
+</section>
+
 <section class="wrap"><div class="head"><h2 class="silver">Good to know</h2></div>
 <dl class="spec">
-<dt>Privacy</dt><dd>No account, and it never uses the internet. Your photos stay on your Mac.</dd>
-<dt>Works with</dt><dd>Cameras over USB and memory cards, on Apple silicon and Intel Macs</dd>
-<dt>Starts</dt><dd>By itself when you log in. You can turn that off from its menu bar icon.</dd>
-<dt>Source code</dt><dd><a href="{source}">Download the source</a>. Take it, change it, share it, under the GNU General Public License 3.</dd>
-<dt>Check the file</dt><dd><code>SHA-256 {sha}</code></dd>
+<dt>Privacy</dt><dd>No account, and it never uses the internet. Your photos stay on your computer.</dd>
+<dt>Works with</dt><dd>Cameras over USB, and memory cards</dd>
+<dt>Runs on</dt><dd>Apple silicon and Intel Macs with macOS 12 or later. 64-bit Intel and AMD computers with a Linux from about 2020 or later.</dd>
+<dt>Starts</dt><dd>On a Mac, by itself when you log in, until you turn that off from its menu bar icon. On Linux, only once you turn it on.</dd>
+<dt>Source code</dt><dd>For <a href="{source}">Mac</a> and for <a href="{linux_source}">Linux</a>. Take it, change it, share it, under the GNU General Public License 3.</dd>
+<dt>Check the file</dt><dd><code>SHA-256 for Mac<br>{sha256}</code><br><code>SHA-256 for Linux<br>{linux_sha256}</code></dd>
 </dl>{get}</section>
 </main>
