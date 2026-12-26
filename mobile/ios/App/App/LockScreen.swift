@@ -21,14 +21,14 @@ public class LockScreenPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func available(_ call: CAPPluginCall) {
-        call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled])
+        DispatchQueue.main.async { call.resolve(self.report()) }
     }
 
     @objc func show(_ call: CAPPluginCall) {
         guard let hole = hole(in: call) else { return }
         DispatchQueue.main.async {
             self.live?.show(hole)
-            call.resolve()
+            call.resolve(self.report())
         }
     }
 
@@ -38,6 +38,10 @@ public class LockScreenPlugin: CAPPlugin, CAPBridgedPlugin {
             self.live?.example(hole)
             call.resolve()
         }
+    }
+
+    private func report() -> [String: Any] {
+        ["ok": ActivityAuthorizationInfo().areActivitiesEnabled, "on": live?.isOn ?? false, "why": live?.why ?? ""]
     }
 
     private func hole(in call: CAPPluginCall) -> Hole? {
@@ -69,6 +73,12 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
     private var clearedRound = "" // you swiped it off the Lock Screen, so it stays off for that round
     private var heartbeat: Timer?
     private var closingJob = UIBackgroundTaskIdentifier.invalid
+    private(set) var why = ""    // if it is not showing, the reason, for the settings page
+
+    var isOn: Bool {
+        guard let activity = activity else { return false }
+        return activity.activityState == .active || activity.activityState == .stale
+    }
 
     override init() {
         super.init()
@@ -86,21 +96,41 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
     }
 
     func show(_ next: Hole) {
-        if next.round == clearedRound { return }
+        if next.round == clearedRound {
+            why = "You swiped it away. Turn this off and on to bring it back"
+            return
+        }
+        guard next.green.count > 2, next.ll.count == 2, next.mid.count == 2 else { return }
+        let still = next.still == true
         let allowed = gps.authorizationStatus == .authorizedWhenInUse || gps.authorizationStatus == .authorizedAlways
-        guard allowed, gps.accuracyAuthorization == .fullAccuracy, next.green.count > 2, next.ll.count == 2, next.mid.count == 2 else { return }
-        if hole?.round != next.round {
+        if !still && (!allowed || gps.accuracyAuthorization != .fullAccuracy) {
+            why = "Turn on Precise Location for Good Lies in Settings"
+            return
+        }
+        if hole?.round != next.round || (hole?.still == true) != still {
             here = nil
             moved = Date()
         }
         hole = next
         asked = Date()
+        if still { rest() } else { follow() }
+        refresh(again: still)
+    }
+
+    /// At the course: GPS keeps running while the phone is locked
+    private func follow() {
         gps.allowsBackgroundLocationUpdates = true // started while the app is open, so "While Using the App" is all it ever needs
         gps.startUpdatingLocation()
         if heartbeat == nil {
             heartbeat = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in self?.check() }
         }
-        refresh()
+    }
+
+    private func rest() {
+        heartbeat?.invalidate()
+        heartbeat = nil
+        gps.stopUpdatingLocation()
+        gps.allowsBackgroundLocationUpdates = false
     }
 
     func hide() {
@@ -120,10 +150,8 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
         hole = nil
         shown = nil
         here = nil
-        heartbeat?.invalidate()
-        heartbeat = nil
-        gps.stopUpdatingLocation()
-        gps.allowsBackgroundLocationUpdates = false
+        why = ""
+        rest()
         guard let old = activity else { return }
         activity = nil
         if closingJob == .invalid { // a few more seconds to take it down, if the phone is locked
@@ -147,16 +175,22 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
         if let activity = activity, activity.activityState == .dismissed || activity.activityState == .ended {
             clearedRound = hole.round
             stop()
+            why = "You swiped it away. Turn this off and on to bring it back"
             return
         }
         let now = state(hole, spot)
         if now == shown && !again { return }
-        let content = ActivityContent(state: now, staleDate: Date().addingTimeInterval(600))
+        let content = ActivityContent(state: now, staleDate: Date().addingTimeInterval(hole.still == true ? 3600 : 600))
         if let activity = activity {
             Task { await activity.update(content) }
         } else {
-            activity = try? Activity.request(attributes: RoundAttributes(course: hole.course), content: content)
-            if activity == nil { return }
+            do {
+                activity = try Activity.request(attributes: RoundAttributes(course: hole.course), content: content)
+                why = ""
+            } catch {
+                why = "iPhone didn\u{2019}t start it: \(error.localizedDescription)"
+                return
+            }
         }
         shown = now
         sent = Date()
@@ -175,7 +209,7 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let hole = hole, let fix = locations.last, fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 40, fix.timestamp.timeIntervalSinceNow > -30 else { return }
+        guard let hole = hole, hole.still != true, let fix = locations.last, fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 40, fix.timestamp.timeIntervalSinceNow > -30 else { return }
         if resting == nil || fix.distance(from: resting!) > 40 {
             resting = fix
             moved = Date()
@@ -194,6 +228,7 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {} // a lost signal is only a pause
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if hole?.still == true { return }
         if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted { stop() }
     }
 

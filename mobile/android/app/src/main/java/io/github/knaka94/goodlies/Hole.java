@@ -25,6 +25,7 @@ class Hole {
 
     final String round, course, tee, score;
     final int hole, par, card, temp;
+    final boolean still; // no GPS to follow: couch mode, or a round from the mat
     final double[] ll, mid, at;
     final double[][] green;
     private final double air, windSpeed, from;
@@ -39,6 +40,7 @@ class Hole {
         par = j.getInt("par");
         card = j.getInt("card");
         temp = j.getInt("temp");
+        still = j.optBoolean("still");
         ll = point(j.getJSONArray("ll"));
         mid = point(j.getJSONArray("mid"));
         at = j.isNull("at") ? null : point(j.getJSONArray("at"));

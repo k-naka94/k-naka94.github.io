@@ -27,9 +27,14 @@ public class LockScreenPlugin extends Plugin {
 
     @PluginMethod
     public void available(PluginCall call) {
+        call.resolve(report());
+    }
+
+    private JSObject report() {
         JSObject o = new JSObject();
         o.put("ok", allowed() || canAsk());
-        call.resolve(o);
+        o.put("on", YardageService.showing(getContext()));
+        return o;
     }
 
     @PluginMethod
@@ -65,7 +70,7 @@ public class LockScreenPlugin extends Plugin {
     @PluginMethod
     public void hide(PluginCall call) {
         YardageService.clearedRound = "";
-        getContext().stopService(new Intent(getContext(), YardageService.class));
+        YardageService.clear(getContext());
         call.resolve();
     }
 
@@ -81,14 +86,19 @@ public class LockScreenPlugin extends Plugin {
 
     private void start(PluginCall call) {
         String hole = call.getString("hole");
-        if (hole != null && allowed() && YardageService.canLocate(getContext())) {
+        if (hole != null && allowed()) {
             try {
-                ContextCompat.startForegroundService(getContext(), new Intent(getContext(), YardageService.class).putExtra("hole", hole));
+                Hole h = new Hole(hole);
+                if (h.still) YardageService.still(getContext(), h);
+                else if (YardageService.canLocate(getContext())) ContextCompat.startForegroundService(getContext(), new Intent(getContext(), YardageService.class).putExtra("hole", hole));
+            } catch (JSONException e) {
+                call.reject("That hole could not be read.");
+                return;
             } catch (RuntimeException e) { // Android only allows this while the app is open, and it just closed
                 call.reject("Not while the app is closed.");
                 return;
             }
         }
-        call.resolve();
+        call.resolve(report());
     }
 }

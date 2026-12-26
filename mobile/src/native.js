@@ -44,9 +44,11 @@ if (Capacitor.isNativePlatform()) {
 
   /* ---- yardages on the locked screen: the app says which hole, the phone does the measuring (ios/App/App/LockScreen.swift, android YardageService.java) ---- */
   const lock = Capacitor.isPluginAvailable('LockScreen') ? {
-    ok: true, fix: Capacitor.getPlatform() === 'ios' ? 'Turn on Live Activities for Good Lies in Settings' : 'Allow notifications for Good Lies in Settings',
-    check() { return LockScreen.available().then(r => { lock.ok = r.ok; }, () => { }); },
-    show(hole) { LockScreen.show({ hole: JSON.stringify(hole) }).then(lock.check, () => { }); }, example(hole) { LockScreen.example({ hole: JSON.stringify(hole) }).then(lock.check, () => { }); }, hide() { LockScreen.hide().catch(() => { }); }
+    ok: true, on: false, why: '', fix: Capacitor.getPlatform() === 'ios' ? 'Turn on Live Activities for Good Lies in Settings' : 'Allow notifications for Good Lies in Settings',
+    took(r) { lock.on = !!r.on; lock.why = r.why || ''; if ('ok' in r) lock.ok = r.ok; },
+    says() { return !lock.ok ? lock.fix : lock.on ? 'On your Lock Screen now' : lock.why || 'Shows whenever you’re in a round'; }, // so a phone that isn't showing it can tell you why
+    check() { return LockScreen.available().then(lock.took, () => { }); },
+    show(hole) { LockScreen.show({ hole: JSON.stringify(hole) }).then(lock.took, e => { lock.why = String(e && e.message || e); }); }, example(hole) { LockScreen.example({ hole: JSON.stringify(hole) }).then(lock.check, () => { }); }, hide() { LockScreen.hide().catch(() => { }); }
   } : null;
   if (lock) { lock.check(); LockScreen.hide().catch(() => { }); document.addEventListener('visibilitychange', () => { if (!document.hidden) lock.check(); }); }
 

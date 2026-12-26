@@ -18,6 +18,7 @@ struct Hole: Codable {
     var wind: Double      // mph
     var from: Double      // where it blows from, in degrees
     var temp: Int
+    var still: Bool?      // no GPS to follow: couch mode, or a round from the mat
 
     struct Numbers: Equatable {
         var center: Int

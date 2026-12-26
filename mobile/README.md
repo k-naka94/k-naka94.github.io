@@ -21,6 +21,7 @@ Your Apple team stays in `ios/App/Team.xcconfig`, on your Mac only. `iphone.sh` 
 The app's ID is `io.github.knaka94.goodlies`. Once a version is uploaded to a store, that ID can't change.
 The key that signs the Android app must never be added here, because this repository is public.
 
-**Lock Screen yardages.** They start with a real round, once GPS has found you at the course. They stop when you leave the
-hole view, finish the round, leave the course, or haven't moved for 75 minutes. If the yardage math in `core.js` changes, change
+**Lock Screen yardages.** They show in every round. At the course they follow you with GPS, and stop when you pause or finish,
+leave the course, or haven't moved for 75 minutes. In couch mode and from the mat there is no GPS to follow, so they show the spot
+where you left the ball. If they don't start, the setting in the profile says why. If the yardage math in `core.js` changes, change
 `Hole.swift` and `Hole.java` to match. Google Play asks for a short explanation of the location service when an app is submitted.

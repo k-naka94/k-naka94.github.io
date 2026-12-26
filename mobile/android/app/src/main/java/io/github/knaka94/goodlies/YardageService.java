@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
@@ -30,7 +31,7 @@ public class YardageService extends Service implements LocationListenerCompat {
 
     static String clearedRound = ""; // you swiped it away, so it stays away for that round
     private static final String CHANNEL = "yardages", CLEAR = "clear";
-    private static final int NOTE = 18;
+    private static final int NOTE = 18, STILL = 20; // apart, so stopping one never takes the other down with it
     private static final long MINUTE = 60_000;
 
     private final Handler clock = new Handler(Looper.getMainLooper());
@@ -62,6 +63,25 @@ public class YardageService extends Service implements LocationListenerCompat {
         context.getSystemService(NotificationManager.class).createNotificationChannel(c);
     }
 
+    /** No GPS to follow, so it only shows the spot where you left the ball. Android takes it down after an hour. */
+    @SuppressWarnings("MissingPermission")
+    static void still(Context context, Hole hole) {
+        context.stopService(new Intent(context, YardageService.class));
+        if (hole.round.equals(clearedRound)) return;
+        channel(context);
+        context.getSystemService(NotificationManager.class).notify(STILL, draw(context, hole, hole.at).setTimeoutAfter(60 * MINUTE).build());
+    }
+
+    static void clear(Context context) {
+        context.stopService(new Intent(context, YardageService.class));
+        context.getSystemService(NotificationManager.class).cancel(STILL);
+    }
+
+    static boolean showing(Context context) {
+        for (StatusBarNotification n : context.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == NOTE || n.getId() == STILL) return true;
+        return false;
+    }
+
     /** What it looks like, without going to a course. Android takes it down by itself. */
     @SuppressWarnings("MissingPermission")
     static void example(Context context, Hole hole) {
@@ -72,7 +92,7 @@ public class YardageService extends Service implements LocationListenerCompat {
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
         if (intent != null && CLEAR.equals(intent.getAction())) {
-            if (hole != null) clearedRound = hole.round;
+            if (intent.hasExtra("round")) clearedRound = intent.getStringExtra("round");
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -106,6 +126,7 @@ public class YardageService extends Service implements LocationListenerCompat {
     private void follow() {
         if (following) return;
         following = true;
+        getSystemService(NotificationManager.class).cancel(STILL);
         String by = Build.VERSION.SDK_INT >= 31 && places.hasProvider(LocationManager.FUSED_PROVIDER) ? LocationManager.FUSED_PROVIDER : LocationManager.GPS_PROVIDER;
         LocationRequestCompat every = new LocationRequestCompat.Builder(3000).setMinUpdateDistanceMeters(3).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build();
         try {
@@ -161,7 +182,7 @@ public class YardageService extends Service implements LocationListenerCompat {
             .setShowWhen(false)
             .setRequestPromotedOngoing(true) // Android 16 and up keep it at the top of the locked screen, with the number by the clock
             .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE))
-            .setDeleteIntent(PendingIntent.getService(context, 1, new Intent(context, YardageService.class).setAction(CLEAR), PendingIntent.FLAG_IMMUTABLE));
+            .setDeleteIntent(PendingIntent.getService(context, 1, new Intent(context, YardageService.class).setAction(CLEAR).putExtra("round", hole == null ? "" : hole.round), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         if (hole == null || p == null) return b.setContentTitle("Finding your yardages");
         Hole.Numbers n = hole.numbers(p);
         String title = n.center + (n.onGreen ? " feet to center" : " to center"), sides = n.onGreen ? "On the green" : "Front " + n.front + "   Back " + n.back;
