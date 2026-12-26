@@ -40,7 +40,7 @@ class Site:
         self.posts = sorted((json.loads(p.read_text()) for p in (HERE / "content/posts").glob("*.json")), key=lambda p: (p["date"], p["time"]), reverse=True)
         self.photos = json.loads((HERE / "content/photos.json").read_text())
 
-    def page(self, path, title, about, body, kind="", image=None):
+    def page(self, path, title, about, body, kind="", image=None, head=""):
         """One page. In body, links to our own pages and files are written from the top, as href="/blog/"."""
         depth = path.count("/")
         def local(m):
@@ -49,7 +49,7 @@ class Site:
                 to += "index.html"
             return f'{m[1]}="{("../" * depth + to) or "./"}{mark}{tail}"'
         nav = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if path.startswith(to) else ""}>{word}</a></li>'
-                      for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide")))
+                      for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide"), ("gimme", "Gimme")))
         text = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -66,7 +66,7 @@ class Site:
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/site.js" defer></script>
-{GLASS if self.glass else ""}</head>
+{GLASS if self.glass else ""}{head}</head>
 <body class="{kind}">
 <a class="skip" href="#main">Skip to the page</a>
 <nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="/"{" aria-current=page" if path == "index.html" else ""}><span>{NAME}</span></a><ul>{nav}</ul></div></nav>
@@ -95,8 +95,8 @@ class Site:
         up = "../" * path.count("/")
         return re.sub(r'data-set="([^"]*)"', lambda m: 'srcset="' + ",".join(up + part.lstrip("/") for part in m[1].split(",")) + '"', body)
 
-    def write(self, path, title, about, body, kind="", image=None):
-        self.page(path, title, about, self.spread(path, body), kind, image)
+    def write(self, path, title, about, body, kind="", image=None, head=""):
+        self.page(path, title, about, self.spread(path, body), kind, image, head)
 
     def art(self, post, lazy=True):
         """The drawing made for a post by tools/draw_art.py."""
@@ -159,24 +159,34 @@ class Site:
             body = body.replace("{" + name + "}", value)
         self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
 
+    def gimme(self):
+        """The page about the golf app. The app itself is still being tested at gimme/beta/, which nothing links to."""
+        courses = json.loads((HERE / "src/gimme-app/courses.json").read_text())
+        body = (HERE / "src/gimme.html").read_text().replace("{courses}", str(len(courses))).replace("{drawn}", str(sum(bool(c["full"]) for c in courses)))
+        # an icon saved to a Home Screen while the app lived here still opens the app
+        head = "<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace('beta/')</script>\n"
+        self.write("gimme/index.html", "Gimme", "A quiet golf app that gives you one yardage, keeps your card, and tells you what to practice. Coming soon.", body, "gimme", "gimme/share.jpg", head)
+
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
         shutil.copytree(HERE / "src/assets", self.out / "assets")
         if self.glass:
             shutil.copytree(HERE / "src/glass", self.out / "assets", dirs_exist_ok=True)
-        for name in ("home", "photos", "art", "darkslide") if self.preview else ("home", "photos", "art", "blog", "darkslide"):
+        for name in ("home", "photos", "art", "darkslide", "gimme") if self.preview else ("home", "photos", "art", "blog", "darkslide", "gimme"):
             if (HERE / "content/files" / name).is_dir():
                 shutil.copytree(HERE / "content/files" / name, self.out / name)
         self.home()
         self.blog()
         self.gallery()
         self.darkslide()
+        self.gimme()
         if not self.preview:
             (self.out / ".nojekyll").touch()
             self.write("404.html", f"Not here - {NAME}", "This page does not exist.", f'<main id="main" class="open"><div class="wrap"><h1 class="silver">Nothing here.</h1><p class="lead">The page may have moved.</p><a class="go" href="{SITE}/"><span class="tint">Home</span></a></div></main>'.replace('href="/', f'href="{SITE}/'))
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
-            shutil.copytree(HERE / "src/gimme", self.out / "gimme")  # after the sitemap: the golf app is still in testing, so it isn't listed or linked
+            shutil.copytree(HERE / "src/gimme-app", self.out / "gimme/beta")  # after the sitemap, so the test version isn't listed
+            shutil.copy(HERE / "src/gimme-sw.js", self.out / "gimme/sw.js")
 
 
 if __name__ == "__main__":

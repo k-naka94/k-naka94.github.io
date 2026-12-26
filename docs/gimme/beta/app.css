@@ -6,6 +6,14 @@
 :root{color-scheme:dark;--bg:#0a0c0b;--panel:#151817;--line:rgba(255,255,255,.11);--silver:#dedfe3;--dim:#a3aaa7;--gold:#e0ba62;--pine:#174432;--pine2:#0f2a20;--mint:#93d3a8;--water:#6bbdf5;--sand:#efcf78;--red:#ef8a78;--glass:rgba(16,21,19,.62);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
+/* iPhone Home Screen. iOS colours the clock area from a fixed bar at the very top, so #cap is there but clipped to text it doesn't have.
+   The html height is the published way round WebKit bug 301108, which leaves a black strip at the bottom of icons added with the old see-through bar. */
+#cap{display:none;position:fixed;z-index:200;top:0;left:0;right:0;height:12px;background-color:var(--cap,#143a2b);-webkit-background-clip:text;background-clip:text;pointer-events:none}
+html.app{min-height:min(100vh,calc(100dvh + env(safe-area-inset-top,0px)));background:var(--cap,#143a2b);overscroll-behavior:none}
+html.app body{overflow:visible;background:none}html.app #cap{display:block}
+html.app #stage{position:fixed;inset:0;height:auto}
+html.app.old{--sat:calc(env(safe-area-inset-top,0px) + 18px)}
+html.app:not(.old) #hole .vig{background:linear-gradient(#0a130f,rgba(4,12,8,.6) 34px,transparent 25%,transparent 74%,rgba(4,12,8,.6)),radial-gradient(75% 60% at 50% 48%,transparent 62%,rgba(4,12,8,.38))}
 body{background:#060807;color:var(--silver);font:400 16px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
@@ -215,3 +223,18 @@ mark{color:#ffc79c;background:linear-gradient(transparent 86%,#ff8f45 0);border-
 @keyframes melt-in{from{opacity:0;filter:blur(24px) brightness(1.18);transform:scale(.982)}35%{opacity:.85}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(screen),::view-transition-new(screen){animation:none!important}}
 #aside a{color:inherit}
+
+/* help, filter and guides */
+.tb{display:flex;gap:10px}.rb{flex:none;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px var(--line);color:#dfe3e2}.rb:active{opacity:.7}
+.lbl{font-size:13px;font-weight:600;color:var(--gold);margin:18px 0 0}
+.flt{margin-top:12px;border-radius:22px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 .5px var(--line)}
+.fl{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px}.fl>svg{width:20px;height:20px;color:var(--dim)}.fl>svg:last-child{transition:transform .25s;width:18px}.flt.open .fl>svg:last-child{transform:rotate(90deg)}.fl span{flex:1}.fl b{display:block;font-size:15px;font-weight:500;line-height:1.3;color:#e3e7e5}.fl small{display:block;font-size:13px;color:var(--dim)}.fl .tag{font-style:normal}
+.fp{padding:4px 14px 14px;animation:focus .3s cubic-bezier(.2,.8,.3,1)}
+.yr{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}.yr b{font-size:22px;color:#fff;min-width:64px;text-align:center}.yr button{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08)}.yr button:disabled{opacity:.25}
+.mos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}.mos button{height:42px;border-radius:14px;text-align:center;font-size:14px;font-weight:500;background:rgba(255,255,255,.08);color:#e3e7e5}.mos .on{background:rgba(224,186,98,.2);box-shadow:inset 0 0 0 1px rgba(224,186,98,.65);color:#f4dca4}.mos button:disabled{background:none;color:#66706b}
+.sels{display:flex;gap:10px;margin-top:14px}.sel{flex:1;position:relative;display:block;border-radius:16px;padding:7px 12px 0;height:56px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 .5px var(--line)}.sel small{display:block;font-size:12px;color:var(--dim);line-height:1.2}.sel select{width:100%;height:28px;border:0;outline:0;background:none;-webkit-appearance:none;appearance:none;font-size:16px;font-weight:500;text-overflow:ellipsis}.sel select option{background:#17201c}.sel:focus-within{box-shadow:inset 0 0 0 1px var(--gold)}
+.flt+.card{margin-top:12px}#sheet .step{padding:9px 0}
+.fz{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.nq{margin-top:10px;padding-top:10px;border-top:.5px solid var(--line);font-size:14px;color:#ffc79c}
+.nr{display:block;width:100%;padding:8px 0 10px}.nr+.nr{border-top:.5px solid var(--line)}.nr small{display:block;font-size:13px;line-height:1.35}.nr .cmp{display:grid}
+.gd{padding:12px 0}.gd+.gd{border-top:.5px solid var(--line)}.gd b.h{display:block;font-weight:600;color:#eef0f1;margin-bottom:3px}.gd p{font-size:15px;color:#c3c9c6}.gd p.for{font-size:13px;color:var(--mint);margin-top:5px}.gd button{width:100%;display:block}

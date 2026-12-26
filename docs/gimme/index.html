@@ -2,44 +2,64 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Gimme golf app</title>
-<meta name="claude:search" content="A clickable phone app for golf, with tabs for playing, the range and stats. A golfer picks a course, sees each hole on an aerial photo with yardages, wind and hazards outlined, marks shots, keeps a scorecard, runs drills and a warm-up, and reads a strokes gained report. Dark green and near-black glass with muted gold. Also a golf GPS, scorecard and range companion prototype.">
-<meta name="description" content="A simple golf app for phones: yardages on aerial photos, a scorecard, range drills and a plain-spoken stats report.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0c0b">
-<link rel="icon" href="favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css">
+<title>Gimme</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A quiet golf app that gives you one yardage, keeps your card, and tells you what to practice. Coming soon.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Gimme">
+<meta property="og:description" content="A quiet golf app that gives you one yardage, keeps your card, and tells you what to practice. Coming soon.">
+<meta property="og:url" content="https://k-naka94.github.io/gimme/">
+<meta property="og:image" content="https://k-naka94.github.io/gimme/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+<link rel="stylesheet" href="../assets/glass.css">
+<script src="../assets/glass.js" defer></script>
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace('beta/')</script>
 </head>
-<body>
-<div id="stage">
-<div id="aside"><h1>Gimme</h1><p>Pick a course and tee off. Drag the white dot to walk, or tap Mark ball and it hits the shot for you.</p><p>Drag the ring to aim anywhere. Swipe up from the bottom for the scorecard. Tap the windsock to change the weather.</p><p class="sm">Aerial photos: USDA and USGS. Hole data: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and yardage-hub, under the ODbL.</p><claude-share></claude-share></div>
-<main id="phone"><i id="isl"></i><div id="scr">
-<div id="view"><h1 class="t">Gimme</h1><p class="dim">Loading courses</p></div>
-<section id="hole" hidden aria-label="Hole view"><div id="photo"></div><div class="vig"></div><svg id="ov" aria-hidden="true"></svg><div id="hud"></div></section>
-<nav id="tabs" class="glass" aria-label="Main"></nav>
-<div id="toast" class="glass" role="status"></div>
-<div id="scrim"></div><div id="sheet" role="dialog" aria-modal="true"></div>
-</div></main>
-</div>
-<script src="core.js"></script><script src="learn.js"></script><script src="figure.js"></script><script src="play.js"></script><script src="range.js"></script><script src="notes.js"></script><script src="stats.js"></script>
-<script>
-const TABS = [['play', 'Play', ico.flag, () => playTab()], ['range', 'Range', ico.range, () => rangeTab()], ['stats', 'Stats', ico.stats, () => statsTab()]];
-function show(t, still) { // still: change without the glass, when something else is already moving
-  const go = () => { tab = t; $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-tab="${k}" class="${k === t ? 'on' : ''}" ${k === t ? 'aria-current="page"' : ''}>${i}${n}</button>`).join(''); $$('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === 'stats') scope.fid = null; show(b.dataset.tab); }); const v = $('#view'); v.onclick = null; phone.classList.remove('free'); TABS.find(x => x[0] === t)[3](); v.scrollTop = 0; };
-  still ? go() : melt(go, 1);
-}
-(async () => {
-  try { COURSES = await (await fetch('courses.json')).json(); } catch (e) { $('#view').innerHTML = '<h1 class="t">Gimme</h1><p style="margin-top:12px">The course list did not load. Check your connection and open this again.</p>'; return; }
-  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
-  const isNew = !S || S.v !== 1 || !S.bag; if (isNew) blank(); tidy();
-  if (S.rounds.length && S.sample === undefined) S.sample = S.rounds.some(r => /^r\d{1,2}$/.test(r.id));
-  show('play', 1); if (isNew) welcome();
-  if (!window.claude) { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); }
-})();
-</script>
+<body class="gimme">
+<a class="skip" href="#main">Skip to the page</a>
+<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="../"><span>Kyle Nelson</span></a><ul><li class="blog"><a href="../blog/">Blog</a></li><li class="photos"><a href="../photos/">Photos</a></li><li class="darkslide"><a href="../darkslide/">Darkslide</a></li><li class="gimme"><a href="../gimme/" aria-current=page>Gimme</a></li></ul></div></nav>
+<div class="sub"><div class="wrap"><strong>Gimme</strong><div><a class="dim" href="#good-to-know">Good to know</a><span class="button soon">Coming soon</span></div></div></div>
+<main id="main">
+<header class="open title"><div class="wrap"><img class="tee" src="../gimme/icon.png" width="264" height="264" alt=""><h1 class="silver">Gimme</h1><p class="lead">A quiet golf app. It gives you one yardage, keeps your card, and tells you what to practice.</p><p class="get"><span class="button soon">Coming soon</span></p><p class="small dim">Planned for iPhone and Android. Being tested on courses around Boise, Idaho.</p></div></header>
+<div class="phones lead3"><div class="phone"><img src="../gimme/range.webp" width="786" height="1704" alt="The Range page: a warm-up, a course to play from the mat, and drills"></div><div class="phone"><img src="../gimme/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" fetchpriority="high"></div><div class="phone"><img src="../gimme/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars"></div></div>
+
+<section class="part wrap"><div class="trio">
+<div><h3>One yardage</h3><p>Wind and temperature are already in the number, with a club next to it.</p></div>
+<div><h3>Very few taps</h3><p>Mark your ball when you get to it. By the time you’re on the green, your score is filled in, and you only fix what’s wrong.</p></div>
+<div><h3>A straight answer</h3><p>After three rounds, it can tell you which habit costs you the most, how sure it is, and which drill goes after it.</p></div>
+</div></section>
+
+<section class="wrap"><div class="head"><h2 class="silver">Play it, practice it, read it</h2></div><div class="phones">
+<figure><div class="phone"><img src="../gimme/card.webp" width="786" height="1704" alt="A scorecard with pars, yards, scores and putts" loading="lazy"></div><figcaption><h3>The card is one swipe up</h3>Ratings, slopes and a tip for the hole you’re on.</figcaption></figure>
+<figure><div class="phone"><img src="../gimme/drill.webp" width="786" height="1704" alt="A towel drill with a drawing and three steps" loading="lazy"></div><figcaption><h3>Drills that say why</h3>Each one tells you what it fixes. Your notes and results land in one notebook.</figcaption></figure>
+<figure><div class="phone"><img src="../gimme/habits.webp" width="786" height="1704" alt="Two habits, each priced in strokes and compared with a typical golfer" loading="lazy"></div><figcaption><h3>Habits, priced in strokes</h3>Measured against a typical golfer at your handicap. Weak patterns stay hidden.</figcaption></figure>
+</div></section>
+
+<section class="part wrap"><div class="head"><h2 class="silver">Not on the map? Play it anyway</h2></div>
+<ol class="steps">
+<li><h3>Set the tee</h3><p>Stand on the tee and tap once.</p></li>
+<li><h3>Play the hole</h3><p>Mark your ball at each shot. Those spots give the hole its shape.</p></li>
+<li><h3>Set the green</h3><p>Tap on the green and pick the par. The hole is drawn, and it works like any other from then on.</p></li>
+</ol>
+<p class="dim" style="margin-top:26px;max-width:44em">Today, a map you make stays on your own phone. Sharing maps between golfers is the plan, but it isn’t built yet.</p>
+</section>
+
+<section class="wrap" id="good-to-know"><div class="head"><h2 class="silver">Good to know</h2></div>
+<dl class="spec">
+<dt>Status</dt><dd>In testing. There is nothing to download yet.</dd>
+<dt>Courses</dt><dd>23 around Boise so far. 13 have every hole drawn, and the rest you map by playing them.</dd>
+<dt>No signal</dt><dd>Start a round with a signal, and that course is saved on your phone for the rest of it.</dd>
+<dt>Privacy</dt><dd>No account. Rounds and notes stay on your phone, with a backup file you can keep anywhere. Your position measures your shots and is never sent anywhere.</dd>
+<dt>Not included</dt><dd>Official handicaps, tournaments, leaderboards or a social feed.</dd>
+<dt>Maps and data</dt><dd>Holes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and yardage-hub, under the Open Database License. Aerial photos from the USDA and USGS. Weather from <a href="https://open-meteo.com/">Open-Meteo</a> and the National Weather Service.</dd>
+<dt>Fine print</dt><dd>Yardages are a guide and can be off. The rounds shown here are made up. Not connected with any course or golf association.</dd>
+</dl></section>
+</main>
+
+<footer class="foot"><div class="wrap"><p>Kyle Nelson</p><p class="note">No cookies, no tracking. Use anything here as you like, just never to harm, harass or dox anyone.</p><ul><li><a href="https://nelsonoftheshire.substack.com/">Substack</a></li><li><a href="https://www.flickr.com/people/202084889@N02/">Flickr</a></li></ul></div></footer>
 </body>
 </html>

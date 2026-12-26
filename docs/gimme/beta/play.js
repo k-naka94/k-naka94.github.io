@@ -9,8 +9,14 @@ function melt(fn, quick) {
   if (calm() || !document.startViewTransition) { fn(); if (!calm()) { const v = $('#view'); v.classList.remove('soft'); void v.offsetWidth; v.classList.add('soft'); } return; }
   const r = document.documentElement; r.classList.toggle('quick', !!quick); const t = document.startViewTransition(fn); t.ready.catch(() => { }); t.finished.catch(() => { });
 }
-function sheet(html, wire) { mover.stop(); const was = phone.classList.contains('open'); sheetEl.innerHTML = `<div class="${was ? 'swap' : ''}">${html}</div>`; sheetEl.scrollTop = 0; $('#toast').classList.remove('on'); phone.classList.add('open'); sock.stop(); wire && wire(sheetEl); }
-function closeSheet() { mover.stop(); phone.classList.remove('open'); if (H) sock.start(); }
+function paintCap() { // the clock area matches whatever is right under it
+  const y = $('#view').scrollTop, mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), A = [20, 58, 43], B = [13, 31, 24], C = [10, 12, 11]; let c = phone.classList.contains('play') ? [10, 19, 15] : y < 230 ? mix(A, B, clamp(y / 230, 0, 1)) : mix(B, C, clamp((y - 230) / 290, 0, 1));
+  if (phone.classList.contains('open')) c = mix(c, [3, 8, 6], .5); const v = `rgb(${c})`; if (paintCap.v === v) return; paintCap.v = v; document.documentElement.style.setProperty('--cap', v); $('meta[name=theme-color]').content = v;
+}
+$('#view').addEventListener('scroll', paintCap, { passive: true });
+if (navigator.standalone) { const t = document.createElement('i'); t.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(t); const look = () => document.documentElement.classList.toggle('old', t.offsetHeight > 0 && innerHeight > innerWidth); look(); addEventListener('resize', look); setTimeout(look, 600); }
+function sheet(html, wire) { mover.stop(); const was = phone.classList.contains('open'); sheetEl.innerHTML = `<div class="${was ? 'swap' : ''}">${html}</div>`; sheetEl.scrollTop = 0; $('#toast').classList.remove('on'); phone.classList.add('open'); paintCap(); sock.stop(); wire && wire(sheetEl); }
+function closeSheet() { mover.stop(); phone.classList.remove('open'); paintCap(); if (H) sock.start(); }
 $('#scrim').onclick = closeSheet;
 let toastT = 0; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); }
 { let y0 = null; sheetEl.addEventListener('touchstart', e => y0 = sheetEl.scrollTop <= 0 ? e.touches[0].clientY : null, { passive: true }); sheetEl.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) closeSheet(); }, { passive: true }); }
@@ -59,11 +65,11 @@ async function weather(c) { // where no forecast comes through, the last numbers
 let INDEX = null;
 function playTab() {
   const v = $('#view'), near = COURSES[0], a = S.active;
-  v.innerHTML = `<div class="top"><h1 class="t">Gimme</h1><button class="chip" id="me" aria-label="Profile and backup" style="width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:22px">${ico.me}</button></div>
-  <label class="search glass">${ico.find}<input id="q" type="search" placeholder="Search 16,000 US courses" autocomplete="off" aria-label="Search courses"></label><div id="res"></div><div id="home">
+  v.innerHTML = `<div class="top"><h1 class="t">Gimme</h1><span class="tb">${helpBtn('How playing works')}<button class="rb" id="me" aria-label="Profile and backup">${ico.me}</button></span></div>
+  <label class="search glass">${ico.find}<input id="q" type="search" placeholder="Search courses" autocomplete="off" aria-label="Search courses"></label><div id="res"></div><div id="home">
   ${a ? `<button class="card row" id="cont" style="margin-bottom:14px;padding:12px 16px"><img src="img/${a.cid}-t.webp" alt=""><span><b>${esc(course(a.cid).name)}</b><small>${a.kind === 'range' ? 'At the range, on' : 'On'} hole ${a.holes[a.i].n}, ${toPar(liveScore())}</small></span><span class="tag g">Continue</span></button>` : ''}
   <div class="seg"><button data-s="courses">Courses</button><button data-s="rounds">Rounds</button></div><div id="list"></div></div>`;
-  $('#me').onclick = profile; if (a) $('#cont').onclick = () => melt(() => openHole());
+  $('#me').onclick = () => profile(); $('#hp').onclick = () => intro('play'); if (a) $('#cont').onclick = () => melt(() => openHole());
   $$('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.s === playSeg); b.onclick = () => { playSeg = b.dataset.s; melt(playTab, 1); }; });
   $('#list').innerHTML = playSeg === 'courses'
     ? `<button class="hero" data-c="${near.id}"><img src="img/${near.id}.webp" alt=""><div><b>${esc(near.name)}</b><span>${near.mi} miles, 18 holes, par ${sum(near.holes.map(h => h.par))}</span></div></button><h2>Around Boise</h2>` + COURSES.slice(1).map(courseRow).join('')
@@ -74,8 +80,8 @@ function playTab() {
     const q = e.target.value.trim().toLowerCase(); $('#home').hidden = !!q; if (!q) { $('#res').innerHTML = ''; return; }
     if (!INDEX) { $('#res').innerHTML = '<p class="dim">Loading the course list</p>'; try { INDEX = await (await fetch('index.json')).json(); } catch (x) { INDEX = []; } }
     const words = $('#q').value.trim().toLowerCase().split(/\s+/), hit = INDEX.filter(r => { const t = (r[0] + ' ' + r[1] + ' ' + r[2]).toLowerCase(); return words.every(w => t.includes(w)); }).sort((x, y) => (y[2] === 'ID') - (x[2] === 'ID') || y[3] - x[3]).slice(0, 40);
-    $('#res').innerHTML = hit.map(r => { const c = COURSES.find(c => c.name === r[0] && r[2] === 'ID'); return c ? courseRow(c) : `<button class="row" data-far="${esc(r[0])}" data-m="${r[3]}"><span><b>${esc(r[0])}</b><small>${esc([r[1], r[2]].filter(Boolean).join(', '))}</small></span>${r[3] ? '<span class="tag">Hole map</span>' : '<span class="tag g">Map as you play</span>'}</button>`; }).join('') || '<p class="dim">No course by that name.</p>';
-    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">${b.dataset.m === '1' ? 'Its holes are mapped. The installed app downloads the holes and the aerial photo when you open it.' : 'No hole map exists yet, so you would map it as you play.'} This preview only carries the Boise courses.</p><button class="btn" style="margin-top:18px" onclick="closeSheet()">OK</button>`));
+    $('#res').innerHTML = hit.map(r => { const c = COURSES.find(c => c.name === r[0] && r[2] === 'ID'); return c ? courseRow(c) : `<button class="row" data-far="${esc(r[0])}" data-m="${r[3]}"><span><b>${esc(r[0])}</b><small>${esc([r[1], r[2]].filter(Boolean).join(', '))}</small></span><span class="tag g">Not yet</span></button>`; }).join('') || '<p class="dim">No course by that name.</p>';
+    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">Gimme only carries the courses around Boise while it's being tested. This one comes later.</p><button class="btn" style="margin-top:18px" onclick="closeSheet()">OK</button>`));
   };
 }
 let roundSort = 'new';
@@ -98,7 +104,7 @@ function courseSheet(id, kind) {
     sheet(`${c.full ? '' : '<h3 style="margin-top:2px">No map for this one yet</h3>'}<div class="hero" style="height:150px;margin:${c.full ? 0 : 12}px 0 14px"><img src="img/${c.id}.webp" alt=""><div><b>${esc(c.name)}</b><span>${c.full ? `Par ${sum(c.holes.map(h => h.par))}, ${tot.toLocaleString()} yards` : esc(c.city)}</span></div></div>
     ${c.full ? (c.tees.length ? `<div class="hs" id="tees">${c.tees.map(t => `<button class="chip${t.id === tee ? ' on' : ''}" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : '<p class="dim sm">Yardages are measured from the map. No scorecard loaded for this course yet.</p>')
       + `<div class="f" style="margin-top:12px;border:0"><span>Start on</span><span class="tri"><button class="chip${start ? '' : ' on'}" data-h="0">Hole 1</button><button class="chip${start ? ' on' : ''}" data-h="9">Hole 10</button></span></div><button class="btn go" id="go">${kind === 'range' ? 'Play it at the range' : 'Tee off'}</button>`
-      : `<div class="step"><span class="num">1</span><span><b>Stand on the tee and tap Set tee.</b></span></div><div class="step"><span class="num">2</span><span><b>Play the hole. Tap Mark ball at each shot.</b><br><span class="dim sm">Those spots give the hole its shape.</span></span></div><div class="step"><span class="num">3</span><span><b>Tap Set green when you're on it, then pick the par.</b><br><span class="dim sm">The map draws itself right away and stays on your phone.</span></span></div><button class="btn go" id="go" style="margin-top:10px">${Object.keys(S.maps[c.id] || {}).length ? 'Play and keep mapping' : 'Map it as I play'}</button>`}`, () => {
+      : `<div class="step"><span class="num">1</span><span><b>Stand on the tee and tap Set tee.</b></span></div><div class="step"><span class="num">2</span><span><b>Play the hole. Tap Mark ball at each shot.</b><br><span class="dim sm">Those spots give the hole its shape.</span></span></div><div class="step"><span class="num">3</span><span><b>Tap Set green when you're on it, then pick the par.</b><br><span class="dim sm">The map draws itself right away. It stays on this phone and in your backups.</span></span></div><button class="btn go" id="go" style="margin-top:10px">${Object.keys(S.maps[c.id] || {}).length ? 'Play and keep mapping' : 'Map it as I play'}</button>`}`, () => {
       $$('[data-t]').forEach(b => b.onclick = () => { tee = b.dataset.t; body(); }); $$('[data-h]').forEach(b => b.onclick = () => { start = +b.dataset.h; body(); });
       $('#go').onclick = () => { closeSheet(); melt(() => startRound(c, tee, kind, start)); };
     });
@@ -107,7 +113,7 @@ function courseSheet(id, kind) {
 function startRound(c, tee, kind, start) {
   const n = c.full ? c.holes.length : 18;
   S.active = { cid: c.id, tee, kind, date: iso(new Date()), i: Math.min(start, n - 1), map: !c.full, holes: [...Array(n)].map((_, i) => ({ n: c.full ? c.holes[i].n : i + 1, shots: [], fin: null })) };
-  save(); whereAmI(c); weather(c); openHole(); keepOffline(c);
+  save(); whereAmI(c); weather(c); openHole(); keepOffline(c); if (c.full) intro('play', 1100);
 }
 function keepOffline(c) { if (window.claude || !navigator.onLine) return; const go = () => c.img.k.forEach((k, i) => setTimeout(() => { new Image().src = `img/${c.id}/${k % 100}-${k / 100 | 0}.webp`; }, i * 120)); (window.requestIdleCallback || setTimeout)(go); } // the whole course is on the phone before the first dead zone
 const liveScore = () => sum(S.active.holes.filter(h => h.fin).map(h => h.fin.score - h.fin.par));
@@ -121,7 +127,7 @@ function openHole(i) {
   const same = H && H.c === c && view && !H.pan, old = view;
   H = { c, a, h, g, L, pos: (h.at || (last && last.p) || [0, 0]).slice(), aim: null, mode: 'auto', ask: null, couch: COUCH };
   if (!g && !last && !h.at) { const prev = a.holes[a.i - 1], m = prev && (S.maps[c.id] || {})[prev.n]; H.pos = m ? [m.green[0] + 35, m.green[1] + 30] : [0, 0]; }
-  phone.classList.add('play'); const img = $('#photo'); $('#hole').hidden = false;
+  phone.classList.add('play'); paintCap(); const img = $('#photo'); $('#hole').hidden = false;
   if (img.dataset.c !== c.id) { img.dataset.c = c.id; img.innerHTML = `<img src="img/${c.id}.webp" alt="" style="width:${c.img.w}px;height:${c.img.h}px">`; }
   view = same && !calm() ? old : null; hud(same); fit(!!view, 760); save(); sock.start(); gps.start(); weather(c);
 }
@@ -156,15 +162,11 @@ function autoAim() { // where your clubs say to put this one
   const at = along(L, pos); let from = pos; for (let i = at.seg; i < L.length; i++) { const e = yds(from, L[i]); if (e >= go) { const k = go / e; return [from[0] + (L[i][0] - from[0]) * k, from[1] + (L[i][1] - from[1]) * k]; } go -= e; from = L[i]; } return null;
 }
 const wide = (() => { const c = document.createElement('canvas').getContext('2d'); return (t, f) => { c.font = f; return c.measureText(t).width; }; })();
-const SOFT = [...Array(17)].map((_, i) => [38 - i * 2.2, .013 + i * .00135]); // many thin steps, so the light fades without rings
 function drawHole(moving) {
   if (!H || !view) return; const v = view, im = H.c.img, c = Math.cos(v.ang), s = Math.sin(v.ang), dx = im.x - v.fx, dy = im.y - v.fy;
   $('#photo').style.transform = `matrix(${v.s * c},${-v.s * s},${v.s * s},${v.s * c},${v.cx + v.s * (dx * c - dy * s)},${v.cy - v.s * (dx * s + dy * c)})`;
   const path = p => p.map(q => toS(q).map(x => x.toFixed(1)).join(',')).join(' '), ov = $('#ov'), o = [], { g, h, pos } = H;
-  const curve = p => { const q = p.map(toS), n = q.length, f = x => x.toFixed(1); let d = `M${f(q[0][0])} ${f(q[0][1])}`; for (let i = 0; i < n; i++) { const a = q[(i + n - 1) % n], b = q[i], c = q[(i + 1) % n], e = q[(i + 2) % n]; d += `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; } return d + 'z'; };
-  const glow = (d, col, k = 1) => `<path d="${d}" fill="${col}" fill-opacity=".07"/>` + (moving ? [[33, .05], [21, .09], [11, .12], [4.5, .14]] : SOFT).map(([w, a]) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-opacity="${(a * k).toFixed(3)}" stroke-linejoin="round"/>`).join(''); // light spilling out from under the edge, no hard line
   if (g) {
-    g.hz.forEach(z => o.push(glow(curve(z.p), z.w ? '#4fb4ff' : '#ffd873', z.w ? 1.15 : 1))); o.push(glow(curve(g.green), '#a8ffc0'));
     if (h.shots.length > 1 || !H.L) o.push(`<polyline points="${path(h.shots.map(x => x.p))}" fill="none" stroke="#e0ba62" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`);
     h.shots.slice(0, -1).forEach(x => { const [x1, y1] = toS(x.p); o.push(`<circle cx="${x1}" cy="${y1}" r="4" fill="#e0ba62" stroke="#10271c" stroke-width="1.5"/>`); });
     const G = mid(g.green), pin = toS(G), me = toS(pos), on = inside(pos, g.green); if (!H.aim && !H.held) H.auto = autoAim(); const aim = H.aim || H.auto, W = phone.clientWidth;
@@ -326,13 +328,13 @@ function finishSheet(target) { // target: a hole in a saved round, when editing 
 function finishRound() {
   const a = S.active, r = { id: 'r' + Date.now(), cid: a.cid, date: a.date, kind: a.kind, tee: a.tee, c: (({ t, w, d, h }) => ({ t, w, d, h }))(condNow()), holes: a.holes.filter(h => h.fin).map(h => ({ ...h.fin })) }; if (!r.holes.length) return;
   S.rounds.push(r); S.rounds.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0); S.active = null; save(); const k = sgRound(r), best = CATS.reduce((x, y) => k[y[0]] > k[x[0]] ? y : x), worst = CATS.reduce((x, y) => k[y[0]] < k[x[0]] ? y : x);
-  leaveHole(); setTimeout(() => sheet(`<h3>${rScore(r)} for ${r.holes.length} ${r.holes.length === 1 ? 'hole' : 'holes'}</h3><p class="dim">${esc(course(r.cid).name)}, ${toPar(rScore(r) - rPar(r))}. Saved.</p><div class="f" style="margin-top:12px"><span>Best part</span><b class="n" style="color:var(--mint)">${best[1]} ${signed(k[best[0]])}</b></div><div class="f"><span>Costliest</span><b class="n" style="color:var(--red)">${worst[1]} ${signed(k[worst[0]])}</b></div><button class="btn go" id="s1">See the full report</button><button class="btn" onclick="closeSheet()">Done</button>`, () => $('#s1').onclick = () => { closeSheet(); scope = { ...scope, seg: 'report', kind: r.kind, adv: true, ids: [r.id], courses: [], months: [] }; show('stats'); }), calm() ? 0 : 380);
+  leaveHole(); setTimeout(() => sheet(`<h3>${rScore(r)} for ${r.holes.length} ${r.holes.length === 1 ? 'hole' : 'holes'}</h3><p class="dim">${esc(course(r.cid).name)}, ${toPar(rScore(r) - rPar(r))}. Saved.</p><div class="f" style="margin-top:12px"><span>Best part</span><b class="n" style="color:var(--mint)">${best[1]} ${signed(k[best[0]])}</b></div><div class="f"><span>Costliest</span><b class="n" style="color:var(--red)">${worst[1]} ${signed(k[worst[0]])}</b></div><button class="btn go" id="s1">See the full report</button><button class="btn" onclick="closeSheet()">Done</button>`, () => $('#s1').onclick = () => { closeSheet(); scope = { ...SCOPE(), kind: r.kind, ids: [r.id] }; show('stats'); }), calm() ? 0 : 380);
 }
 function roundSheet(id) {
   const r = S.rounds.find(x => x.id === id), c = course(r.cid), s = saltOf(r);
   sheet(`<div class="top" style="margin:0"><h3 style="margin:0">${esc(c.name)}</h3><b class="n gold" style="font-size:28px">${rScore(r)}</b></div><p class="dim sm" style="margin-top:4px">${nice(r.date)}, ${r.c.t}°, wind ${r.c.w} mph${s ? '. ' + s.why[0].toUpperCase() + s.why.slice(1) + ', so be kind' : ''}. Tap a hole to fix it.</p>${slopes(c, r.tee)}${cardPages(r.holes.map((h, i) => ({ ...h, i, hcp: (geom(c, h.n) || {}).hcp })), 0)}<button class="btn go" id="rp">Report for this round</button><button class="btn red" id="del">Delete round</button>`, () => {
     wirePages(); $$('[data-go]').forEach(b => b.onclick = () => finishSheet({ round: r, hole: r.holes[+b.dataset.go], then: () => { roundSheet(id); show(tab, 1); roundSheet(id); } }));
-    $('#rp').onclick = () => { closeSheet(); scope = { ...scope, seg: 'report', kind: r.kind, adv: true, ids: [r.id], courses: [], months: [] }; show('stats'); }; let sure = 0; $('#del').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete for good'; return; } S.rounds = S.rounds.filter(x => x !== r); save(); closeSheet(); show(tab); };
+    $('#rp').onclick = () => { closeSheet(); scope = { ...SCOPE(), kind: r.kind, ids: [r.id] }; show('stats'); }; let sure = 0; $('#del').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete for good'; return; } S.rounds = S.rounds.filter(x => x !== r); save(); closeSheet(); show(tab); };
   });
 }
 

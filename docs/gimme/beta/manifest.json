@@ -1,0 +1,1 @@
+{"name":"Gimme","short_name":"Gimme","start_url":"./","display":"standalone","background_color":"#0a0c0b","theme_color":"#0a0c0b","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}],"id":"gimme","scope":"./","orientation":"portrait","description":"Golf yardages, a scorecard, range drills and a plain-spoken stats report."}
