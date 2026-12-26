@@ -23,6 +23,7 @@ const ico = {
   help: '<svg class="i" viewBox="0 0 24 24"><path d="M8.700 9a3.400 3.400 0 1 1 5 3c-1.200.7-1.700 1.300-1.700 2.700M12 18.300h.01"/></svg>', funnel: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6.500h16M7.500 12h9M10.500 17.500h3"/></svg>',
   l: '<svg class="i" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></svg>', r: '<svg class="i" viewBox="0 0 24 24"><path d="m9.500 5 7 7-7 7"/></svg>',
   fit: '<svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  ok: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>',
   zin: '<svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.700-4.700M10.500 8v5M8 10.500h5"/></svg>', zout: '<svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.700-4.700M8 10.500h5"/></svg>',
   ask: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4 21 19.500H3z"/><path d="M12 10v4.200M12 16.800h.01"/></svg>', ok: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>',
   sand: '<svg class="i" viewBox="0 0 24 24"><path d="M3 14c3 5 15 5 18 0-3 1.500-6-1-9 0s-6 1.500-9 0z"/><circle cx="12" cy="8.500" r="3"/></svg>', trees: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21v-5M12 3 6.500 10H9l-3.500 6h13L15 10h2.500z"/></svg>', water: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0c0-3 2-5.800 5.500-10z"/></svg>', lost: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
@@ -90,6 +91,10 @@ function yardage(c, n, teeId) { // blend when map and card agree; ask when they 
   out.base = card; out.how = 'card'; out.flag = !!drawn && Math.abs(drawn - map) > 20 && fix !== 'card';
   return out;
 }
+const holeLen = (c, n, teeId) => { const y = yardage(c, n, teeId); return y ? y.how === 'map' ? y.map : y.card : 0; }; // the hole's one fixed length: what the scorecard prints for your tees
+const TEES = { black: '#0b0d0e', blue: '#5b9bf0', white: '#ffffff', yellow: '#f4d64e', gold: '#dba63a', red: '#f0635a', green: '#58b878', silver: '#c2c9cc', orange: '#f39a4a', grey: '#98a1a4', copper: '#cf8455', purple: '#a883e0' };
+const teeInk = id => { const k = id.split('-').filter(x => TEES[x]); return k.map(x => TEES[x]); }, teeDot = id => { const k = teeInk(id); return k.length ? `<i class="td" style="background:${k[1] ? `linear-gradient(115deg,${k[0]} 50%,${k[1]} 50%)` : k[0]}"></i>` : ''; };
+const teeName = (c, id) => (c.tees.find(t => t.id === id) || {}).name;
 function playLine(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
   const g = geom(c, n), y = yardage(c, n, teeId); if (!g) return null;
   const L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD, a = L[0], b = L[1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -177,7 +182,7 @@ function seed() {
   const one = (c, date, kind) => {
     const m = +date.slice(5, 7) - 1, cond = kind === 'range' ? { t: 75, w: 0, h: 30, d: 0 } : { t: Math.round(T[m] + g() * 6), w: Math.round(clamp(6 + exp(5), 1, 24)), d: Math.round(rnd() * 360), h: 40 }, drv = date < '2026-11-01', teeId = (c.tees.find(t => t.id === 'white') || c.tees[Math.min(2, c.tees.length - 1)] || { id: 'map' }).id;
     const holes = c.holes.slice(0, 18).map(h => {
-      const y = yardage(c, h.n, teeId), len = Math.round(y ? y.base : 380), par = h.par; let pen = 0, tee = '-', lie = 'fw', td = 0, ap = len, lay = 0;
+      const y = yardage(c, h.n, teeId), len = holeLen(c, h.n, teeId) || 380, par = h.par; let pen = 0, tee = '-', lie = 'fw', td = 0, ap = len, lay = 0;
       if (par > 3) { td = Math.round(Math.min(len - 55, (drv ? 246 : 234) + g() * (drv ? 20 : 13) - Math.max(0, 60 - cond.t) * .25)); const x = rnd(); tee = drv ? (x < .37 ? 'F' : x < .83 ? 'R' : 'L') : (x < .6 ? 'F' : x < .86 ? 'R' : 'L'); if (tee !== 'F') { const q = rnd(); if (q < (drv ? .17 : .04)) { pen = 1; lie = rnd() < .5 ? 'water' : 'lost'; } else lie = q < .34 ? 'trees' : q < .46 ? 'sand' : 'rough'; } ap = len - td; if (par === 5 && ap > 215) { lay = 1; ap = Math.round(clamp(ap - 205 + g() * 12, 40, 200)); } }
       const gir = rnd() < clamp(1 / (1 + Math.exp((ap - 142) / 50)) + (ap < 100 ? -.06 : 0) - (!lay && (tee === 'R' || tee === 'L') ? (lie === 'trees' ? .2 : .08) : 0) - pen * .08 - Math.max(0, cond.w - 10) * .008, .06, .8);
       const ns = gir ? 0 : rnd() < .77 ? 1 : 2, fp = Math.round(gir ? clamp(5 + exp(19 + ap * .05), 4, 70) : clamp(3 + exp(9), 2, 40)), x = rnd(), p1 = fp < 4 ? .93 : clamp(1.75 / Math.pow(fp, .78) - .06, .03, .9), p3 = fp > 22 ? .17 + (fp - 22) * .008 : .035, putts = x < p1 ? 1 : x > 1 - p3 ? 3 : 2;

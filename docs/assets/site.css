@@ -212,7 +212,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .spec code{font:13px/1.5 ui-monospace,Menlo,"JetBrains Mono",monospace;overflow-wrap:anywhere;color:var(--dim)}
 
 /* Gimme */
-.gimme{scroll-padding-top:130px}
+@media(prefers-reduced-motion:no-preference){html:has(.gimme){scroll-behavior:smooth}}#curious{scroll-margin-top:44px}.gimme .now{margin:-8px 0 14px;font-size:20px;color:var(--bright)}
 .gimme .bar::after{background:var(--line)}
 .tee{width:88px;height:88px;margin:0 auto 20px;border-radius:21px;box-shadow:0 0 0 1px #ffffff26,0 18px 40px -12px var(--glow)}
 .button.soon{color:var(--tint);background:color-mix(in srgb,var(--glow) 16%,#111413);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 34%,transparent);cursor:default}
