@@ -30,15 +30,22 @@ ol,ul{list-style:none}
 .bar a{display:flex;align-items:center;height:44px;font-size:14px;color:var(--dim);transition:color .15s}
 .bar a:hover,.bar a[aria-current]{color:var(--bright)}
 .bar li{position:relative}
-.bar li a{color:color-mix(in srgb,var(--tint) 46%,#a3a5ac)}
-.bar li a:hover,.bar li a[aria-current]{color:color-mix(in srgb,var(--tint) 88%,#fff);text-shadow:0 0 18px color-mix(in srgb,var(--glow) 65%,transparent)}
+/* The page names are the same silver in the shade. Only the light under them has the page's color */
+.bar li a{color:#a9acb5;background:linear-gradient(112deg,#8d919b,#cfd2d9 34%,#8f939d 70%,#a9acb5);background:linear-gradient(112deg in oklab,#8d919b,#cfd2d9 34%,#8f939d 70%,#a9acb5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:filter .2s}
+.bar li a:hover,.bar li a[aria-current]{color:var(--bright);filter:brightness(1.24) drop-shadow(0 1px 7px color-mix(in srgb,var(--glow) 75%,transparent))}
 .bar li a::after{content:"";position:absolute;inset:auto -6px -4px;z-index:1;height:1px;background:linear-gradient(90deg,transparent,var(--tint),transparent);box-shadow:0 0 10px var(--glow);opacity:0;scale:.4 1;transition:opacity .2s,scale .2s}
 .bar li a:hover::after{opacity:.6;scale:1}
 .bar li a[aria-current]::after{opacity:1;scale:1}
-/* Polished silver: bright on top, a darker band below the middle, light again at the foot */
-.bar .name span{font-size:16px;font-weight:680;letter-spacing:-.018em;line-height:1.5;background:linear-gradient(#fff 22%,#e9ebef 44%,#b0b3bb 58%,#ced1d7 72%,#f3f4f6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 -.5px 0 #ffffff40) drop-shadow(0 1px 1px #000);transition:filter .2s}
-.bar .name:hover span{filter:drop-shadow(0 -.5px 0 #ffffff40) drop-shadow(0 1px 1px #000) brightness(1.12) drop-shadow(0 0 10px #dfe3ea55)}
+/* Polished silver, lit from the side: the light falls on the K, eases into shade and comes back at the end. It is drawn twice as wide as the name, so pointing at it moves the light along. Mixed in oklab, which keeps the steps between the greys even */
+.bar .name span{--shine:#c9ccd4,#fff 12%,#d3d6dd 23%,#8f939e 33%,#c4c7cf 43%,#eceef2 50%,#fff 60%,#d9dce2 74%,#a4a8b2 88%,#dcdfe5;font-size:16px;font-weight:680;letter-spacing:-.018em;line-height:1.5;background:linear-gradient(105deg,var(--shine)) 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:background-position .7s cubic-bezier(.3,.6,.2,1)}
+@supports (background:linear-gradient(105deg in oklab,#000,#fff)){.bar .name span{background-image:linear-gradient(105deg in oklab,var(--shine))}}
+.bar .name:hover span{background-position:100%}
 .bar ul{display:flex;gap:clamp(12px,3.6vw,36px)}
+
+/* On the way down the top bar slides away, and the page's own bar takes its place. On the way up it is back */
+.bar,.sub{transition:translate .32s cubic-bezier(.3,.7,.2,1)}
+.away .bar{translate:0 calc(-100% - 16px)}
+.away .sub{translate:0 -52px}
 
 /* Words */
 .silver{color:var(--bright);background:linear-gradient(100deg,#fff 20%,#d6d9df 55%,#8d9099);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em;width:fit-content;max-width:100%}
@@ -181,7 +188,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .sub .button{min-height:34px;padding:0 15px;font-size:14px;border-radius:8px}
 .darkslide .bar::after{background:var(--line)}
 .darkslide{scroll-padding-top:130px}
-.darkslide [id]{scroll-margin-top:60px}
+.darkslide [id]{scroll-margin-top:60px}.darkslide :is(#first-open,#linux){scroll-margin-top:2px}
 .lens{width:88px;height:88px;margin:0 auto 20px}
 .title{text-align:center;padding-bottom:0}
 .title .silver{margin-inline:auto}
@@ -297,7 +304,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 /* Good Lies: one button for each phone, then the web app across the whole screen */
 .button.two{justify-content:start;gap:14px;min-width:196px;min-height:64px;padding:8px 24px 9px 20px;line-height:1.2;border-radius:14px;text-align:left}
 .button.two svg{flex:none;width:30px;height:30px}.button.two.soon .ready,.button.two:not(.soon) .later{display:none}.button.two small{display:block;font-size:12.5px;font-weight:500;letter-spacing:0;opacity:.72}.button.two b{font-size:22px;font-weight:640;letter-spacing:-.022em}
-.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:56px}
+.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:6px}
 .band{position:relative;display:block;margin-bottom:clamp(40px,6vw,76px);isolation:isolate;background:radial-gradient(60% 160% at 50% 0,color-mix(in srgb,var(--glow) 34%,transparent),transparent 75%),linear-gradient(#142019,#0a110d);box-shadow:inset 0 1px #ffffff2b,inset 0 -1px #ffffff14,0 30px 60px -40px var(--glow);transition:filter .2s}
 .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sheen-low,none);pointer-events:none}
 .band a.wrap{color:inherit}.band a.wrap::after{content:"";position:absolute;inset:0}.band a.wrap{display:flex;align-items:center;justify-content:center;gap:18px;padding-block:20px}

@@ -1,5 +1,5 @@
 [
   {"slug": "the-universe-economics-and-progress", "icon": "orbit"},
   {"slug": "adhd-the-hidden-superpower", "icon": "mind"},
-  {"slug": "linux-window-managers", "icon": "windows"}
+  {"slug": "linux-file-systems-and-their-history-21-06-15", "icon": "disk", "about": "How they work, from ext in 1992 to the ext4 of today"}
 ]

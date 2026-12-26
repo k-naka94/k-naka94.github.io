@@ -118,7 +118,7 @@ class Site:
         for pick in json.loads((HERE / "content/featured.json").read_text()):
             p = next(p for p in self.posts if p["slug"] == pick["slug"])
             icon = (HERE / f"src/icons/{pick['icon']}.svg").read_text().replace("gold", "gold-" + pick["icon"])
-            latest += f"""<a href="/blog/{p['slug']}/"><h3><span class="mark">{icon}</span>{e(p['title'])}</h3><p class="dim">{e(p['subtitle'])}</p><p class="small"><span class="tint">{day(p['date'])}</span></p></a>"""
+            latest += f"""<a href="/blog/{p['slug']}/"><h3><span class="mark">{icon}</span>{e(p['title'])}</h3><p class="dim">{e(pick.get('about') or p['subtitle'])}</p><p class="small"><span class="tint">{day(p['date'])}</span></p></a>"""
         strip = [p for p in self.photos if p.get("strip")]
         shots = "".join(f'<a href="/photos/" style="--r:{p["size"][0] / p["size"][1]:.4f}" class="photo">{self.photo(p, "(max-width:560px) 50vw, 400px")}</a>' for p in strip)
         self.write("index.html", NAME, INTRO, f"""<main id="main">

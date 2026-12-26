@@ -1,3 +1,17 @@
+// The top bar slides away once you are on your way down the page, and comes back as soon as you scroll up.
+{
+  const page = document.documentElement, bar = document.querySelector('.bar');
+  let last = scrollY, turn = last;   // turn: where the direction last changed
+  addEventListener('scroll', () => {
+    const y = Math.min(Math.max(scrollY, 0), page.scrollHeight - innerHeight);   // a phone's bounce at either end doesn't count
+    if ((y > last) !== (last > turn)) turn = last;
+    last = y;
+    if (y < 160 || turn - y > 24) page.classList.remove('away');
+    else if (y - turn > 24) page.classList.add('away');
+  }, {passive: true});
+  bar.addEventListener('focusin', () => page.classList.remove('away'));   // moving through the links with the Tab key
+}
+
 // The photo wall: choose where the rows break so that every row, the last one too, fills the width at nearly the same height.
 {
   const wall = document.querySelector('.wall');
