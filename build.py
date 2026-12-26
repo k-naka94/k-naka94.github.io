@@ -160,13 +160,29 @@ class Site:
         self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
 
     def good_lies(self):
-        """The page about the golf app. The app itself is still being tested at gimme/beta/, which nothing links to."""
+        """The page about the golf app. Android's button turns on by itself (site.js) once a GitHub release holds the file;
+        putting that address in content/good-lies.json as well makes it work without the check."""
         courses = json.loads((HERE / "src/good-lies-app/courses.json").read_text())
         body = (HERE / "src/good-lies.html").read_text()
         real = {c.get("pic") or c["id"]: c for c in courses}.values()  # three pairings of the same nines are one course
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
-        self.write("good-lies/index.html", "Good Lies", "A quiet golf app. Coming soon.", body, "good-lies", "good-lies/share.jpg")
+        get = json.loads((HERE / "content/good-lies.json").read_text())
+        body = body.replace("{android}", f'<a class="button two" id="apk" href="{e(get["android"])}"><small>Android</small>Download Now</a>' if get["android"] else '<span class="button two soon" id="apk"><small>Android</small>Coming Soon</span>')
+        body = body.replace("{hidden}", "" if get["android"] else " hidden").replace("{size}", get["size"])
+        # with the web app's manifest here, one tap on Android adds it straight from this page
+        self.write("good-lies/index.html", "Good Lies", "A quiet golf app.", body, "good-lies", "good-lies/share.jpg", '<link rel="manifest" href="/good-lies/app/manifest.json">\n')
+
+    def web_app(self):
+        """The app itself, for anyone to try at good-lies/app/. Icons saved while it was called Gimme open gimme/beta/, which is
+        the same app with the same photos, so they keep working."""
+        app, new, old = HERE / "src/good-lies-app", self.out / "good-lies/app", self.out / "gimme/beta"
+        shutil.copytree(app, new)
+        (new / "manifest.json").write_text(json.dumps(json.loads((app / "manifest.json").read_text()) | {"id": "/good-lies/app/"}))
+        shutil.copytree(app, old, ignore=shutil.ignore_patterns("photos"))
+        page, first = (old / "index.html").read_text(), '<script src="core.js">'
+        assert first in page
+        (old / "index.html").write_text(page.replace(first, '<script>window.PHOTOS = "../../good-lies/app/photos/"</script>' + first))
 
     def gimme(self):
         """The app was called Gimme first. That address sends people on, and an icon saved from it still opens the app."""
@@ -196,7 +212,7 @@ class Site:
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
             self.gimme()
-            shutil.copytree(HERE / "src/good-lies-app", self.out / "gimme/beta")  # after the sitemap, so the test version isn't listed
+            self.web_app()  # after the sitemap: people should find the page, not the app behind it
             shutil.copy(HERE / "src/gimme-sw.js", self.out / "gimme/sw.js")
 
 

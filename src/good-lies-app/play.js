@@ -65,7 +65,7 @@ async function weather(c) { // where no forecast comes through, the last numbers
 /* ---------- play tab ---------- */
 const AREAS = [['boise', 'Boise'], ['slc', 'Salt Lake City']], areaOf = () => S.me.area || 'boise'; // whichever one you played or looked at last
 let INDEX = null, here = null, every = false;
-const pic = c => `photos/${c.pic || c.id}`, miles = c => here ? Math.round(Math.hypot((here[0] - c.ll[0]) * 69, (here[1] - c.ll[1]) * 69 * Math.cos(here[0] * RAD)) * 10) / 10 : c.mi;
+const pic = c => `${window.PHOTOS || 'photos/'}${c.pic || c.id}`, miles = c => here ? Math.round(Math.hypot((here[0] - c.ll[0]) * 69, (here[1] - c.ll[1]) * 69 * Math.cos(here[0] * RAD)) * 10) / 10 : c.mi;
 const inArea = k => COURSES.filter(c => c.area === k).sort((a, b) => miles(a) - miles(b));
 const areaChips = () => `<div class="seg areas" role="group" aria-label="Area">${AREAS.map(([k, t]) => `<button data-ar="${k}" class="${areaOf() === k ? 'on' : ''}" aria-pressed="${areaOf() === k}">${t}</button>`).join('')}</div>`;
 function wireAreas(then) { $$('[data-ar]').forEach(b => b.onclick = () => { if (S.me.area === b.dataset.ar) return; S.me.area = b.dataset.ar; wireAreas.picked = true; every = false; save(); then(); }); }

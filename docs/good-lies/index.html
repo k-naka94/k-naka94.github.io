@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Good Lies</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A quiet golf app. Coming soon.">
+<meta name="description" content="A quiet golf app.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Good Lies">
-<meta property="og:description" content="A quiet golf app. Coming soon.">
+<meta property="og:description" content="A quiet golf app.">
 <meta property="og:url" content="https://k-naka94.github.io/good-lies/">
 <meta property="og:image" content="https://k-naka94.github.io/good-lies/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,13 +17,16 @@
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/glass.css">
 <script src="../assets/glass.js" defer></script>
+<link rel="manifest" href="../good-lies/app/manifest.json">
 </head>
 <body class="good-lies">
 <a class="skip" href="#main">Skip to the page</a>
 <nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="../"><span>Kyle Nelson</span></a><ul><li class="blog"><a href="../blog/">Blog</a></li><li class="photos"><a href="../photos/">Photos</a></li><li class="darkslide"><a href="../darkslide/">Darkslide</a></li><li class="good-lies"><a href="../good-lies/" aria-current=page>Good Lies</a></li></ul></div></nav>
-<div class="sub"><div class="wrap"><strong>Good Lies</strong><div><a class="dim" href="#curious">Curious about me?</a><span class="button soon">Coming soon</span></div></div></div>
+<div class="sub"><div class="wrap"><strong>Good Lies</strong><div><a class="dim" href="#curious">Curious about me?</a><a class="button" href="#get">Get It</a></div></div></div>
 <main id="main">
-<header class="open title"><div class="wrap"><img class="tee" src="../good-lies/icon.png" width="264" height="264" alt=""><h1 class="silver">Good Lies</h1><p class="lead">A quiet golf app.</p><p class="get"><span class="button soon">Coming soon</span></p><p class="small dim">Planned for iPhone and Android. Being tested on courses around Boise, Idaho.</p></div></header>
+<header class="open title"><div class="wrap"><img class="tee" src="../good-lies/icon.png" width="264" height="264" alt=""><h1 class="silver">Good Lies</h1><p class="lead">A quiet golf app.</p><p class="get" id="get"><span class="button two soon" id="apk"><small>Android</small>Coming Soon</span><span class="button two soon"><small>iPhone</small>Coming Soon</span></p></div></header>
+<a class="band" id="home" href="../good-lies/app/?add"><span class="wrap"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3.5" y="3.5" width="21" height="21" rx="6"/><path d="M14 9.500v9M9.500 14h9"/></svg><span><b>Add the Web App to Your Home Screen</b><span>Try it today on iPhone or Android. No app store, no account.</span></span><svg class="to" viewBox="0 0 12 20" aria-hidden="true"><path d="m2 2 8 8-8 8"/></svg></span></a>
+<dialog class="hand" aria-labelledby="hand"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button><img src="../good-lies/qr.svg" width="220" height="220" alt="A code that opens Good Lies on your phone"><h2 class="silver" id="hand">Now on your phone</h2><p>Point its camera at the code. Good Lies opens and shows you the last step.</p><p><a class="go" href="../good-lies/app/"><span class="tint">Or look around in this browser</span></a></p></dialog>
 <div class="phones lead3" id="curious"><div class="phone"><img src="../good-lies/range.webp" width="786" height="1704" alt="The Range page: a warm-up, a course to play from the mat, and drills"></div><div class="phone"><img src="../good-lies/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" fetchpriority="high"></div><div class="phone"><img src="../good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars"></div></div>
 
 <section class="part wrap"><div class="trio">
@@ -46,10 +49,19 @@
 </ol>
 </section>
 
-<section class="wrap"><div class="head"><h2 class="silver">Status</h2></div><p class="now">In testing. There is nothing to download yet.</p>
+<section class="wrap" id="android" hidden><div class="head"><h2 class="silver">Installing on Android</h2></div>
+<p class="lead" style="max-width:36em;margin-bottom:28px">Good Lies isn’t in the Play Store yet, so your phone checks with you first.</p>
+<ol class="steps">
+<li><h3>Download it</h3><p>Tap <b>Download Now</b> on your phone. It’s a big file<span id="size"></span> because every course photo is inside, so Wi-Fi helps. Open it when it’s done.</p></li>
+<li><h3>Allow it</h3><p>If your phone says it can’t install apps from your browser, tap <b>Settings</b>, turn on <b>Allow from this source</b>, and go back.</p></li>
+<li><h3>Install it</h3><p>Tap <b>Install</b>. Google may offer to scan it first. Let it. You can turn that permission off again afterwards.</p></li>
+</ol>
+</section>
+
+<section class="part wrap"><div class="head"><h2 class="silver">Status</h2></div><p class="now">In beta, and being tested on courses around Boise, Idaho. Expect a few rough edges.</p>
 <dl class="spec">
 <dt>Courses</dt><dd>23 around Boise and 80 around Salt Lake City so far. 78 of them have every hole drawn, and the rest you map by playing them.</dd>
-<dt>No signal</dt><dd>Start a round with a signal, and that course is saved on your phone for the rest of it.</dd>
+<dt>No signal</dt><dd>The Android app has every course photo inside. In the web app, start a round with a signal, and that course is saved on your phone for the rest of it.</dd>
 <dt>Privacy</dt><dd>No account. Rounds and notes stay on your phone, with a backup file you can keep anywhere. Your position measures your shots and is never sent anywhere.</dd>
 <dt>Not included</dt><dd>Official handicaps, tournaments, leaderboards or a social feed.</dd>
 <dt>Maps and data</dt><dd>Holes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and yardage-hub, under the Open Database License. Aerial photos from the USDA and USGS, sharpened on our side. Weather from <a href="https://open-meteo.com/">Open-Meteo</a> and the National Weather Service.</dd>

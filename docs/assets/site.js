@@ -102,3 +102,30 @@
 for (const a of document.querySelectorAll('a[data-download]')) {
   a.addEventListener('click', () => setTimeout(() => document.getElementById(a.dataset.download || 'first-open').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250));
 }
+
+// Good Lies: Android's button turns on once its file is up, and one tap adds the web app where a browser allows that.
+{
+  const home = document.querySelector('#home');
+  if (home) {
+    const soon = document.querySelector('#apk');
+    fetch('https://api.github.com/repos/k-naka94/k-naka94.github.io/releases?per_page=30').then(r => r.ok ? r.json() : []).then(list => {
+      const file = list.flatMap(r => r.assets).find(a => a.state === 'uploaded' && /^good.?lies.*\.apk$/i.test(a.name));
+      if (!file) return;
+      const get = document.createElement('a');
+      get.className = 'button two'; get.id = 'apk'; get.href = file.browser_download_url;
+      get.innerHTML = '<small>Android</small>Download Now';
+      soon.replaceWith(get);
+      document.querySelector('#size').textContent = `, ${Math.round(file.size / 1e6)} MB,`;
+      document.querySelector('#android').hidden = false;
+    }).catch(() => {});
+
+    let ask = null;
+    const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), hand = document.querySelector('.hand');
+    addEventListener('beforeinstallprompt', e => { if (phone) { e.preventDefault(); ask = e; } });
+    home.addEventListener('click', e => {
+      if (ask) { e.preventDefault(); ask.prompt(); ask = null; }        // Android: the phone's own question, right here
+      else if (!phone) { e.preventDefault(); hand.showModal(); }         // a computer hands it over to your phone
+    });                                                                  // iPhone: the app opens with the steps to follow
+    hand.addEventListener('click', e => { if (e.target === hand || e.target.closest('.shut')) hand.close(); });
+  }
+}

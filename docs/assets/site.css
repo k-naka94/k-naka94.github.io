@@ -275,3 +275,19 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 @media(max-width:430px){.good-lies .sub strong{font-size:17px}.good-lies .sub div div{gap:12px;font-size:13px}.good-lies .sub .button{padding:0 12px;font-size:13px}}
 @media(max-width:380px){.good-lies .sub .dim{display:none}.bar ul{gap:11px}.bar li a{font-size:13px}.bar .name span{font-size:15px}}
 @media(max-width:350px){.bar ul{gap:7px}.bar li a{font-size:11.5px}.bar .name span{font-size:13px}}
+
+/* Good Lies: one button for each phone, then the web app across the whole screen */
+.button.two{flex-direction:column;gap:1px;min-width:172px;min-height:60px;padding:8px 26px 9px;line-height:1.25;border-radius:14px}
+.button.two small{font-size:12.5px;font-weight:500;letter-spacing:0;opacity:.68}
+.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:130px}
+.band{position:relative;display:block;margin-bottom:clamp(40px,6vw,76px);isolation:isolate;background:radial-gradient(60% 160% at 50% 0,color-mix(in srgb,var(--glow) 34%,transparent),transparent 75%),linear-gradient(#142019,#0a110d);box-shadow:inset 0 1px #ffffff2b,inset 0 -1px #ffffff14,0 30px 60px -40px var(--glow);transition:filter .2s}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sheen-low,none);pointer-events:none}
+.band .wrap{display:flex;align-items:center;justify-content:center;gap:18px;padding-block:20px}
+.band svg{flex:none;width:34px;height:34px;fill:none;stroke:var(--tint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.band .to{width:9px;height:16px;stroke-width:2;opacity:.75;transition:translate .2s}
+.band b{display:block;text-wrap:balance;font-size:19px;font-weight:620;line-height:1.3;letter-spacing:-.015em;color:var(--bright)}.band span span span{color:color-mix(in srgb,var(--tint) 45%,#a9acb2);font-size:15px;line-height:1.4;display:block;margin-top:2px}
+.band:hover{filter:brightness(1.14)}.band:hover .to{translate:3px 0}.band:active{filter:brightness(.94)}
+.hand{width:min(380px,100% - 44px);margin:auto;padding:34px 30px 24px;border:0;border-radius:24px;text-align:center;color:var(--text);background:radial-gradient(90% 60% at 50% 0,color-mix(in srgb,var(--glow) 26%,transparent),transparent),linear-gradient(#1b1f1d,#0d100e);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff40,0 40px 120px #000}
+.hand::backdrop{background:#000000a8;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.hand img{border-radius:18px;margin:0 auto 20px;display:block}.hand h2{font-size:26px;width:fit-content;margin-inline:auto}.hand p{margin-top:8px;color:var(--dim)}
+.shut{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:18px;display:grid;place-items:center;background:#ffffff14;cursor:pointer}.shut svg{width:16px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+@media(max-width:560px){.good-lies .title .get{gap:10px;flex-wrap:nowrap}.button.two{flex:1;min-width:0;padding-inline:10px}.band .wrap{gap:14px;justify-content:flex-start;padding-block:17px}.band b{font-size:17px}.band span span span{font-size:14px}.band .wrap>span{flex:1}}
+.button.two{white-space:nowrap}@media(max-width:350px){.button.two{font-size:15.5px;padding-inline:6px}}
