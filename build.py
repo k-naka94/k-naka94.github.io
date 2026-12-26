@@ -162,7 +162,10 @@ class Site:
     def gimme(self):
         """The page about the golf app. The app itself is still being tested at gimme/beta/, which nothing links to."""
         courses = json.loads((HERE / "src/gimme-app/courses.json").read_text())
-        body = (HERE / "src/gimme.html").read_text().replace("{courses}", str(len(courses))).replace("{drawn}", str(sum(bool(c["full"]) for c in courses)))
+        body = (HERE / "src/gimme.html").read_text()
+        real = {c.get("pic") or c["id"]: c for c in courses}.values()  # three pairings of the same nines are one course
+        for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
+            body = body.replace("{" + word + "}", str(n))
         # an icon saved to a Home Screen while the app lived here still opens the app
         head = "<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace('beta/')</script>\n"
         self.write("gimme/index.html", "Gimme", "A quiet golf app. Coming soon.", body, "gimme", "gimme/share.jpg", head)

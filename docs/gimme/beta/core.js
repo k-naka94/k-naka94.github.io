@@ -21,6 +21,9 @@ const ico = {
   find: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   me: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>',
   help: '<svg class="i" viewBox="0 0 24 24"><path d="M8.700 9a3.400 3.400 0 1 1 5 3c-1.200.7-1.700 1.300-1.700 2.700M12 18.300h.01"/></svg>', funnel: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6.500h16M7.500 12h9M10.500 17.500h3"/></svg>',
+  up: '<svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M4.500 14v4.500a1.500 1.500 0 0 0 1.500 1.500h12a1.500 1.500 0 0 0 1.500-1.500V14"/></svg>', down: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4.500 14v4.500a1.500 1.500 0 0 0 1.500 1.500h12a1.500 1.500 0 0 0 1.500-1.500V14"/></svg>',
+  grid: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4.500" width="16" height="15" rx="2.500"/><path d="M4 9.500h16M4 14.500h16M10 9.500v10"/></svg>', bin: '<svg class="i" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 11.500a1.500 1.500 0 0 0 1.500 1.500h6.400a1.500 1.500 0 0 0 1.500-1.500L17.500 7M10.200 11v5M13.800 11v5"/></svg>',
+  sky: '<svg class="i" viewBox="0 0 24 24"><path d="M7 18.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.600 1.300A3.400 3.400 0 0 1 17 18.500z"/></svg>', couch: '<svg class="i" viewBox="0 0 24 24"><path d="M5.500 11V8.500a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3V11M3.500 13a2 2 0 0 1 4 0v1.500h9V13a2 2 0 0 1 4 0v5h-17zM6 18v1.800M18 18v1.800"/></svg>',
   l: '<svg class="i" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></svg>', r: '<svg class="i" viewBox="0 0 24 24"><path d="m9.500 5 7 7-7 7"/></svg>',
   fit: '<svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   ok: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>',
@@ -43,10 +46,10 @@ BAG.find(b => b.id === '4i').mu = 200;
 /* ---------- weather: air density and wind along the shot ---------- */
 const rho = (tF, rh, ft = 2700) => { const c = (tF - 32) / 1.8, K = c + 273.15, p = 101325 * Math.pow(1 - 2.25577e-5 * ft * .3048, 5.25588), v = 610.78 * Math.exp(17.27 * c / (c + 237.3)) * rh / 100; return (p - v) / (287.05 * K) + v / (461.5 * K); };
 const RHO0 = rho(75, 30);                          // a normal Boise golf day, which your club distances already include
-const airX = c => 1 + .5 * (1 - rho(c.t, c.h) / RHO0);   // about 1.5 yards per 10°F on a 150 yard shot
+const airX = c => 1 + .5 * (1 - rho(c.t, c.h) / RHO0) + ((c.el || 2700) - 2700) * 1.16e-5;   // about 1.5 yards per 10°F on a 150 yard shot, and 1.16% for every 1,000 feet above Boise (Titleist)
 const headwind = (c, b) => c.w * Math.cos((c.d - b) * RAD); // c.d is where the wind comes from
 const windX = (c, b) => { const h = headwind(c, b); return h > 0 ? 1 - .0068 * h : 1 - .0055 * h; };
-const condNow = () => S.active && S.active.kind === 'range' ? { t: 75, w: 0, d: 0, h: 30 } : S.cond;
+const condNow = () => S.active && S.active.kind === 'range' ? { t: 75, w: 0, d: 0, h: 30 } : { ...S.cond, el: S.active ? (course(S.active.cid) || {}).el : 0 };
 const plays = (d, b, c = condNow()) => d / (airX(c) * windX(c, b));
 const windWord = (c, b) => { const h = headwind(c, b); return c.w < 3 ? 'calm' : h > c.w * .5 ? 'into you' : h < -c.w * .5 ? 'helping' : 'across'; };
 
@@ -92,7 +95,7 @@ function yardage(c, n, teeId) { // blend when map and card agree; ask when they 
   return out;
 }
 const holeLen = (c, n, teeId) => { const y = yardage(c, n, teeId); return y ? y.how === 'map' ? y.map : y.card : 0; }; // the hole's one fixed length: what the scorecard prints for your tees
-const TEES = { black: '#0b0d0e', blue: '#5b9bf0', white: '#ffffff', yellow: '#f4d64e', gold: '#dba63a', red: '#f0635a', green: '#58b878', silver: '#c2c9cc', orange: '#f39a4a', grey: '#98a1a4', copper: '#cf8455', purple: '#a883e0' };
+const TEES = { black: '#0b0d0e', blue: '#5b9bf0', white: '#ffffff', yellow: '#f4d64e', gold: '#dba63a', red: '#f0635a', green: '#58b878', silver: '#c2c9cc', orange: '#f39a4a', grey: '#98a1a4', copper: '#cf8455', bronze: '#b98a5a', purple: '#a883e0' };
 const teeInk = id => { const k = id.split('-').filter(x => TEES[x]); return k.map(x => TEES[x]); }, teeDot = id => { const k = teeInk(id); return k.length ? `<i class="td" style="background:${k[1] ? `linear-gradient(115deg,${k[0]} 50%,${k[1]} 50%)` : k[0]}"></i>` : ''; };
 const teeName = (c, id) => (c.tees.find(t => t.id === id) || {}).name;
 function playLine(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
@@ -176,7 +179,7 @@ function seed() {
   let a = 20261225; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const g = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd()), exp = m => -m * Math.log(1 - rnd() * .97);
   S = { v: 1, me: { name: 'Sample golfer', hcp: 10, tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 46, w: 9, d: 305, h: 52, live: false }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null, sample: true }; if (S.cond.live !== !window.claude) S.cond.live = !window.claude;
-  const full = COURSES.filter(c => c.full && c.tees.length), oth = COURSES.filter(c => c.full);
+  const near = COURSES.filter(c => c.area === 'boise'), full = near.filter(c => c.full && c.tees.length), oth = near.filter(c => c.full);
   const dates = ['2025-08-16', '2025-09-20', '2025-10-11', '2026-03-14', '2026-03-29', '2026-04-11', '2026-04-25', '2026-05-09', '2026-05-23', '2026-06-06', '2026-06-20', '2026-07-03', '2026-07-18', '2026-08-01', '2026-08-15', '2026-08-29', '2026-09-12', '2026-09-26', '2026-10-10', '2026-10-24', '2026-11-07', '2026-11-21', '2026-12-05', '2026-12-19'];
   const T = [50, 50, 52, 62, 71, 80, 92, 89, 79, 66, 50, 40];
   const one = (c, date, kind) => {
@@ -198,4 +201,5 @@ function seed() {
   save();
 }
 function blank() { S = { v: 1, me: { name: '', hcp: 10, tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 72, w: 4, d: 305, h: 35, live: !window.claude }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null }; }
-function tidy() { S.free = S.free || []; S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }
+const KEEP = 120; // days a deleted round can still be brought back
+function tidy() { S.free = S.free || []; S.trash = (S.trash || []).filter(x => Date.now() - x.at < KEEP * 864e5); S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }
