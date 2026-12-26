@@ -165,7 +165,7 @@ class Site:
         body = (HERE / "src/gimme.html").read_text().replace("{courses}", str(len(courses))).replace("{drawn}", str(sum(bool(c["full"]) for c in courses)))
         # an icon saved to a Home Screen while the app lived here still opens the app
         head = "<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace('beta/')</script>\n"
-        self.write("gimme/index.html", "Gimme", "A quiet golf app that gives you one yardage, keeps your card, and tells you what to practice. Coming soon.", body, "gimme", "gimme/share.jpg", head)
+        self.write("gimme/index.html", "Gimme", "A quiet golf app. Coming soon.", body, "gimme", "gimme/share.jpg", head)
 
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
