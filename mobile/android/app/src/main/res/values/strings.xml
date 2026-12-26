@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Good Lies</string>
+    <string name="title_activity_main">Good Lies</string>
+    <string name="package_name">io.github.knaka94.goodlies</string>
+    <string name="custom_url_scheme">io.github.knaka94.goodlies</string>
+</resources>

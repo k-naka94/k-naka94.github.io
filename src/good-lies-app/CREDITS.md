@@ -86,3 +86,7 @@
 | Wasatch Mountain State Park: Mountain | https://www.golfpass.com/courses/12796-mountain-at-wasatch-mountain-state-park/scorecard-and-layout |
 | Willow Creek Country Club | https://www.golfpass.com/courses/12860-willow-creek-country-club/scorecard-and-layout |
 | Wolf Creek Golf Course | https://www.golfpass.com/courses/12779-wolf-creek-golf-resort/scorecard-and-layout |
+
+## Course emblems
+
+The round emblems are original drawings for this app: a course's initials over the outline of one of its greens, taken from the map data above. They are not the clubs' logos. The lettering is Cinzel by Natanael Gama and contributors, under the SIL Open Font License 1.1.

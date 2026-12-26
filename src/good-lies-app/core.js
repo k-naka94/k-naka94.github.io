@@ -41,7 +41,7 @@ const ico = {
 /* ---------- storage: everything lives on the phone ---------- */
 const KEY = 'gimme1';
 let S = null, COURSES = [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (window.NATIVE) NATIVE.keep(); }; // NATIVE: only in the iPhone and Android apps
 const course = id => COURSES.find(c => c.id === id);
 const BAG = [['dr', 'Driver', 230, 280, 1], ['3w', '3 wood', 215, 260], ['3h', '3 hybrid', 190, 220], ['4i', '4 iron', 195, 215, 1], ['5i', '5 iron', 185, 200], ['6i', '6 iron', 175, 185], ['7i', '7 iron', 160, 175], ['8i', '8 iron', 150, 160], ['9i', '9 iron', 135, 145], ['pw', 'PW', 125, 135], ['48', '48°', 120, 130], ['50', '50°', 90, 115], ['54', '54°', 70, 100], ['58', '58°', 5, 70]]
   .map(([id, name, lo, hi, trouble]) => ({ id, name, lo, hi, trouble: !!trouble, mu: id === '58' ? 62 : (lo + hi) / 2, n: 0, k: 10 }));
