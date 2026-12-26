@@ -168,8 +168,9 @@ class Site:
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
-        body = body.replace("{android}", f'<a class="button two" id="apk" href="{e(get["android"])}"><small>Android</small>Download Now</a>' if get["android"] else '<span class="button two soon" id="apk"><small>Android</small>Coming Soon</span>')
-        body = body.replace("{iphone}", f'<a class="button two" href="{e(get["iphone"])}"><small>iPhone</small>Download Now</a>' if get["iphone"] else '<span class="button two soon"><small>iPhone</small>Coming Soon</span>')
+        for key, word, mark in (("android", "Android", ' id="apk"'), ("iphone", "iPhone", "")):  # our own drawings: Apple doesn't allow its logo here
+            label = (HERE / f"src/icons/phone-{key}.svg").read_text().strip() + f"<span><small>{word}</small><b>{'Download Now' if get[key] else 'Coming Soon'}</b></span>"
+            body = body.replace("{" + key + "}", f'<a class="button two"{mark} href="{e(get[key])}">{label}</a>' if get[key] else f'<span class="button two soon"{mark}>{label}</span>')
         # Feedback goes to Kyle's inbox through web3forms.com. The key only stands in for his address, so it can be public; without one there is no link.
         body = body.replace("{feedback}", f"""<div class="wrap under"><button type="button" class="say" id="say">Send Feedback</button></div>
 <dialog class="hand note" id="note" aria-labelledby="noted"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button>

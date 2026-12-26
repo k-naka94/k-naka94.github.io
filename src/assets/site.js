@@ -113,7 +113,7 @@ for (const a of document.querySelectorAll('a[data-download]')) {
       if (!file) return;
       const get = document.createElement('a');
       get.className = 'button two'; get.id = 'apk'; get.href = file.browser_download_url;
-      get.innerHTML = '<small>Android</small>Download Now';
+      get.append(...soon.childNodes); get.querySelector('b').textContent = 'Download Now';
       soon.replaceWith(get);
       document.querySelector('#size').textContent = `, ${Math.round(file.size / 1e6)} MB,`;
       document.querySelector('#android').hidden = false;
