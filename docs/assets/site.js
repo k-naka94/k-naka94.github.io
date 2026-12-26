@@ -120,12 +120,36 @@ for (const a of document.querySelectorAll('a[data-download]')) {
     }).catch(() => {});
 
     let ask = null;
-    const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), hand = document.querySelector('.hand');
+    const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), hand = document.querySelector('.hand:not(.note)');
     addEventListener('beforeinstallprompt', e => { if (phone) { e.preventDefault(); ask = e; } });
     home.addEventListener('click', e => {
       if (ask) { e.preventDefault(); ask.prompt(); ask = null; }        // Android: the phone's own question, right here
       else if (!phone) { e.preventDefault(); hand.showModal(); }         // a computer hands it over to your phone
     });                                                                  // iPhone: the app opens with the steps to follow
-    hand.addEventListener('click', e => { if (e.target === hand || e.target.closest('.shut')) hand.close(); });
+    for (const box of document.querySelectorAll('.hand')) box.addEventListener('click', e => { if (e.target === box || e.target.closest('.shut')) box.close(); });
+
+    // Feedback: one box, sent to Kyle's inbox. What you typed stays put until it has really gone.
+    const say = document.querySelector('#say'), note = document.querySelector('#note');
+    if (say) {
+      const form = note.querySelector('form'), words = form.elements.message, send = form.querySelector('.button'), line = form.querySelector('[role=status]'), title = note.querySelector('h2'), first = line.textContent;
+      say.addEventListener('click', () => {
+        if (note.classList.contains('sent')) { note.classList.remove('sent'); title.textContent = 'Send Feedback'; line.textContent = first; }
+        note.showModal(); words.focus();
+      });
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!words.value.trim()) return words.focus();
+        send.disabled = true; send.textContent = 'Sending';
+        let ok = false;
+        try {
+          const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+            body: JSON.stringify({access_key: form.dataset.key, subject: 'Good Lies feedback', from_name: 'Good Lies page', message: words.value.trim(), phone: `${navigator.userAgent} (${screen.width} x ${screen.height})`, botcheck: form.elements.botcheck.checked})});
+          ok = r.ok && (await r.json()).success === true;
+        } catch { }
+        send.disabled = false; send.textContent = 'Send';
+        if (!ok) { line.textContent = 'That didn’t go through. Your words are still here, so try again in a moment.'; return; }
+        words.value = ''; note.classList.add('sent'); title.textContent = 'Thank you'; line.textContent = 'Kyle has it now.';
+      });
+    }
   }
 }

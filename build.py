@@ -169,6 +169,11 @@ class Site:
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
         body = body.replace("{android}", f'<a class="button two" id="apk" href="{e(get["android"])}"><small>Android</small>Download Now</a>' if get["android"] else '<span class="button two soon" id="apk"><small>Android</small>Coming Soon</span>')
+        body = body.replace("{iphone}", f'<a class="button two" href="{e(get["iphone"])}"><small>iPhone</small>Download Now</a>' if get["iphone"] else '<span class="button two soon"><small>iPhone</small>Coming Soon</span>')
+        # Feedback goes to Kyle's inbox through web3forms.com. The key only stands in for his address, so it can be public; without one there is no link.
+        body = body.replace("{feedback}", f"""<div class="wrap under"><button type="button" class="say" id="say">Send Feedback</button></div>
+<dialog class="hand note" id="note" aria-labelledby="noted"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
+<form data-key="{e(get['feedback'])}"><h2 class="silver" id="noted">Send Feedback</h2><textarea name="message" rows="6" maxlength="4000" required aria-label="Your feedback" placeholder="What worked, what didn’t, what you’d change"></textarea><input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" hidden><button class="button" type="submit">Send</button><p class="small" role="status">Only Kyle sees this. Your phone and browser type go with it.</p></form></dialog>""" if get["feedback"] else "")
         body = body.replace("{hidden}", "" if get["android"] else " hidden").replace("{size}", get["size"])
         # with the web app's manifest here, one tap on Android adds it straight from this page
         self.write("good-lies/index.html", "Good Lies", "A quiet golf app.", body, "good-lies", "good-lies/share.jpg", '<link rel="manifest" href="/good-lies/app/manifest.json">\n')
