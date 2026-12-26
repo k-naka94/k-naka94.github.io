@@ -1,4 +1,4 @@
-// Gimme shots: what you hit, where it went, and fixing any of it later
+// Good Lies shots: what you hit, where it went, and fixing any of it later
 const TR = { fw: ['Fairway', 'ok'], L: ['Left', 'l'], R: ['Right', 'r'], sand: ['Sand', 'sand'], trees: ['Trees', 'trees'], brush: ['Brush', 'brush'], water: ['Water', 'water', 1], lost: ['Lost', 'lost', 1], ob: ['OB', 'ob', 1] };   // the last three cost a stroke
 const WHY = { L: TR.L, R: TR.R, top: ['Topped it', 'top'], sand: TR.sand, trees: TR.trees, brush: TR.brush, water: TR.water, lost: TR.lost, ob: TR.ob };
 const costs = k => !!(TR[k] && TR[k][2]), cs = id => id === 'dr' ? 'Driver' : id === 'pw' ? 'PW' : /^\d+$/.test(id || '') ? id + '°' : id || '?';
@@ -7,7 +7,7 @@ const cur = () => H.rv || H.h.shots.length - 1;   // the shot everything in the 
 const clubGrid = on => `<div class="cg">${S.bag.map(b => `<button data-k="${b.id}" class="${b.id === on ? 'on' : ''}" aria-pressed="${b.id === on}" aria-label="${esc(b.name)}">${cs(b.id)}</button>`).join('')}</div>`;
 const resGrid = (set, on, plus) => `<div class="rg">${Object.entries(set).map(([k, [n, i, c]]) => `<button data-tr="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${ico[i]}<span>${n}${plus && c ? ' <i>+1</i>' : ''}</span></button>`).join('')}</div>`;
 function seen(k = cur()) { // what the map thinks: only a hint until you tap
-  const { h, g, L } = H, p = k > 0 && h.shots[k] && h.shots[k].p; if (!p || !g) return null; const z = g.hz.find(z => inside(p, z.p)), o = along(L, p); return { k: z ? (z.w ? 'water' : 'sand') : o.d < 18 ? 'fw' : o.side > 0 ? 'R' : 'L', side: o.side > 0 ? 'R' : 'L' };
+  const { h, g, L } = H, p = k > 0 && h.shots[k] && h.shots[k].p; if (!p || !g) return null; const z = g.hz.find(z => inside(p, z.p) && !(z.dry && inside(p, z.dry))), o = along(L, p); return { k: z ? (z.w ? 'water' : 'sand') : o.d < 18 ? 'fw' : o.side > 0 ? 'R' : 'L', side: o.side > 0 ? 'R' : 'L' };
 }
 const trFields = t => ({ tee: t.k === 'fw' ? 'F' : t.k === 'L' || t.k === 'R' ? t.k : t.side || 'R', lie: t.k === 'fw' ? 'fw' : t.k === 'L' || t.k === 'R' ? 'rough' : t.k });
 function agree(fin, sh, k, was) { // a hole that is already scored keeps its score. Only what the shot says about itself changes

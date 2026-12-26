@@ -1,4 +1,4 @@
-// Gimme learn: the maths behind every suggestion. Everything here runs on the phone and nothing is random.
+// Good Lies learn: the maths behind every suggestion. Everything here runs on the phone and nothing is random.
 // 1. two small models are trained on your own holes  2. every idea is priced in strokes  3. a resampling test says how sure it is
 
 /* ---------- two personal curves, trained on this phone ---------- */
@@ -25,7 +25,7 @@ function sure(rounds, f, times = 300) { // f(holes) gives strokes lost per round
 }
 const p18 = (x, hs) => x / (hs.length || 1) * 18, pct = (a, b) => 100 * a / (b || 1), rate = (hs, f) => pct(hs.filter(f).length, hs.length);
 
-/* ---------- every idea Gimme can have, each with its price in strokes ---------- */
+/* ---------- every idea Good Lies can have, each with its price in strokes ---------- */
 const longH = hs => hs.filter(h => h.par > 3), better = (a, b) => (avg(a) - avg(b));
 const teeSg = h => sgHole(h).tee, two = x => Math.round(x);
 function ideas(rounds) { // patterns inside a round (early, late, tilt) are easy to imagine, so they need more proof

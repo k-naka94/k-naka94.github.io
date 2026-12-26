@@ -86,7 +86,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #photo{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #photo img{position:absolute;left:0;top:0;max-width:none}#photo img[class]{opacity:0;transition:opacity .3s}#photo img.on{opacity:1}
 #hole .vig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(4,12,8,.62),transparent 23%,transparent 74%,rgba(4,12,8,.6)),radial-gradient(75% 60% at 50% 48%,transparent 62%,rgba(4,12,8,.38))}
-#ov{position:absolute;inset:0;width:100%;height:100%}
+#ov,#gnd{position:absolute;inset:0;width:100%;height:100%}#gnd{pointer-events:none}
 #ov text{font:600 16px InterD,Inter;letter-spacing:-.01em}
 #hud button,#hud .p{pointer-events:auto}
 #hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.7)}

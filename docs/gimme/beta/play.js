@@ -1,4 +1,4 @@
-// Gimme play: course list, the hole view, scorecard, finish sheet, map-it-as-you-play
+// Good Lies play: course list, the hole view, scorecard, finish sheet, map-it-as-you-play
 let tab = 'play', playSeg = 'courses', H = null, view = null, tween = 0;
 
 /* ---------- small ui helpers ---------- */
@@ -46,7 +46,7 @@ function whereAmI(c) {
 }
 const gps = {
   id: null, lost: false, // a dropped signal is only a pause. It never turns a real round into couch mode
-  start() { if (!H || H.couch || this.id !== null || !navigator.geolocation) return; this.id = navigator.geolocation.watchPosition(p => this.got(p), e => { if (e.code === 1) { this.stop(); if (H) { H.couch = COUCH = true; drawHole(); } return toast('Location is off for Gimme, so couch mode is on.'); } if (!this.lost) { this.lost = true; toast('Looking for GPS. These numbers are from your last spot.'); } }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 }); },
+  start() { if (!H || H.couch || this.id !== null || !navigator.geolocation) return; this.id = navigator.geolocation.watchPosition(p => this.got(p), e => { if (e.code === 1) { this.stop(); if (H) { H.couch = COUCH = true; drawHole(); } return toast('Location is off for Good Lies, so couch mode is on.'); } if (!this.lost) { this.lost = true; toast('Looking for GPS. These numbers are from your last spot.'); } }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 }); },
   stop() { if (this.id !== null) navigator.geolocation.clearWatch(this.id); this.id = null; },
   got(p) { if (!H) return; this.lost = false; const c = H.c, k = Math.cos(c.ll[0] * RAD), m = la => Math.log(Math.tan(Math.PI / 4 + la * RAD / 2)) * 6378137 * k, q = [(p.coords.longitude - c.ll[1]) * RAD * 6378137 * k, m(p.coords.latitude) - m(c.ll[0])]; if (Math.hypot(...q) > 4000 || p.coords.accuracy > 40) return; if (yds(q, H.pos) < 2) return; H.pos = q; if (!H.held || yds(q, H.held) > 25) H.aim = H.held = null; drawHole(); }
 };
@@ -74,7 +74,7 @@ async function locate() { // only if you already said yes to location for a roun
 }
 function playTab() {
   const v = $('#view'), L = inArea(areaOf()), near = L[0], a = S.active, few = every ? L.slice(1) : L.slice(1, 13);
-  v.innerHTML = `<div class="top"><h1 class="t">Gimme</h1><span class="tb">${helpBtn('How playing works')}<button class="rb" id="me" aria-label="Profile, backup and settings">${ico.me}</button></span></div>
+  v.innerHTML = `<div class="top"><h1 class="t">Good Lies</h1><span class="tb">${helpBtn('How playing works')}<button class="rb" id="me" aria-label="Profile, backup and settings">${ico.me}</button></span></div>
   <label class="search glass">${ico.find}<input id="q" type="search" placeholder="Search courses" autocomplete="off" aria-label="Search courses"></label><div id="res"></div><div id="home">
   ${a ? `<button class="card row" id="cont" style="margin-bottom:14px;padding:12px 16px"><img src="${pic(course(a.cid))}-t.webp" alt=""><span><b>${esc(course(a.cid).name)}</b><small>${a.kind === 'range' ? 'At the range, on' : 'On'} hole ${a.holes[a.i].n}, ${toPar(liveScore())}</small></span><span class="tag g">Continue</span></button>` : ''}
   <div class="seg"><button data-s="courses">Courses</button><button data-s="rounds">Rounds</button></div><div id="list"></div></div>`;
@@ -91,7 +91,7 @@ function playTab() {
     if (!INDEX) { $('#res').innerHTML = '<p class="dim">Loading the course list</p>'; try { INDEX = await (await fetch('index.json')).json(); } catch (x) { INDEX = []; } }
     const words = $('#q').value.trim().toLowerCase().split(/\s+/), fits = t => words.every(w => t.toLowerCase().includes(w)), mine = COURSES.filter(c => fits(c.name + ' ' + c.city + ' ' + AREAS.find(a => a[0] === c.area)[1])).sort((a, b) => (b.area === areaOf()) - (a.area === areaOf()) || miles(a) - miles(b)), hit = INDEX.filter(r => fits(r[0] + ' ' + r[1] + ' ' + r[2])).sort((x, y) => y[3] - x[3]).slice(0, Math.max(6, 40 - mine.length));
     $('#res').innerHTML = mine.map(courseRow).join('') + hit.map(r => `<button class="row" data-far="${esc(r[0])}"><span><b>${esc(r[0])}</b><small>${esc([r[1], r[2]].filter(Boolean).join(', '))}</small></span><span class="tag">Coming soon</span></button>`).join('') || '<p class="dim">No course by that name.</p>';
-    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">This one isn’t in Gimme yet. Courses around Boise and Salt Lake City are ready to play.</p><button class="btn" style="margin-top:18px" onclick="closeSheet()">OK</button>`));
+    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">This one isn’t in Good Lies yet. Courses around Boise and Salt Lake City are ready to play.</p><button class="btn" style="margin-top:18px" onclick="closeSheet()">OK</button>`));
   };
 }
 let roundSort = 'new';
@@ -178,6 +178,7 @@ const wide = (() => { const c = document.createElement('canvas').getContext('2d'
 function drawHole(moving) {
   if (!H || !view) return; const v = view, im = H.c.img, c = Math.cos(v.ang), s = Math.sin(v.ang), dx = im.x - v.fx, dy = im.y - v.fy;
   $('#photo').style.transform = `matrix(${v.s * c},${-v.s * s},${v.s * s},${v.s * c},${v.cx + v.s * (dx * c - dy * s)},${v.cy - v.s * (dx * s + dy * c)})`;
+  ground.draw(v);
   const path = p => p.map(q => toS(q).map(x => x.toFixed(1)).join(',')).join(' '), ov = $('#ov'), o = [], { g, h, pos } = H;
   const flag = q => `<path d="M${q[0]} ${q[1]}v-22l11 5-11 5" fill="#e0ba62" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/><circle cx="${q[0]}" cy="${q[1]}" r="2.500" fill="#fff"/>`, done = () => { ov.innerHTML = o.join(''); if (!moving) { nums(); tiles(view); if (!sock.id) sock.draw(); } };
   if (H.edit) { // a tee being moved: nothing else on the map to get in the way
@@ -254,7 +255,7 @@ function wireMap() {
 }
 function fixSheet() {
   const { c, h, a } = H, y = yardage(c, h.n, a.tee), put = v => { (S.fix[c.id] = S.fix[c.id] || {})[h.n] = v; save(); closeSheet(); h.shots = h.shots.slice(0, 1); if (h.shots.length === 1) h.shots = []; delete h.at; openHole(); };
-  sheet(`<h3>Hole ${h.n} doesn't add up</h3><p class="dim">The map measures ${y.map} yards and the scorecard says ${y.card}. Gimme is using the scorecard until you say otherwise. Usually the tee is drawn in the wrong place.</p><div style="margin-top:18px"><button class="btn go" id="a">Update tee location</button><button class="btn" id="b">The scorecard is right (${y.card})</button><button class="btn" id="d">The map is right (${y.map})</button></div>`, () => {
+  sheet(`<h3>Hole ${h.n} doesn't add up</h3><p class="dim">The map measures ${y.map} yards and the scorecard says ${y.card}. Good Lies is using the scorecard until you say otherwise. Usually the tee is drawn in the wrong place.</p><div style="margin-top:18px"><button class="btn go" id="a">Update tee location</button><button class="btn" id="b">The scorecard is right (${y.card})</button><button class="btn" id="d">The map is right (${y.map})</button></div>`, () => {
     $('#a').onclick = editTee; $('#b').onclick = () => put('card'); $('#d').onclick = () => put('map');
   });
 }
@@ -397,9 +398,9 @@ async function saveFile(name, data, type) { // on iPhone this opens the share sh
   if (window.claude) { toast('Saving files is off in this view.'); return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); return true;
 }
-const backup = async () => { const ok = await saveFile(`gimme-backup-${iso(new Date())}.json`, JSON.stringify(S), 'application/json'); if (ok) { S.saved = Date.now(); save(); } return ok; };
+const backup = async () => { const ok = await saveFile(`good-lies-backup-${iso(new Date())}.json`, JSON.stringify(S), 'application/json'); if (ok) { S.saved = Date.now(); save(); } return ok; };
 async function restore(file, then) {
-  try { const j = JSON.parse(await file.text()); if (j.v !== 1 || !Array.isArray(j.rounds) || !Array.isArray(j.bag) || !j.me || j.rounds.some(r => !course(r.cid) || !Array.isArray(r.holes))) throw 0; S = j; tidy(); S.trash = S.trash.filter(x => x.r && course(x.r.cid)); if (S.active && !course(S.active.cid)) S.active = null; save(); closeSheet(); show('play'); toast(`Restored ${S.rounds.length} rounds and ${S.sessions.length + S.free.length} practice sessions.`); then && then(); } catch (x) { toast('That file is not a Gimme backup.'); }
+  try { const j = JSON.parse(await file.text()); if (j.v !== 1 || !Array.isArray(j.rounds) || !Array.isArray(j.bag) || !j.me || j.rounds.some(r => !course(r.cid) || !Array.isArray(r.holes))) throw 0; S = j; tidy(); S.trash = S.trash.filter(x => x.r && course(x.r.cid)); if (S.active && !course(S.active.cid)) S.active = null; save(); closeSheet(); show('play'); toast(`Restored ${S.rounds.length} rounds and ${S.sessions.length + S.free.length} practice sessions.`); then && then(); } catch (x) { toast('That file is not a Good Lies backup.'); }
 }
 const pickBackup = id => { $(id).onchange = e => e.target.files[0] && restore(e.target.files[0]); };
 function eraseSheet() {
@@ -410,7 +411,7 @@ function eraseSheet() {
   });
 }
 function welcome() { // first open, or after an erase
-  show('play', 1); sheet(`<h3>Welcome to Gimme</h3><p class="dim">No account and no sign-up. Everything stays on this phone.</p><div style="margin-top:20px"><button class="btn go" id="w1">Start fresh</button><button class="btn" id="w2">Explore with a sample season</button><label class="btn" style="margin-top:10px">Restore a backup<input type="file" id="w3" accept=".json,application/json" hidden></label></div>`, () => {
+  show('play', 1); sheet(`<h3>Welcome to Good Lies</h3><p class="dim">No account and no sign-up. Everything stays on this phone.</p><div style="margin-top:20px"><button class="btn go" id="w1">Start fresh</button><button class="btn" id="w2">Explore with a sample season</button><label class="btn" style="margin-top:10px">Restore a backup<input type="file" id="w3" accept=".json,application/json" hidden></label></div>`, () => {
     $('#w1').onclick = () => { blank(); tidy(); save(); profile(true); }; $('#w2').onclick = () => { seed(); tidy(); save(); closeSheet(); show('play'); }; pickBackup('#w3');
   });
 }
@@ -433,7 +434,7 @@ function profile(first) {
     $('#nm').onchange = e => { m.name = e.target.value.trim(); if ($('#av')) $('#av').innerHTML = m.name ? esc(m.name[0].toUpperCase()) : ico.me; save(); }; [['h0', -1], ['h1', 1]].forEach(([i, d]) => $('#' + i).onclick = () => { m.hcp = clamp(m.hcp + d, 0, 36); $('#hc').textContent = m.hcp; save(); }); if (fresh) { $('#gd').onclick = () => { closeSheet(); show('play'); }; return; }
     $('#cm').onclick = () => { S.couch = S.couch === 'on' ? 'auto' : 'on'; $('#cm .sw').classList.toggle('on', S.couch === 'on'); save(); }; $('#lw').onclick = () => { S.cond.live = !S.cond.live; $('#lw .sw').classList.toggle('on', S.cond.live); save(); };
     $('#bk').onclick = async () => { if (await backup()) { toast('Backup saved.'); if ($('#bk small')) $('#bk small').textContent = 'Last on ' + when(S.saved); } }; pickBackup('#rs'); $('#er').onclick = eraseSheet; $('#tr').onclick = trashSheet;
-    $('#cs').onclick = () => saveFile('gimme-holes.csv', ['date,where,course,tees,temp_f,wind_mph,hole,par,yards,score,putts,first_putt_ft,tee_shot,tee_lie,tee_club,tee_yards,approach_yards,penalties,note', ...S.rounds.flatMap(r => r.holes.map(h => [r.date, r.kind, course(r.cid).name, r.tee, r.c.t, r.c.w, h.n, h.par, h.len, h.score, h.putts, h.fp, h.tee, h.lie || '', h.tc || '', h.td, h.ap, h.pen, h.note].map(x => /[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')))].join('\n'), 'text/csv');
+    $('#cs').onclick = () => saveFile('good-lies-holes.csv', ['date,where,course,tees,temp_f,wind_mph,hole,par,yards,score,putts,first_putt_ft,tee_shot,tee_lie,tee_club,tee_yards,approach_yards,penalties,note', ...S.rounds.flatMap(r => r.holes.map(h => [r.date, r.kind, course(r.cid).name, r.tee, r.c.t, r.c.w, h.n, h.par, h.len, h.score, h.putts, h.fp, h.tee, h.lie || '', h.tc || '', h.td, h.ap, h.pen, h.note].map(x => /[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')))].join('\n'), 'text/csv');
     if (S.sample) { let sure = 0; $('#fresh').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to clear'; return; } S.trash = S.trash.filter(x => !/^r\d{1,2}$/.test(x.r.id)); S.rounds = S.rounds.filter(r => !/^r\d{1,2}$/.test(r.id)); S.sessions = S.sessions.filter(s => !/^s\d$/.test(s.id)); S.free = S.free.filter(s => !/^f\d$/.test(s.id)); S.sample = false; if (S.me.name === 'Sample golfer') S.me.name = ''; save(); closeSheet(); show('play'); toast('Sample season cleared.'); }; }
   });
 }

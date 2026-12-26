@@ -1,4 +1,4 @@
-// Gimme pictures that move: the warm-up golfer, played from rendered frames, and the club heads
+// Good Lies pictures that move: the warm-up golfer, played from rendered frames, and the club heads
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const REEL = { legs: [17, 5], hips: [17, 5], ribs: [17, 5], swing: [39, 7] }, SWING_AT = [0.1,0.129,0.158,0.187,0.216,0.245,0.275,0.304,0.333,0.362,0.391,0.42,0.46,0.5,0.514,0.529,0.543,0.557,0.571,0.586,0.6,0.617,0.633,0.65,0.667,0.683,0.7,0.72,0.74,0.76,0.78,0.8,0.865,0.93,0.944,0.958,0.972,0.986,1], FW = 560, FH = 448;
 const mover = {

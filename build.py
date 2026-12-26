@@ -49,7 +49,7 @@ class Site:
                 to += "index.html"
             return f'{m[1]}="{("../" * depth + to) or "./"}{mark}{tail}"'
         nav = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if path.startswith(to) else ""}>{word}</a></li>'
-                      for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide"), ("gimme", "Gimme")))
+                      for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide"), ("good-lies", "Good Lies")))
         text = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -159,36 +159,44 @@ class Site:
             body = body.replace("{" + name + "}", value)
         self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
 
-    def gimme(self):
+    def good_lies(self):
         """The page about the golf app. The app itself is still being tested at gimme/beta/, which nothing links to."""
-        courses = json.loads((HERE / "src/gimme-app/courses.json").read_text())
-        body = (HERE / "src/gimme.html").read_text()
+        courses = json.loads((HERE / "src/good-lies-app/courses.json").read_text())
+        body = (HERE / "src/good-lies.html").read_text()
         real = {c.get("pic") or c["id"]: c for c in courses}.values()  # three pairings of the same nines are one course
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
-        # an icon saved to a Home Screen while the app lived here still opens the app
-        head = "<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)location.replace('beta/')</script>\n"
-        self.write("gimme/index.html", "Gimme", "A quiet golf app. Coming soon.", body, "gimme", "gimme/share.jpg", head)
+        self.write("good-lies/index.html", "Good Lies", "A quiet golf app. Coming soon.", body, "good-lies", "good-lies/share.jpg")
+
+    def gimme(self):
+        """The app was called Gimme first. That address sends people on, and an icon saved from it still opens the app."""
+        (self.out / "gimme").mkdir(exist_ok=True)
+        (self.out / "gimme/index.html").write_text("""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Good Lies</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="../good-lies/">
+<script>location.replace(navigator.standalone||matchMedia('(display-mode:standalone)').matches?'beta/':'../good-lies/')</script></head>
+<body style="background:#000;color:#ddd;font:17px system-ui;padding:40px"><a style="color:inherit" href="../good-lies/">Gimme is now Good Lies</a></body></html>
+""")
 
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
         shutil.copytree(HERE / "src/assets", self.out / "assets")
         if self.glass:
             shutil.copytree(HERE / "src/glass", self.out / "assets", dirs_exist_ok=True)
-        for name in ("home", "photos", "art", "darkslide", "gimme") if self.preview else ("home", "photos", "art", "blog", "darkslide", "gimme"):
+        for name in ("home", "photos", "art", "darkslide", "good-lies") if self.preview else ("home", "photos", "art", "blog", "darkslide", "good-lies"):
             if (HERE / "content/files" / name).is_dir():
                 shutil.copytree(HERE / "content/files" / name, self.out / name)
         self.home()
         self.blog()
         self.gallery()
         self.darkslide()
-        self.gimme()
+        self.good_lies()
         if not self.preview:
             (self.out / ".nojekyll").touch()
             self.write("404.html", f"Not here - {NAME}", "This page does not exist.", f'<main id="main" class="open"><div class="wrap"><h1 class="silver">Nothing here.</h1><p class="lead">The page may have moved.</p><a class="go" href="{SITE}/"><span class="tint">Home</span></a></div></main>'.replace('href="/', f'href="{SITE}/'))
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
-            shutil.copytree(HERE / "src/gimme-app", self.out / "gimme/beta")  # after the sitemap, so the test version isn't listed
+            self.gimme()
+            shutil.copytree(HERE / "src/good-lies-app", self.out / "gimme/beta")  # after the sitemap, so the test version isn't listed
             shutil.copy(HERE / "src/gimme-sw.js", self.out / "gimme/sw.js")
 
 

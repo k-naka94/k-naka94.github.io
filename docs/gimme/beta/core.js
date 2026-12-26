@@ -1,12 +1,13 @@
-// Gimme core: storage, distances, weather maths, clubs, strokes gained, sample season
+// Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sum = a => a.reduce((x, y) => x + y, 0), avg = a => a.length ? sum(a) / a.length : 0;
+const unroll = s => { const r = []; let x = 0, y = 0; for (let i = 1; i < s.length; i += 2) r.push([(x += s[i]) / 20, (y += s[i + 1]) / 20]); return r; };   // an outline kept as small steps of 5 cm
 const pts = a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
 const yds = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * YD;
-const mid = p => [avg(p.map(q => q[0])), avg(p.map(q => q[1]))];
+const mid = p => p.c || [avg(p.map(q => q[0])), avg(p.map(q => q[1]))];
 const bearing = (a, b) => (Math.atan2(b[0] - a[0], b[1] - a[1]) / RAD + 360) % 360;
 const lineYds = p => sum(p.slice(1).map((q, i) => yds(p[i], q)));
 const toPar = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : 'E';
@@ -78,7 +79,7 @@ function geom(c, n) { // map data, plus anything you mapped or fixed yourself
     return { n, par: own.par, hcp: 0, line: [own.tee, ...(own.mid || []), g], green: ring, hz: [], own: true };
   }
   if (!h) return null;
-  if (!h.P) { h.P = { n, par: h.par, hcp: h.hcp, line: pts(h.line), green: pts(h.green), hz: h.hz.map(z => ({ w: z[0] === 1, p: pts(z.slice(1)) })) }; if (!h.P.green.length) { const g = h.P.line.at(-1); h.P.green = [...Array(14)].map((_, i) => [g[0] + 11 * Math.cos(i / 7 * Math.PI), g[1] + 12 * Math.sin(i / 7 * Math.PI)]); } h.P.line[h.P.line.length - 1] = mid(h.P.green); const t = (S.tees || {})[c.id + ':' + n]; if (t) h.P.line[0] = t.slice(); }
+  if (!h.P) { h.P = { n, par: h.par, hcp: h.hcp, line: pts(h.line), green: h.g === undefined ? [] : unroll(c.sh[h.g]), hz: h.z.map(i => ({ w: c.sh[i][0] % 3 === 1, p: unroll(c.sh[i]), dry: c.isl && c.isl[i] ? unroll([0, ...c.isl[i]]) : null })) }; if (!h.P.green.length) { const g = h.P.line.at(-1); h.P.green = [...Array(14)].map((_, i) => [g[0] + 11 * Math.cos(i / 7 * Math.PI), g[1] + 12 * Math.sin(i / 7 * Math.PI)]); } if (!inside(mid(h.P.green), h.P.green)) h.P.green.c = heart(h.P.green); h.P.line[h.P.line.length - 1] = mid(h.P.green); const t = (S.tees || {})[c.id + ':' + n]; if (t) h.P.line[0] = t.slice(); }
   return h.P;
 }
 function mappedTee(c) { // whichever set of tees the map's hole lines agree with best
@@ -120,6 +121,10 @@ function greenEdges(from, g) { // front, centre and back along your line in
   g.forEach((p, i) => { const q = g[(i + 1) % g.length], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex; if (!den) return; const s = ((p[0] - from[0]) * ey - (p[1] - from[1]) * ex) / den, u = ((p[0] - from[0]) * dy - (p[1] - from[1]) * dx) / den; if (u >= 0 && u <= 1 && s > 0) t.push(s); });
   const d = yds(from, c); return { c, center: d, front: t.length > 1 ? d * Math.min(...t) : Math.max(0, d - 12), back: t.length ? d * Math.max(...t) : d + 12 };
 }
+const heart = g => { // on a green shaped like a boomerang the middle is off the green, so take the roomiest spot near it
+  const m = [avg(g.map(q => q[0])), avg(g.map(q => q[1]))], X = g.map(q => q[0]), Y = g.map(q => q[1]); let best = m, e = -1e9;
+  for (let x = Math.min(...X); x < Math.max(...X); x++) for (let y = Math.min(...Y); y < Math.max(...Y); y++) { const p = [x, y]; if (!inside(p, g)) continue; const s = Math.min(6, ...g.map(q => Math.hypot(q[0] - x, q[1] - y))) - .5 * Math.hypot(x - m[0], y - m[1]); if (s > e) { e = s; best = p; } } return best;
+};
 const inside = (p, g) => { let r = false; g.forEach((a, i) => { const b = g[(i + 1) % g.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; }); return r; };
 function along(L, p) { // distance down the hole and how far off line (+ is right)
   let best = { d: 1e9 }, run = 0;
@@ -135,7 +140,7 @@ function usualMiss() { // which way your last ten rounds of tee shots miss, or 0
   return R + L < 12 ? 0 : R > L * 1.5 ? 1 : L > R * 1.5 ? -1 : 0;
 }
 function tip(c, n, teeId) {
-  const g = geom(c, n), L = playLine(c, n, teeId); if (!g) return 'Not mapped yet. Play it once and Gimme will draw it.';
+  const g = geom(c, n), L = playLine(c, n, teeId); if (!g) return 'Not mapped yet. Play it once and Good Lies will draw it.';
   const total = lineYds(L), out = [], near = [], fair = [];
   const word = s => s > 0 ? 'right' : 'left';
   g.hz.forEach(z => { const a = along(L, mid(z.p)), e = Math.min(...z.p.map(p => along(L, p).d)); if (e > 32 || a.run < 60) return; if (z.w) { const r = z.p.map(p => along(L, p)).filter(x => x.d < 45).map(x => x.run); out.push(`Water ${a.d < 9 ? 'across the hole' : word(a.side)} from ${Math.round(Math.min(...r) / 5) * 5} to ${Math.round(Math.max(...r) / 5) * 5}.`); } else (a.run > total - 38 ? near : fair).push(a); });

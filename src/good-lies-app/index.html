@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Gimme</title>
+<title>Good Lies</title>
 <meta name="claude:search" content="A phone app for golf, with tabs for playing, the range and stats. A golfer picks a course, sees each hole on an aerial photo with yardages and wind, marks shots, keeps a scorecard, runs drills and a warm-up, and reads a strokes gained report. Dark green and near-black glass with muted gold. Also a golf GPS, scorecard and range companion.">
 <meta name="description" content="A simple golf app for phones: yardages on aerial photos, a scorecard, range drills and a plain-spoken stats report.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -19,16 +19,16 @@
 <body>
 <i id="cap" aria-hidden="true"></i>
 <div id="stage">
-<div id="aside"><h1>Gimme</h1><p>Pick a course and tee off. Your tee shot distance shows in the bottom right, and you can record a penalty next to it if you want to.</p><p>Tap anywhere on the fairway or green and the yardages adjust, so you can plan the shot. Swipe up from the bottom for the scorecard.</p><p class="sm">Aerial photos: USDA and USGS. Hole data: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and yardage-hub, under the ODbL.</p><claude-share></claude-share></div>
+<div id="aside"><h1>Good Lies</h1><p>Pick a course and tee off. Your tee shot distance shows in the bottom right, and you can record a penalty next to it if you want to.</p><p>Tap anywhere on the fairway or green and the yardages adjust, so you can plan the shot. Swipe up from the bottom for the scorecard.</p><p class="sm">Aerial photos: USDA and USGS. Hole data: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and yardage-hub, under the ODbL.</p><claude-share></claude-share></div>
 <main id="phone"><i id="isl"></i><div id="scr">
-<div id="view"><h1 class="t">Gimme</h1><p class="dim">Loading courses</p></div>
-<section id="hole" hidden aria-label="Hole view"><div id="photo"></div><div class="vig"></div><svg id="ov" aria-hidden="true"></svg><div id="hud"></div></section>
+<div id="view"><h1 class="t">Good Lies</h1><p class="dim">Loading courses</p></div>
+<section id="hole" hidden aria-label="Hole view"><div id="photo"></div><canvas id="gnd" aria-hidden="true"></canvas><div class="vig"></div><svg id="ov" aria-hidden="true"></svg><div id="hud"></div></section>
 <nav id="tabs" class="glass" aria-label="Main"></nav>
 <div id="toast" class="glass" role="status"></div>
 <div id="scrim"></div><div id="sheet" role="dialog" aria-modal="true"></div>
 </div></main>
 </div>
-<script src="core.js"></script><script src="learn.js"></script><script src="figure.js"></script><script src="play.js"></script><script src="shots.js"></script><script src="range.js"></script><script src="notes.js"></script><script src="stats.js"></script><script src="guide.js"></script>
+<script src="core.js"></script><script src="learn.js"></script><script src="figure.js"></script><script src="play.js"></script><script src="shots.js"></script><script src="ground.js"></script><script src="range.js"></script><script src="notes.js"></script><script src="stats.js"></script><script src="guide.js"></script>
 <script>
 const TABS = [['play', 'Play', ico.flag, () => playTab()], ['range', 'Range', ico.range, () => rangeTab()], ['stats', 'Stats', ico.stats, () => statsTab()]];
 function show(t, still) { // still: change without the glass, when something else is already moving
@@ -36,7 +36,7 @@ function show(t, still) { // still: change without the glass, when something els
   still ? go() : melt(go, 1); if (t !== 'play') intro(t, 460);
 }
 (async () => {
-  try { COURSES = await (await fetch('courses.json')).json(); } catch (e) { $('#view').innerHTML = '<h1 class="t">Gimme</h1><p style="margin-top:12px">The course list did not load. Check your connection and open this again.</p>'; return; }
+  try { COURSES = await (await fetch('courses.json')).json(); } catch (e) { $('#view').innerHTML = '<h1 class="t">Good Lies</h1><p style="margin-top:12px">The course list did not load. Check your connection and open this again.</p>'; return; }
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   const isNew = !S || S.v !== 1 || !S.bag; if (isNew) blank(); tidy();
   if (S.rounds.length && S.sample === undefined) S.sample = S.rounds.some(r => /^r\d{1,2}$/.test(r.id));

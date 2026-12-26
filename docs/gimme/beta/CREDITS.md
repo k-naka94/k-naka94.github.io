@@ -1,4 +1,4 @@
-# Gimme: where the data comes from
+# Good Lies: where the data comes from
 
 - Aerial photos: USDA National Agriculture Imagery Program (Idaho and Utah, 2021), served by the USGS National Map. Public domain. Sharpened with Real-ESRGAN (realesr-general-x4v3, BSD 3-Clause), then matched for color. The sharpening cleans up edges. It does not move anything, and it is never used to measure a distance.
 - Hole shapes, greens, bunkers and water: © OpenStreetMap contributors, via kzee06/golfhaus-courses. Open Database License (ODbL) 1.0.
@@ -7,7 +7,7 @@
 - Heights above sea level: approximate, by hand. Extra carry with height: 1.16% per 1,000 feet (Titleist).
 - Weather: Open-Meteo (CC BY 4.0) and the US National Weather Service (public domain).
 - Strokes gained tables: Mark Broadie, "Assessing Golfer Performance on the PGA TOUR" and "Every Shot Counts".
-- Drill and warm-up pictures: made for Gimme in Blender.
+- Drill and warm-up pictures: made for Good Lies in Blender.
 - Typeface: Inter, SIL Open Font License 1.1.
 
 `courses.json` and `index.json` are derived from the ODbL sources above and are available under the same licence: https://opendatacommons.org/licenses/odbl/1-0/
