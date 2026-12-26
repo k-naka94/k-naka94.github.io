@@ -98,10 +98,11 @@
   }
 }
 
-// Darkslide: the file starts to download, and the page moves on to how to open it.
-for (const a of document.querySelectorAll('a[data-download]')) {
-  a.addEventListener('click', () => setTimeout(() => document.getElementById(a.dataset.download || 'first-open').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250));
-}
+// Darkslide and Good Lies: the file starts to download, and the page moves on to how to open it.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-download]');
+  if (a) setTimeout(() => document.getElementById(a.dataset.download || 'first-open').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250);
+});
 
 // Good Lies: Android's button turns on once its file is up, and one tap adds the web app where a browser allows that.
 {
@@ -112,7 +113,7 @@ for (const a of document.querySelectorAll('a[data-download]')) {
       const file = list.flatMap(r => r.assets).find(a => a.state === 'uploaded' && /^good.?lies.*\.apk$/i.test(a.name));
       if (!file) return;
       const get = document.createElement('a');
-      get.className = 'button two'; get.id = 'apk'; get.href = file.browser_download_url;
+      get.className = 'button two'; get.id = 'apk'; get.dataset.download = 'android'; get.href = file.browser_download_url;
       get.append(...soon.childNodes); get.querySelector('small').textContent = 'Download for';
       soon.replaceWith(get);
       document.querySelector('#size').textContent = `, ${Math.round(file.size / 1e6)} MB,`;

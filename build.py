@@ -175,7 +175,7 @@ class Site:
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
         icons = "".join((HERE / f"src/icons/{name}.svg").read_text().strip() for name in ("download", "soon"))  # site.css shows the one that fits
-        for key, word, mark in (("android", "Android", ' id="apk"'), ("iphone", "iPhone", "")):  # the phone's name does the talking: Apple doesn't allow its logo here
+        for key, word, mark in (("android", "Android", ' id="apk" data-download="android"'), ("iphone", "iPhone", "")):  # the phone's name does the talking: Apple doesn't allow its logo here
             label = f"{icons}<span><small>{'Download for' if get[key] else 'Coming soon for'}</small><b>{word}</b></span>"
             body = body.replace("{" + key + "}", f'<a class="button two"{mark} href="{e(get[key])}">{label}</a>' if get[key] else f'<span class="button two soon"{mark}>{label}</span>')
         # Feedback goes to Kyle's inbox through web3forms.com. The key only stands in for his address, so it can be public; without one there is no link.

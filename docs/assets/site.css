@@ -297,7 +297,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 /* Good Lies: one button for each phone, then the web app across the whole screen */
 .button.two{justify-content:start;gap:14px;min-width:196px;min-height:64px;padding:8px 24px 9px 20px;line-height:1.2;border-radius:14px;text-align:left}
 .button.two svg{flex:none;width:30px;height:30px}.button.two.soon .ready,.button.two:not(.soon) .later{display:none}.button.two small{display:block;font-size:12.5px;font-weight:500;letter-spacing:0;opacity:.72}.button.two b{font-size:22px;font-weight:640;letter-spacing:-.022em}
-.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:130px}
+.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:56px}
 .band{position:relative;display:block;margin-bottom:clamp(40px,6vw,76px);isolation:isolate;background:radial-gradient(60% 160% at 50% 0,color-mix(in srgb,var(--glow) 34%,transparent),transparent 75%),linear-gradient(#142019,#0a110d);box-shadow:inset 0 1px #ffffff2b,inset 0 -1px #ffffff14,0 30px 60px -40px var(--glow);transition:filter .2s}
 .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sheen-low,none);pointer-events:none}
 .band a.wrap{color:inherit}.band a.wrap::after{content:"";position:absolute;inset:0}.band a.wrap{display:flex;align-items:center;justify-content:center;gap:18px;padding-block:20px}
