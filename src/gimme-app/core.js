@@ -30,6 +30,8 @@ const ico = {
   zin: '<svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.700-4.700M10.500 8v5M8 10.500h5"/></svg>', zout: '<svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.700-4.700M8 10.500h5"/></svg>',
   ask: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4 21 19.500H3z"/><path d="M12 10v4.200M12 16.800h.01"/></svg>', ok: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>',
   sand: '<svg class="i" viewBox="0 0 24 24"><path d="M3 14c3 5 15 5 18 0-3 1.500-6-1-9 0s-6 1.500-9 0z"/><circle cx="12" cy="8.500" r="3"/></svg>', trees: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21v-5M12 3 6.500 10H9l-3.500 6h13L15 10h2.500z"/></svg>', water: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0c0-3 2-5.800 5.500-10z"/></svg>', lost: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+  brush: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20.500V11M12 15 7.500 9.500M12 13.500 16.500 8M5.500 20.500 4 13M18.500 20.500 20 13M3 20.500h18M12 11V5"/></svg>', ob: '<svg class="i" viewBox="0 0 24 24"><path d="M6 21V5M18 21V5M6 9h12M6 14h12"/></svg>', top: '<svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.500"/><path d="M3 20h18M13.500 13.500c2-2 4.500-2 6.500 0M14 9l5-5"/></svg>',
+  again: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.200 5.100M5 18.500V13.500h5"/></svg>', back: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>', pin: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21c4-5 6.500-8 6.500-11.500a6.500 6.500 0 0 0-13 0C5.500 13 8 16 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></svg>',
   book: '<svg class="i" viewBox="0 0 24 24"><path d="M6 3.500h11.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM8 3.500v17M11 8h3.500M11 12h3.500"/></svg>',
   salt: '<svg class="i" viewBox="0 0 24 24"><path d="M8 9h8l1.500 12h-11zM8.500 9a3.500 3.500 0 0 1 7 0"/><path d="M11 6.500h.01M13 6.500h.01"/></svg>'
 };
@@ -91,14 +93,21 @@ function yardage(c, n, teeId) { // blend when map and card agree; ask when they 
   const from = mappedTee(c), drawn = from ? from.y[n - 1] : card;   // the tees the map was drawn from
   if (fix === 'map') { out.base = map; return out; }
   if (Math.abs(card - map) <= 10) { out.base = card * .6 + map * .4; out.how = 'blend'; return out; }
-  out.base = card; out.how = 'card'; out.flag = !!drawn && Math.abs(drawn - map) > 20 && fix !== 'card';
+  out.base = card; out.how = 'card'; out.flag = !!drawn && Math.abs(drawn - map) > 20 && fix !== 'card' && !((S.spots || {})[c.id + ':' + n] || {})[teeId];
   return out;
 }
 const holeLen = (c, n, teeId) => { const y = yardage(c, n, teeId); return y ? y.how === 'map' ? y.map : y.card : 0; }; // the hole's one fixed length: what the scorecard prints for your tees
 const TEES = { black: '#0b0d0e', blue: '#5b9bf0', white: '#ffffff', yellow: '#f4d64e', gold: '#dba63a', red: '#f0635a', green: '#58b878', silver: '#c2c9cc', orange: '#f39a4a', grey: '#98a1a4', copper: '#cf8455', bronze: '#b98a5a', purple: '#a883e0' };
 const teeInk = id => { const k = id.split('-').filter(x => TEES[x]); return k.map(x => TEES[x]); }, teeDot = id => { const k = teeInk(id); return k.length ? `<i class="td" style="background:${k[1] ? `linear-gradient(115deg,${k[0]} 50%,${k[1]} 50%)` : k[0]}"></i>` : ''; };
 const teeName = (c, id) => (c.tees.find(t => t.id === id) || {}).name;
-function playLine(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
+function teeSpot(c, n, teeId) { // where this tee box really is: where you put it, or where the photo shows it
+  const mine = ((S.spots || {})[c.id + ':' + n] || {})[teeId], h = c.holes.find(x => x.n === n); return mine || (h && h.tp && h.tp[teeId]) || null;
+}
+function playLine(c, n, teeId) {
+  const L = slideTee(c, n, teeId), p = L && !geom(c, n).own && teeSpot(c, n, teeId); if (!p) return L; L[0] = p.slice();
+  while (L.length > 2 && (L[1][0] - p[0]) * (L[2][0] - L[1][0]) + (L[1][1] - p[1]) * (L[2][1] - L[1][1]) < 0) L.splice(1, 1); return L;   // a bend that is now behind the tee
+}
+function slideTee(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
   const g = geom(c, n), y = yardage(c, n, teeId); if (!g) return null;
   let L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD; if (y.how === 'map') return L;
   if (diff > 0) { const [a, b] = L, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; L[0] = [a[0] - (b[0] - a[0]) / len * diff, a[1] - (b[1] - a[1]) / len * diff]; return L; }
@@ -122,7 +131,7 @@ function along(L, p) { // distance down the hole and how far off line (+ is righ
   return best;
 }
 function usualMiss() { // which way your last ten rounds of tee shots miss, or 0 when it is even
-  const t = S.rounds.filter(r => r.kind === 'course').slice(-10).flatMap(r => r.holes).filter(h => h.par > 3), R = t.filter(h => h.tee === 'R').length, L = t.filter(h => h.tee === 'L').length;
+  const t = S.rounds.filter(r => r.kind === 'course').slice(-10).flatMap(r => r.holes).filter(h => h.par > 3), re = t.flatMap(h => h.re || []), R = t.filter(h => h.tee === 'R').length + re.filter(x => x.side === 'R').length, L = t.filter(h => h.tee === 'L').length + re.filter(x => x.side === 'L').length;
   return R + L < 12 ? 0 : R > L * 1.5 ? 1 : L > R * 1.5 ? -1 : 0;
 }
 function tip(c, n, teeId) {
@@ -154,9 +163,9 @@ const TB = (() => {
 })();
 const ex = (k, d) => { const t = TB[k]; if (d <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (d <= t[i][0]) { const [a, x] = t[i - 1], [b, y] = t[i]; return x + (y - x) * (d - a) / (b - a); } return t.at(-1)[1]; };
 function sgHole(h) {
-  const E = ex('tee', h.len), P = h.putts ? ex('green', h.fp) : 0, putt = h.putts ? P - h.putts : 0, long = h.par > 3, pen = h.pen || 0;
-  const lie = h.tee === 'F' ? 'fw' : h.lie === 'sand' || h.lie === 'trees' ? h.lie : 'rough', tee = long ? E - ex(lie, Math.max(20, h.len - (h.td || 225))) - 1 - pen : 0;
-  const mids = h.score - h.putts - pen - (long ? 1 : 0), ns = h.score - h.putts <= h.par - 2 ? 0 : Math.max(mids > 0 ? 1 : 0, mids - (h.par === 5 ? 2 : 1));
+  const E = ex('tee', h.len), P = h.putts ? ex('green', h.fp) : 0, putt = h.putts ? P - h.putts : 0, long = h.par > 3, pen = h.pen || 0, rt = (h.re || []).filter(x => !x.free).length, tp = h.sh ? Math.min(pen, rt + (h.sh[1] && ['water', 'lost', 'ob'].includes(h.sh[1].r) ? 1 : 0)) : pen;
+  const lie = h.tee === 'F' ? 'fw' : h.lie === 'sand' || h.lie === 'trees' ? h.lie : h.lie === 'brush' ? 'trees' : 'rough', tee = long ? E - ex(lie, Math.max(20, h.len - (h.td || 225))) - 1 - tp - rt : 0;
+  const mids = h.score - h.putts - pen - rt - (long ? 1 : 0), ns = h.score - h.putts <= h.par - 2 ? 0 : Math.max(mids > 0 ? 1 : 0, mids - (h.par === 5 ? 2 : 1));
   const shrt = ns ? 2.55 - P - ns : 0;
   return { tee, app: E - h.score - tee - shrt - putt, short: shrt, putt };
 }
@@ -204,4 +213,4 @@ function seed() {
 }
 function blank() { S = { v: 1, me: { name: '', hcp: 10, tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 72, w: 4, d: 305, h: 35, live: !window.claude }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null }; }
 const KEEP = 120; // days a deleted round can still be brought back
-function tidy() { S.free = S.free || []; S.trash = (S.trash || []).filter(x => Date.now() - x.at < KEEP * 864e5); S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }
+function tidy() { S.spots = S.spots || {}; if (S.active) S.active.holes.forEach(h => { if (h.tr) { if (h.shots[1] && !h.shots[1].r) { h.shots[1].r = h.tr.k; h.shots[1].side = h.tr.side; } delete h.tr; } }); S.free = S.free || []; S.trash = (S.trash || []).filter(x => Date.now() - x.at < KEEP * 864e5); S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }
