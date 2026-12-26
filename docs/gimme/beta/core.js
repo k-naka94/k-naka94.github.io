@@ -100,8 +100,10 @@ const teeInk = id => { const k = id.split('-').filter(x => TEES[x]); return k.ma
 const teeName = (c, id) => (c.tees.find(t => t.id === id) || {}).name;
 function playLine(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
   const g = geom(c, n), y = yardage(c, n, teeId); if (!g) return null;
-  const L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD, a = L[0], b = L[1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (y.how !== 'map' && (diff > 0 || -diff < len * .8)) L[0] = [a[0] - (b[0] - a[0]) / len * diff, a[1] - (b[1] - a[1]) / len * diff];
+  let L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD; if (y.how === 'map') return L;
+  if (diff > 0) { const [a, b] = L, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; L[0] = [a[0] - (b[0] - a[0]) / len * diff, a[1] - (b[1] - a[1]) / len * diff]; return L; }
+  let go = Math.min(-diff, lineYds(L) / YD * .7);   // forward tees: walk up the hole, past its first bend if need be
+  while (go > 0) { const [a, b] = L, len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (go < len || L.length < 3) { const k = Math.min(.95, go / (len || 1)); L[0] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; break; } go -= len; L.shift(); }
   return L;
 }
 function greenEdges(from, g) { // front, centre and back along your line in
