@@ -87,13 +87,13 @@ function leaveEdit(p, words) {
 
 /* ---------- every shot, written down ---------- */
 const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } return o; });
-function shotRows(h) { // one hole. h: n, par, sh, re, plus score and putts once it is finished
-  const sh = h.sh || [], out = (h.re || []).map((x, j) => `<button class="sr" data-re="${h.i}:${j}"><i>${ico.again}</i><b>${cs(x.club)}</b><span>${x.free ? 'Breakfast ball' : 'Re-teed, +2'}${x.k ? ', ' + WHY[x.k][0].toLowerCase() : ''}</span><b class="num">${x.d || ''}</b></button>`);
-  sh.slice(1).forEach((s, j) => out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${gap(sh, j + 1)}</b></button>`));
-  if (!sh.length && h.tc) out.push(`<div class="sr old"><i class="num">1</i><b>${cs(h.tc)}</b><span>${{ F: 'Fairway', L: 'Left', R: 'Right' }[h.tee] || ''}</span><b class="num">${h.td || ''}</b></div>`);
+function shotRows(h, only = () => true) { // one hole. h: n, par, sh, re, plus score and putts once it is finished. only: which clubs to show
+  const sh = h.sh || [], out = (h.re || []).map((x, j) => !only(x.club) ? '' : `<button class="sr" data-re="${h.i}:${j}"><i>${ico.again}</i><b>${cs(x.club)}</b><span>${x.free ? 'Breakfast ball' : 'Re-teed, +2'}${x.k ? ', ' + WHY[x.k][0].toLowerCase() : ''}</span><b class="num">${x.d || ''}</b></button>`);
+  sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${gap(sh, j + 1)}</b></button>`));
+  if (!sh.length && h.tc && only(h.tc)) out.push(`<div class="sr old"><i class="num">1</i><b>${cs(h.tc)}</b><span>${{ F: 'Fairway', L: 'Left', R: 'Right' }[h.tee] || ''}</span><b class="num">${h.td || ''}</b></div>`);
   return out.join('');
 }
-const shotHole = (h, title) => { const r = shotRows(h); return `<div class="sh" data-hn="${h.n}"><p><b>${title || 'Hole ' + h.n}</b><span>${h.par ? 'Par ' + h.par : ''}${h.score ? `, made ${h.score}${h.putts ? ` with ${h.putts} ${h.putts === 1 ? 'putt' : 'putts'}` : ''}` : ''}</span></p>${r || '<small class="dim">Only the score was kept for this one.</small>'}</div>`; };
+const shotHole = (h, title, only) => { const r = shotRows(h, only); return `<div class="sh" data-hn="${h.n}"><p><b>${title || 'Hole ' + h.n}</b><span>${h.par ? 'Par ' + h.par : ''}${h.score ? `, made ${h.score}${h.putts ? ` with ${h.putts} ${h.putts === 1 ? 'putt' : 'putts'}` : ''}` : ''}</span></p>${r || '<small class="dim">Only the score was kept for this one.</small>'}</div>`; };
 const shotList = holes => holes.filter(h => (h.sh || []).length > 1 || (h.re || []).length || h.score).map(h => shotHole(h)).join('') || '<p class="dim sm" style="padding:26px 8px;text-align:center">Every ball you mark shows up here, with the club and the yards. Tap one to change it.</p>';
 function wireShots(get, then) { // get(i): the hole's shots, re-tees and saved numbers. then: where to go when you are done
   $$('[data-sk]').forEach(b => b.onclick = () => { const [i, k] = b.dataset.sk.split(':').map(Number); shotSheet({ ...get(i), k }, then); });
@@ -119,18 +119,42 @@ function reSheet(o, then) { // o: n, re, fin, j
 function allRounds() { // saved rounds, and the one being played
   const a = S.active, now = a && a.holes.some(h => h.shots.length > 1) ? [{ cid: a.cid, date: a.date, kind: a.kind, live: true, holes: a.holes.filter(h => h.shots.length > 1 || h.fin).map(h => ({ n: h.n, ...(h.fin || {}), sh: h.shots, re: h.re, src: h })) }] : []; return [...S.rounds, ...now];
 }
-function shotBook() {
-  const by = new Map(); allRounds().forEach(r => { const e = by.get(r.cid) || { r: 0, s: 0 }; e.r++; e.s += sum(r.holes.map(h => Math.max(0, (h.sh || []).length - 1) || (h.tc ? 1 : 0))); by.set(r.cid, e); });
-  const L = [...by].sort((a, b) => course(a[0]).name < course(b[0]).name ? -1 : 1);
-  sheet(`<h3>Every shot</h3><p class="dim sm">Pick a course, then a hole.</p>${L.map(([id, e]) => `<button class="row" data-cs="${id}"><img src="${pic(course(id))}-t.webp" alt="" loading="lazy"><span><b>${esc(course(id).name)}</b><small>${e.r === 1 ? '1 round' : e.r + ' rounds'}, ${e.s} ${e.s === 1 ? 'shot' : 'shots'}</small></span>${ico.r}</button>`).join('') || '<p class="dim" style="margin-top:18px">Your first round fills this in.</p>'}`, () => $$('[data-cs]').forEach(b => b.onclick = () => shotCourse(b.dataset.cs)));
+const KINDS = [['course', 'Course rounds'], ['range', 'Range rounds'], ['free', 'Free mode']], SIDE = { l: 'left', c: 'straight', r: 'right' };
+let hist = SCOPE('shots', 'all'); // what the history is narrowed to. It stays while you go in and out of a course
+const wants = id => !hist.clubs.length || hist.clubs.includes(id), balls = (h, ok = wants) => { const sh = (h.sh || []).slice(1); return (h.re || []).filter(x => ok(x.club)).length + (sh.length ? sh.filter(x => ok(x.club)).length : h.tc && ok(h.tc) ? 1 : 0); };
+const histRounds = () => allRounds().filter(r => (!hist.types.length || hist.types.includes(r.kind)) && (!hist.cids.length || hist.cids.includes(r.cid)) && inDates(r.date, hist) && (!hist.clubs.length || r.holes.some(h => balls(h))));
+const histFree = () => (hist.types.length && !hist.types.includes('free')) || hist.cids.length ? [] : S.free.filter(f => inDates(f.date, hist) && f.shots.some(x => wants(x.c))), freeN = f => f.shots.filter(x => wants(x.c)).length, roundN = r => sum(r.holes.map(h => balls(h))), nShots = n => `${n} ${n === 1 ? 'shot' : 'shots'}`;
+function histBar(n, inside) { // the filter, and the dates it can offer
+  const R = allRounds(), used = new Set([...R.flatMap(r => r.holes.flatMap(h => [...(h.sh || []).slice(1).map(x => x.club), ...(h.re || []).map(x => x.club), ...((h.sh || []).length ? [] : [h.tc])])), ...S.free.flatMap(f => f.shots.map(x => x.c))]), dates = [...R, ...S.free].map(x => x.date);
+  return { dates, html: filterBar(hist, { n, unit: 'shot', dates, types: KINDS.filter(([k]) => k === 'free' ? S.free.length : R.some(r => r.kind === k)), clubs: S.bag.filter(b => used.has(b.id)).map(b => [b.id, b.name]), courses: inside ? null : tally(R), sorts: inside ? null : [['course', 'By course'], ['date', 'By date']] }) };
 }
-function shotCourse(id, n) {
-  const c = course(id), R = allRounds().filter(r => r.cid === id).reverse(), ns = [...new Set(R.flatMap(r => r.holes.map(h => h.n)))].sort((a, b) => a - b); n = ns.includes(n) ? n : ns[0]; const at = [];
-  const list = R.map(r => { const h = r.holes.find(x => x.n === n); if (!h) return ''; at.push(h); return shotHole({ ...h, i: at.length - 1 }, r.live ? 'Playing now' : nice(r.date) + (r.kind === 'range' ? ', range' : '')); }).join('');
-  sheet(`<button class="ln" id="bk2" style="margin-bottom:8px">All courses</button><h3 style="margin-top:0">${esc(c.name)}</h3><div class="hg" role="group" aria-label="Hole">${ns.map(k => `<button data-hn2="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}">${k}</button>`).join('')}</div><div class="shs">${list}</div>`, () => {
-    $('#bk2').onclick = shotBook; $$('[data-hn2]').forEach(b => b.onclick = () => shotCourse(id, +b.dataset.hn2));
-    wireShots(i => { const h = at[i]; return { n, sh: h.sh, re: h.re, fin: h.src ? h.src.fin : h }; }, () => shotCourse(id, n));
-  });
+function histPage(build, wire) { // a sheet that redraws in place, so the filter never jumps
+  const hook = () => { const { dates, shots } = made, root = sheetEl.firstElementChild, f = $('#sheet .flt') ? wireFilter(sheetEl, hist, dates, draw) : null; root.onclick = e => { const t = e.target.closest('button'); if (t && f) f.tap(t); }; wire(shots); }; let made; const draw = () => { made = build(); sheetEl.firstElementChild.innerHTML = made.html; hook(); }; made = build(); sheet(made.html, hook);
+}
+const nothing = '<p class="dim" style="margin-top:18px">No shots match that. Try a wider stretch of time, or reset the filter.</p>', freePic = `<i class="fp2">${ico.range}</i>`;
+function shotBook(from) { // from: the Stats tab you came from, so Range opens on range shots
+  if (from) hist = { ...SCOPE('shots', 'all'), sort: 'course', types: { course: ['course'], range: ['range', 'free'], free: ['free'] }[from] || [] };
+  histPage(() => {
+    const R = histRounds(), Fr = histFree(), n = sum(R.map(roundN)) + sum(Fr.map(freeN)), bar = histBar(n); let body = '';
+    if (hist.sort === 'date') { const all = [...R.map(r => [r.date, r]), ...Fr.map(f => [f.date, f])].sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0); let mo = ''; body = all.map(([d, x]) => { const m = monthOf(d.slice(0, 7), 'long') + ' ' + d.slice(0, 4), head = m !== mo ? `<p class="lbl">${mo = m}</p>` : ''; return head + (x.shots ? `<button class="row" data-fs2="${x.id}">${freePic}<span><b>Free mode</b><small>${nice(d)}, ${nShots(freeN(x))}</small></span>${ico.r}</button>` : `<button class="row" data-rs="${R.indexOf(x)}"><img src="${pic(course(x.cid))}-t.webp" alt="" loading="lazy"><span><b>${esc(course(x.cid).name)}</b><small>${x.live ? 'Playing now' : nice(d)}${x.kind === 'range' ? ', range' : ''}, ${nShots(roundN(x))}</small></span>${ico.r}</button>`); }).join(''); }
+    else { const by = new Map(); R.forEach(r => { const e = by.get(r.cid) || { r: 0, s: 0 }; e.r++; e.s += roundN(r); by.set(r.cid, e); }); body = [...by].sort((a, b) => course(a[0]).name < course(b[0]).name ? -1 : 1).map(([id, e]) => `<button class="row" data-cs="${id}"><img src="${pic(course(id))}-t.webp" alt="" loading="lazy"><span><b>${esc(course(id).name)}</b><small>${e.r === 1 ? '1 round' : e.r + ' rounds'}, ${nShots(e.s)}</small></span>${ico.r}</button>`).join('') + (Fr.length ? `<button class="row" data-fs2="all">${freePic}<span><b>Free mode</b><small>${Fr.length === 1 ? '1 session' : Fr.length + ' sessions'}, ${nShots(sum(Fr.map(freeN)))}</small></span>${ico.r}</button>` : ''); }
+    return { dates: bar.dates, shots: R, html: `<h3>Entire shot history</h3>${bar.html}<div class="rl">${body || nothing}</div>` };
+  }, R => { $$('[data-cs]').forEach(b => b.onclick = () => shotCourse(b.dataset.cs)); $$('[data-rs]').forEach(b => b.onclick = () => shotRound(R[+b.dataset.rs])); $$('[data-fs2]').forEach(b => b.onclick = () => shotFree(b.dataset.fs2)); });
+}
+const fromHole = h => ({ n: h.n, sh: h.sh, re: h.re, fin: h.src ? h.src.fin : h }); // what the shot editor needs
+function shotCourse(id, n) { // one course, one hole at a time, every date
+  const c = course(id); histPage(() => {
+    const R = histRounds().filter(r => r.cid === id).reverse(), ns = [...new Set(R.flatMap(r => r.holes.filter(h => !hist.clubs.length || balls(h)).map(h => h.n)))].sort((a, b) => a - b), at = [], bar = histBar(sum(R.map(roundN)), 1); n = ns.includes(n) ? n : ns[0];
+    const list = R.map(r => { const h = r.holes.find(x => x.n === n); if (!h || (hist.clubs.length && !balls(h))) return ''; at.push(h); return shotHole({ ...h, i: at.length - 1 }, r.live ? 'Playing now' : nice(r.date) + (r.kind === 'range' ? ', range' : ''), wants); }).join('');
+    return { dates: bar.dates, shots: at, html: `<button class="ln" id="bk2" style="margin-bottom:8px">Entire shot history</button><h3 style="margin-top:0">${esc(c.name)}</h3>${bar.html}${ns.length ? `<div class="hg" role="group" aria-label="Hole">${ns.map(k => `<button data-hn2="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}">${k}</button>`).join('')}</div><div class="shs">${list}</div>` : nothing}` };
+  }, at => { $('#bk2').onclick = () => shotBook(); $$('[data-hn2]').forEach(b => b.onclick = () => shotCourse(id, +b.dataset.hn2)); wireShots(i => fromHole(at[i]), () => shotCourse(id, n)); });
+}
+const clubNote = () => hist.clubs.length ? `<p class="dim sm">Showing ${andList(S.bag.filter(b => hist.clubs.includes(b.id)).map(b => b.name))} only.</p>` : '';
+function shotRound(r) { // one round, first hole to last
+  const L = r.holes.filter(h => !hist.clubs.length || balls(h)); sheet(`<button class="ln" id="bk2" style="margin-bottom:8px">Entire shot history</button><h3 style="margin-top:0">${esc(course(r.cid).name)}</h3><p class="dim sm">${r.live ? 'Playing now' : nice(r.date)}${r.kind === 'range' ? ', from the mat' : ''}</p>${clubNote()}<div class="shs">${L.map((h, i) => shotHole({ ...h, i }, '', wants)).join('')}</div>`, () => { $('#bk2').onclick = () => shotBook(); wireShots(i => fromHole(L[i]), () => shotRound(r.live ? allRounds().at(-1) : r)); });
+}
+function shotFree(id) { // free mode has no holes, just a club and what the ball did
+  const L = histFree().filter(f => id === 'all' || f.id === id).reverse(); sheet(`<button class="ln" id="bk2" style="margin-bottom:8px">Entire shot history</button><h3 style="margin-top:0">Free mode</h3>${clubNote()}<div class="shs">${L.map(f => `<div class="sh"><p><b>${nice(f.date)}</b><span>${nShots(freeN(f))}</span></p>${f.shots.filter(x => wants(x.c)).map((x, i) => `<div class="sr old"><i class="num">${i + 1}</i><b>${cs(x.c)}</b><span>${(HIT.find(q => q[0] === x.k) || ['', ''])[1]}, ${SIDE[x.s]}</span><b class="num">${x.d}</b></div>`).join('')}</div>`).join('')}</div>`, () => { $('#bk2').onclick = () => shotBook(); });
 }
 function reteeCard(hs) { // the ones you wish you had back
   const X = hs.flatMap(h => h.re || []); if (!X.length) return ''; const n = X.length, fr = X.filter(x => x.free).length, by = {}; X.forEach(x => { const k = x.k || 'none'; by[k] = (by[k] || 0) + 1; }); const K = Object.entries(by).sort((a, b) => b[1] - a[1]), cl = {}; X.forEach(x => cl[x.club] = (cl[x.club] || 0) + 1); const top = Object.entries(cl).sort((a, b) => b[1] - a[1])[0];

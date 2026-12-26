@@ -8,12 +8,13 @@ function fitCurve(rows, prior, pull) { // logistic regression by Newton steps, s
 }
 const isGir = h => h.score - h.putts <= h.par - 2, realAp = h => !(h.par === 5 && h.ap > 170);
 // typical greens: half of them from 165 yards at scratch, 129 for a 10 and 92 for a 20 (Golf Monthly); how fast it falls away is an estimate
-const typGreen = d => 1 / (1 + Math.exp((d - (165 - 3.6 * S.me.hcp)) / 52));
+const lvl = () => Math.min(36, S.me.hcp); // the averages stop at 36
+const typGreen = d => 1 / (1 + Math.exp((d - (165 - 3.6 * lvl())) / 52));
 // typical putts: tour makes half from 8 feet (Broadie), a scratch 49% and a 10 handicap 39% from 6 to 9 feet (Shot Scope)
-const puttMid = () => 7.4 - .13 * S.me.hcp, typPutt = f => 1 / (1 + Math.exp(2.6 * (Math.log(f) - Math.log(puttMid()))));
+const puttMid = () => 7.4 - (.13 * lvl()), typPutt = f => 1 / (1 + Math.exp(2.6 * (Math.log(f) - Math.log(puttMid()))));
 function curves(hs) {
   const g = hs.filter(realAp).map(h => [(h.ap - 130) / 52, isGir(h) ? 1 : 0]), p = hs.filter(h => h.putts).map(h => [Math.log(h.fp / puttMid()), h.putts === 1 ? 1 : 0]);
-  const G = fitCurve(g, [(35 - 3.6 * S.me.hcp) / 52, -1], 6), P = fitCurve(p, [0, -2.6], 5); return { green: d => G((d - 130) / 52), putt: f => P(Math.log(f / puttMid())), ng: g.length, np: p.length };
+  const G = fitCurve(g, [(35 - 3.6 * lvl()) / 52, -1], 6), P = fitCurve(p, [0, -2.6], 5); return { green: d => G((d - 130) / 52), putt: f => P(Math.log(f / puttMid())), ng: g.length, np: p.length };
 }
 
 /* ---------- how sure: redraw your rounds a few hundred times and see how often it still holds ---------- */
