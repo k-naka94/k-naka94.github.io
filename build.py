@@ -172,7 +172,7 @@ class Site:
             label = (HERE / f"src/icons/phone-{key}.svg").read_text().strip() + f"<span><small>{word}</small><b>{'Download Now' if get[key] else 'Coming Soon'}</b></span>"
             body = body.replace("{" + key + "}", f'<a class="button two"{mark} href="{e(get[key])}">{label}</a>' if get[key] else f'<span class="button two soon"{mark}>{label}</span>')
         # Feedback goes to Kyle's inbox through web3forms.com. The key only stands in for his address, so it can be public; without one there is no link.
-        body = body.replace("{feedback}", f"""<div class="wrap under"><button type="button" class="say" id="say">Send Feedback</button></div>
+        body = body.replace("{feedback}", f"""<div class="wrap under"><button type="button" class="tell" id="say">Send Feedback</button></div>
 <dialog class="hand note" id="note" aria-labelledby="noted"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
 <form data-key="{e(get['feedback'])}"><h2 class="silver" id="noted">Send Feedback</h2><textarea name="message" rows="6" maxlength="4000" required aria-label="Your feedback" placeholder="What worked, what didn’t, what you’d change"></textarea><input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" hidden><button class="button" type="submit">Send</button><p class="small" role="status">Only Kyle sees this. Your phone and browser type go with it.</p></form></dialog>""" if get["feedback"] else "")
         body = body.replace("{hidden}", "" if get["android"] else " hidden").replace("{size}", get["size"])
