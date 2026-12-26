@@ -19,13 +19,12 @@ function agree(fin, sh, k, was) { // a hole that is already scored keeps its sco
 function row() {
   const b = $('#rt'), x = $('#ex'); if (!b || !H) return; const { h, g } = H, n = h.shots.length - 1, k = cur(), s = h.shots[k], out = !!H.cam, on = g && s && k > 0 && inside(s.p, g.green), hit = hitting(h);
   const sn = k > 0 && !on ? seen(k) : null, z = H.rv ? out : n > 0 ? H.mode === 'whole' : H.mode === 'auto';
-  b.innerHTML = (out ? `<button class="pill glass p" id="rtn">${ico.back}Return to ${H.rv ? 'shot' : n > 0 ? 'ball' : 'tee'}</button>`
-    : k > 0 ? `<button class="pill glass p" id="shot" aria-label="Shot ${k}, ${cs(s.club)}, ${gap(h.shots, k)} yards. Change the club"><small>${H.rv ? `${k} of ${n}` : k === 1 ? 'Tee shot' : 'Shot ' + k}</small><b>${cs(s.club)}</b><b class="num">${gap(h.shots, k)}</b></button>${g && !on ? `<button class="res glass p${s.r ? (s.r === 'fw' ? ' good' : ' bad') : sn && (sn.k === 'sand' || sn.k === 'water') ? ' hint' : ''}" id="tres" aria-label="${s.r ? 'Finished: ' + TR[s.r][0] + '. Change' : 'Where did it finish?'}">${ico[s.r ? TR[s.r][1] : 'ask']}</button>` : ''}`
+  b.innerHTML = (k > 0 ? `<button class="pill glass p" id="shot" aria-label="Shot ${k}, ${cs(s.club)}, ${gap(h.shots, k)} yards. Change the club"><small>${H.rv ? `${k} of ${n}` : k === 1 ? 'Tee shot' : 'Shot ' + k}</small><b>${cs(s.club)}</b><b class="num">${gap(h.shots, k)}</b></button>${g && !on ? `<button class="res glass p${s.r ? (s.r === 'fw' ? ' good' : ' bad') : sn && (sn.k === 'sand' || sn.k === 'water') ? ' hint' : ''}" id="tres" aria-label="${s.r ? 'Finished: ' + TR[s.r][0] + '. Change' : 'Where did it finish?'}">${ico[s.r ? TR[s.r][1] : 'ask']}</button>` : ''}`
       : g ? `<button class="pill glass p" id="ret">${ico.again}<b>Re-tee</b>${hit > 1 ? `<small>hitting ${hit}</small>` : ''}</button>` : '')
     + (g ? `<button class="res glass p" id="fitb" aria-label="${z ? 'Zoom in' : 'Zoom out'}">${z ? ico.zin : ico.zout}</button>` : '');
-  x.innerHTML = out && g && !H.rv && n === 0 && !H.panel ? `<button class="pill glass p" id="mvt">${ico.pin}Update tee location</button>` : '';
+  x.innerHTML = !out || H.panel ? '' : `${g && !H.rv && n === 0 ? `<button class="pill glass p" id="mvt">${ico.pin}Update tee location</button>` : ''}<button class="pill glass p" id="rtn">${ico.back}Return to ${H.rv ? 'shot' : n > 0 ? 'ball' : 'tee'}</button>`; // the map has been moved: one tap brings it back
   const go = (i, f) => { const e = $(i); if (e) e.onclick = f; };
-  go('#rtn', () => { H.cam = null; fold(); row(); fit(); }); go('#shot', () => H.panel === 'club' ? fold() : clubPanel()); go('#tres', () => H.panel === 'res' ? fold() : resPanel()); go('#ret', () => H.panel === 'ret' ? fold() : reteePanel()); go('#mvt', editTee);
+  go('#rtn', () => { H.cam = null; fold(); row(); fit(); }); const shut = () => { fold(); row(); }; go('#shot', () => H.panel === 'club' ? shut() : clubPanel()); go('#tres', () => H.panel === 'res' ? shut() : resPanel()); go('#ret', () => H.panel === 'ret' ? shut() : reteePanel()); go('#mvt', editTee);
   go('#fitb', () => { const was = H.cam; H.cam = null; if (!was) H.mode = H.mode !== 'auto' ? 'auto' : n > 0 && !H.rv ? 'whole' : 'green'; row(); fit(); });
 }
 function fold() { if (!H) return; clearTimeout(H.pt); H.panel = null; const b = $('#clubs'); if (b) b.innerHTML = ''; }
@@ -34,7 +33,7 @@ function clubPanel(auto) { // comes up by itself after you mark a ball. Tap the 
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const d = gap(h.shots, k);
   panel('club', `<p><b>${k === 1 ? 'Tee shot' : 'Shot ' + k}, ${d} yards</b><span>${auto ? 'Right club?' : 'What did you hit?'}</span></p>${clubGrid(s.club)}`);
   $$('#clubs [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; agree(h.fin, h.shots, k, s.r); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${d} yards`); });
-  if (auto) { const me = H; H.pt = setTimeout(() => { if (H === me && H.panel === 'club') fold(); }, 20000); }
+  if (auto) { const me = H; H.pt = setTimeout(() => { if (H === me && H.panel === 'club') { fold(); row(); } }, 20000); }
 }
 function resPanel() { // where any shot finished
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const last = k === 1 && h.shots.length === 2 && !H.rv && !h.fin;
@@ -74,7 +73,7 @@ function editTee() {
 }
 function editPanel() {
   const { c, a, h, edit } = H, key = c.id + ':' + h.n, mine = ((S.spots || {})[key] || {})[a.tee], len = holeLen(c, h.n, a.tee), nm = teeName(c, a.tee);
-  panel('edit', `<p><b>Update tee location</b><span id="el"></span></p><p class="dim sm">Drag the marker onto the tee box, or tap the spot. Pinch and drag to look around.</p>${mine || (!H.couch && H.a.kind !== 'range') ? `<div class="two2">${H.couch || H.a.kind === 'range' ? '' : '<button class="btn" id="eg">Use where I’m standing</button>'}${mine ? '<button class="btn" id="eb">Put it back</button>' : ''}</div>` : ''}`);
+  panel('edit', `<p><b>Update tee location</b><span id="el"></span></p><p class="dim sm">Drag the marker onto the tee box, or tap the spot. Pinch or drag to look around.</p>${mine || (!H.couch && H.a.kind !== 'range') ? `<div class="two2">${H.couch || H.a.kind === 'range' ? '' : '<button class="btn" id="eg">Use where I’m standing</button>'}${mine ? '<button class="btn" id="eb">Put it back</button>' : ''}</div>` : ''}`);
   const say = () => { const e = $('#el'); if (e) e.textContent = `${Math.round(lineYds([edit.p, ...edit.L.slice(1)]))} here, ${len} on the card`; }; H.say = nm ? say : null; if (nm) say(); else $('#el').textContent = '';
   if ($('#eg')) $('#eg').onclick = () => { edit.p = H.pos.slice(); drawHole(); say(); }; if ($('#eb')) $('#eb').onclick = () => { delete S.spots[key][a.tee]; leaveEdit(null, 'Back to where it was.'); };
   $('#no').onclick = () => { H.edit = H.cam = null; fold(); hud(); fit(); };

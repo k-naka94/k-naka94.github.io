@@ -5,13 +5,22 @@ Both apps are built from the same app that runs on the website, `../src/good-lie
 **iPhone, on a Mac:** install Xcode 27 (App Store) and Node 24 (nodejs.org), then run `./iphone.sh`.
 **Android:** install Android Studio and Node 24, then run `./android.sh`.
 
-Run the same command again whenever the app changes.
+Run the same command again whenever the app changes. On a Mac, close Xcode first.
+
+Your Apple team stays in `ios/App/Team.xcconfig`, on your Mac only. `iphone.sh` fills it in from what you picked in Xcode.
 
 | Folder or file | What it is |
 | --- | --- |
 | `src/native.js` | What the phone apps add: GPS, a light tap when you mark a shot, a second copy of your rounds, sharing, the Android back button |
 | `prepare.mjs` | Copies the app into `www/` and adds the part above |
 | `ios/`, `android/` | The Xcode and Android Studio projects |
+| `ios/App/App/LockScreen.swift`, `Hole.swift` | Yardages on the Lock Screen: GPS while the phone is locked, and the same distance math as the app |
+| `ios/App/Live/` | What the Lock Screen and the Dynamic Island show |
+| `android/.../YardageService.java`, `Hole.java` | The same thing on Android |
 
 The app's ID is `io.github.knaka94.goodlies`. Once a version is uploaded to a store, that ID can't change.
 The key that signs the Android app must never be added here, because this repository is public.
+
+**Lock Screen yardages.** They start with a real round, once GPS has found you at the course. They stop when you leave the
+hole view, finish the round, leave the course, or haven't moved for 75 minutes. If the yardage math in `core.js` changes, change
+`Hole.swift` and `Hole.java` to match. Google Play asks for a short explanation of the location service when an app is submitted.

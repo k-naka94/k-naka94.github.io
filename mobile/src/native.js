@@ -2,7 +2,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 // Asked for by name, so none of their browser versions come along
-const [App, Filesystem, Geolocation, Haptics, Share, SplashScreen] = ['App', 'Filesystem', 'Geolocation', 'Haptics', 'Share', 'SplashScreen'].map(n => registerPlugin(n));
+const [App, Filesystem, Geolocation, Haptics, LockScreen, Share, SplashScreen] = ['App', 'Filesystem', 'Geolocation', 'Haptics', 'LockScreen', 'Share', 'SplashScreen'].map(n => registerPlugin(n));
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('nat');
@@ -42,7 +42,16 @@ if (Capacitor.isNativePlatform()) {
 
   App.addListener('backButton', () => { if (!(window.goBack && goBack())) App.minimizeApp(); }); // Android
 
+  /* ---- yardages on the locked screen: the app says which hole, the phone does the measuring (ios/App/App/LockScreen.swift, android YardageService.java) ---- */
+  const lock = Capacitor.isPluginAvailable('LockScreen') ? {
+    ok: true, fix: Capacitor.getPlatform() === 'ios' ? 'Turn on Live Activities for Good Lies in Settings' : 'Allow notifications for Good Lies in Settings',
+    check() { return LockScreen.available().then(r => { lock.ok = r.ok; }, () => { }); },
+    show(hole) { LockScreen.show({ hole: JSON.stringify(hole) }).then(lock.check, () => { }); }, example(hole) { LockScreen.example({ hole: JSON.stringify(hole) }).then(lock.check, () => { }); }, hide() { LockScreen.hide().catch(() => { }); }
+  } : null;
+  if (lock) { lock.check(); LockScreen.hide().catch(() => { }); document.addEventListener('visibilitychange', () => { if (!document.hidden) lock.check(); }); }
+
   window.NATIVE = {
+    lock,
     platform: Capacitor.getPlatform(),
     keep() { if (!timer) timer = setTimeout(write, 1500); },
     async ready() { // before the app reads its data

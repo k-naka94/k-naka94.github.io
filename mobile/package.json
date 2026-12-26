@@ -7,7 +7,7 @@
   "scripts": {
     "app": "node prepare.mjs",
     "sync": "node prepare.mjs && cap sync",
-    "ios": "node prepare.mjs && cap sync ios && cap open ios",
+    "ios": "node tools/team.mjs && node prepare.mjs && cap sync ios && cap open ios",
     "android": "node prepare.mjs && cap sync android && cap open android"
   },
   "dependencies": {

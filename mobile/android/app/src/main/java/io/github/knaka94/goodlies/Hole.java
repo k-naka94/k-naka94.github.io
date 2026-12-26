@@ -1,0 +1,102 @@
+package io.github.knaka94.goodlies;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The hole you are playing, sent over by the app when it opens. The web part of the app sleeps while the phone is
+ * locked, so the distances are worked out here instead, with the same math as core.js. If that changes, change this.
+ */
+class Hole {
+
+    static class Numbers {
+
+        int center, front, back; // yards with wind and air already in, or plain feet once you are on the green
+        boolean onGreen;
+        String wind;
+    }
+
+    private static final double YARD = 1.0936133, RAD = Math.PI / 180, EARTH = 6378137;
+
+    final String round, course, tee, score;
+    final int hole, par, card, temp;
+    final double[] ll, mid, at;
+    final double[][] green;
+    private final double air, windSpeed, from;
+
+    Hole(String text) throws JSONException {
+        JSONObject j = new JSONObject(text);
+        round = j.getString("round");
+        course = j.getString("course");
+        tee = j.getString("tee");
+        score = j.getString("score");
+        hole = j.getInt("hole");
+        par = j.getInt("par");
+        card = j.getInt("card");
+        temp = j.getInt("temp");
+        ll = point(j.getJSONArray("ll"));
+        mid = point(j.getJSONArray("mid"));
+        at = j.isNull("at") ? null : point(j.getJSONArray("at"));
+        JSONArray g = j.getJSONArray("green");
+        green = new double[g.length()][];
+        for (int i = 0; i < green.length; i++) green[i] = point(g.getJSONArray(i));
+        air = j.getDouble("air");
+        windSpeed = j.getDouble("wind");
+        from = j.getDouble("from");
+    }
+
+    private static double[] point(JSONArray a) throws JSONException {
+        return new double[] { a.getDouble(0), a.getDouble(1) };
+    }
+
+    double[] spot(double latitude, double longitude) {
+        double k = Math.cos(ll[0] * RAD);
+        return new double[] { (longitude - ll[1]) * RAD * EARTH * k, north(latitude, k) - north(ll[0], k) };
+    }
+
+    private static double north(double a, double k) {
+        return Math.log(Math.tan(Math.PI / 4 + a * RAD / 2)) * EARTH * k;
+    }
+
+    Numbers numbers(double[] p) {
+        double d = yards(p, mid), b = (Math.toDegrees(Math.atan2(mid[0] - p[0], mid[1] - p[1])) + 360) % 360;
+        double dx = mid[0] - p[0], dy = mid[1] - p[1];
+        List<Double> hits = new ArrayList<>(); // where your line to the middle crosses the edge of the green
+        for (int i = 0; i < green.length; i++) {
+            double[] a = green[i], c = green[(i + 1) % green.length];
+            double ex = c[0] - a[0], ey = c[1] - a[1], den = dx * ey - dy * ex;
+            if (den == 0) continue;
+            double s = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, u = ((a[0] - p[0]) * dy - (a[1] - p[1]) * dx) / den;
+            if (u >= 0 && u <= 1 && s > 0) hits.add(s);
+        }
+        double front = hits.size() > 1 ? d * Collections.min(hits) : Math.max(0, d - 12);
+        double back = hits.isEmpty() ? d + 12 : d * Collections.max(hits);
+        double head = windSpeed * Math.cos((from - b) * RAD), carry = air * (head > 0 ? 1 - .0068 * head : 1 - .0055 * head);
+        Numbers n = new Numbers();
+        n.onGreen = inside(p);
+        n.center = (int) Math.round(n.onGreen ? d * 3 : d / carry);
+        n.front = (int) Math.round(front / carry);
+        n.back = (int) Math.round(back / carry);
+        String way = head > windSpeed * .5 ? "into you" : head < -windSpeed * .5 ? "helping" : "across";
+        n.wind = windSpeed < 3 ? "Calm" : String.format(Locale.US, "%d mph %s", Math.round(windSpeed), way);
+        return n;
+    }
+
+    static double yards(double[] a, double[] b) {
+        return Math.hypot(a[0] - b[0], a[1] - b[1]) * YARD;
+    }
+
+    private boolean inside(double[] p) {
+        boolean r = false;
+        for (int i = 0; i < green.length; i++) {
+            double[] a = green[i], b = green[(i + 1) % green.length];
+            if ((a[1] > p[1]) != (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r;
+        }
+        return r;
+    }
+}

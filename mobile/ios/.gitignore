@@ -11,3 +11,7 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Your Apple team, and the copy ./iphone.sh keeps of Xcode's own edits
+App/Team.xcconfig
+App/project-before-update.txt

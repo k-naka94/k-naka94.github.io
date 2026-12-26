@@ -108,14 +108,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .pill{border-radius:20px;padding:8px 14px;text-shadow:none;min-height:40px;display:flex;align-items:center;gap:7px;color:#fff}
 .pill .num{font-size:20px}
 .pill small{font-size:13px;font-weight:500;color:#ccd3d0}
-.bar{position:absolute;left:14px;right:14px;bottom:calc(20px + var(--sab));height:56px;border-radius:28px;display:flex;align-items:center;padding:4px;gap:4px;text-shadow:none}
+.bar{position:absolute;left:14px;right:14px;bottom:calc(10px + var(--sab));height:56px;border-radius:28px;display:flex;align-items:center;padding:4px;gap:4px;text-shadow:none}
 .bar button{height:48px;border-radius:24px;text-align:center;font-weight:600}
 .bar .ar{width:44px;display:grid;place-items:center;flex:none}
 .bar .ar:disabled{opacity:.25}
 .bar .m{flex:1}
 .bar .hot{background:linear-gradient(#f0d089,#d5a94c);color:#1d1605}
-.grab{position:absolute;left:50%;bottom:calc(3px + var(--sab));width:130px;height:16px;margin-left:-65px;display:grid;place-items:center}
-.grab::before{content:"";width:44px;height:4px;border-radius:2px;background:rgba(255,255,255,.65)}
 /* sheets */
 #scrim{position:absolute;inset:0;z-index:40;background:rgba(3,8,6,.5);opacity:0;pointer-events:none;transition:opacity .25s}
 #sheet{position:absolute;z-index:41;left:0;right:0;bottom:0;max-height:90%;overflow:hidden auto;scrollbar-width:none;border-radius:34px 34px 0 0;padding:26px 18px calc(22px + var(--sab));background:rgba(17,25,21,.86);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 .5px 0 rgba(255,255,255,.35);transform:translateY(103%);transition:transform .32s cubic-bezier(.2,.9,.3,1);visibility:hidden}
@@ -255,13 +253,13 @@ mark{color:#ffc79c;background:linear-gradient(transparent 86%,#ff8f45 0);border-
 #hole::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 176px 190px at calc(100% - 34px) calc(var(--sat) + 88px),rgba(4,11,8,.66),rgba(4,11,8,.42) 45%,transparent),radial-gradient(ellipse 142px 186px at 34px calc(var(--sat) + 92px),rgba(4,11,8,.6),rgba(4,11,8,.36) 45%,transparent)}
 #ov,#hud{z-index:1}
 /* the hole's bottom stack: a panel when you need one, then one row, then the bar. Everything is 10px apart and nothing floats */
-#dock{position:absolute;left:14px;right:14px;bottom:calc(86px + var(--sab));display:flex;flex-direction:column;gap:10px;text-shadow:none}
-#clubs:empty,#ex:empty{display:none}#ex{display:flex;justify-content:flex-end}
-.br{display:flex;align-items:center;gap:7px}#rt{display:flex;gap:7px;margin-left:auto}
+#dock{position:absolute;left:14px;right:14px;bottom:calc(84px + var(--sab));display:flex;flex-direction:column;gap:12px;text-shadow:none}
+#clubs:empty,#ex:empty{display:none}#ex{display:flex;justify-content:flex-end;gap:8px}#hud{transition:transform .16s ease-out}
+.br{display:flex;align-items:center;gap:10px}#rt{display:flex;gap:8px;margin-left:auto}
 #dock .pill{height:48px;min-height:48px;border-radius:24px;padding:0 13px;white-space:nowrap}#dock .pill svg.i{width:20px;height:20px}#dock .pill b{font-weight:600}#dock .rp{color:var(--mint);font-size:14px;font-weight:600}
 #shot b:not(.num){color:#f0d089}
 .res{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:#fff;flex:none}#fitb svg.i{width:26px;height:26px}
-.pan{border-radius:24px;padding:13px 12px 12px;background:rgba(9,18,14,.8)}.pan p{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 10px;font-size:15px}.pan p b{font-weight:600;color:#fff}.pan p span{font-size:14px;color:#c4ccc8}.pan p.dim{font-size:14px;margin-bottom:0}
+.pan{border-radius:24px;padding:13px 12px 12px;background:linear-gradient(#17251e,#0c1712);-webkit-backdrop-filter:none;backdrop-filter:none;transform:translateZ(0)}.pan p{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 10px;font-size:15px}.pan p b{font-weight:600;color:#fff}.pan p span{font-size:14px;color:#c4ccc8}.pan p.dim{font-size:14px;margin-bottom:0}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .cg button,.rg button{height:44px;border-radius:14px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px var(--line);font-size:14px;font-weight:600;color:#e4e8e6;text-align:center}
 .cg button:first-child{font-size:13px;letter-spacing:-.02em}.rg button{display:flex;align-items:center;gap:7px;padding:0 9px;text-align:left;line-height:1.1;font-weight:500}.rg svg.i{width:19px;height:19px;flex:none}.rg i{font-style:normal;color:#ffb27a;font-weight:600}
@@ -306,8 +304,11 @@ mark{color:#ffc79c;background:linear-gradient(transparent 86%,#ff8f45 0);border-
 html.nat #stage{display:block;padding:0}html.nat #phone{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);width:100%;height:100%;border-radius:0;box-shadow:none}html.nat #isl,html.nat #aside{display:none}
 /* adding the web app to the Home Screen */
 .hd0{display:flex;align-items:center;gap:14px}.hd0 img{flex:none;width:60px;height:60px;border-radius:14px;box-shadow:0 0 0 .5px rgba(255,255,255,.3)}.hd0 p{margin-top:3px}
-.hd{list-style:none;margin:18px 0 0;padding:0}.hd li{margin-bottom:18px}.hd h4{display:flex;align-items:center;gap:9px;margin:11px 0 2px;font:600 17px/1.3 Inter;color:#f1f2f4}.hd h4 .num{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:12px;font-size:13px;color:#16210f;background:var(--gold)}.hd li>p{margin-left:32px;font-size:15px;color:var(--dim)}
+ol.hd{list-style:none;margin:18px 0 0;padding:0}ol.hd li{margin-bottom:18px}ol.hd h4{display:flex;align-items:center;gap:9px;margin:11px 0 2px;font:600 17px/1.3 Inter;color:#f1f2f4}ol.hd h4 .num{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:12px;font-size:13px;color:#16210f;background:var(--gold)}ol.hd li>p{margin-left:32px;font-size:15px;color:var(--dim)}
 .hd1{display:flex;align-items:center;justify-content:center;gap:9px;padding:15px 12px;border-radius:20px;background:linear-gradient(rgba(255,255,255,.085),rgba(255,255,255,.035));box-shadow:inset 0 0 0 .5px var(--line);font-size:14px;color:#e9ebea}.hd1 svg.i{width:19px;height:19px;flex:none}.hd1 .ar{color:var(--dim);display:grid}
 .hd1 .ab{display:flex;align-items:center;gap:8px;min-width:0;height:40px;padding:0 5px 0 14px;border-radius:20px;background:#2a2e2c;color:#b9bfbc}.hd1 .ab i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px}.hd1 .ab b{display:grid;place-items:center;width:34px;height:30px;border-radius:15px;font-size:13px;letter-spacing:.5px;color:#fff}
 .hd1 .rw{display:flex;align-items:center;justify-content:space-between;gap:9px;height:42px;padding:0 13px;border-radius:13px;background:#2a2e2c;color:#fff;white-space:nowrap}.hd1 .wide{flex:1;max-width:252px}.hd1 .add{color:#fff;background:#2f6fe0;border-radius:21px;padding:0 17px;font-weight:600}
 .hd1 .ring{box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(224,186,98,.16)}.hd1 .tg{position:relative;width:42px;height:26px;border-radius:13px;background:#34c759}.hd1 .tg::after{content:"";position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:11px;background:#fff}
+/* the scorecard button is a full-size target with room around it */
+#dock #sco{height:52px;min-width:84px;border-radius:26px;padding:0 17px;gap:9px;justify-content:center}#dock #sco .num{font-size:21px}#dock #sco svg.i{width:21px;height:21px;color:var(--gold)}
+@media(max-width:374px){#dock .pill{padding:0 11px}#dock #sco{min-width:72px;padding:0 12px;gap:6px}#shot small{display:none}}

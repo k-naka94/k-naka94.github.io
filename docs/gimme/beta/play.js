@@ -37,7 +37,7 @@ const sock = {
     x.shadowColor = 'transparent'; x.beginPath(); x.arc(ax, ay, 7, 0, 7); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
   }
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { sock.stop(); gps.stop(); } else if (H) { sock.start(); gps.start(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sock.stop(); gps.stop(); } else if (H) { sock.start(); gps.start(); lockScreen.show(true); } });
 
 /* ---------- gps: only while a hole is on screen ---------- */
 let COUCH = true; // on when you are nowhere near the course; decided for you when a round starts
@@ -50,6 +50,20 @@ const gps = {
   start() { if (!H || H.couch || this.id !== null || !navigator.geolocation) return; this.id = navigator.geolocation.watchPosition(p => this.got(p), e => { if (e.code === 1) { this.stop(); if (H) { H.couch = COUCH = true; drawHole(); } return toast('Location is off for Good Lies, so couch mode is on.'); } if (!this.lost) { this.lost = true; toast('Looking for GPS. These numbers are from your last spot.'); } }, { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 }); },
   stop() { if (this.id !== null) navigator.geolocation.clearWatch(this.id); this.id = null; },
   got(p) { if (!H) return; this.lost = false; const c = H.c, k = Math.cos(c.ll[0] * RAD), m = la => Math.log(Math.tan(Math.PI / 4 + la * RAD / 2)) * 6378137 * k, q = [(p.coords.longitude - c.ll[1]) * RAD * 6378137 * k, m(p.coords.latitude) - m(c.ll[0])]; if (p.coords.accuracy > 900 && !this.vague) { this.vague = true; toast('Turn on Precise Location for Good Lies to get yardages.'); } if (Math.hypot(...q) > 4000 || p.coords.accuracy > 40) return; if (yds(q, H.pos) < 2) return; H.pos = q; if (!H.held || yds(q, H.held) > 25) H.aim = H.held = null; drawHole(); }
+};
+const lockScreen = { // only in the iPhone and Android apps: your yardages keep going on the locked screen. The phone does the measuring there, since this page sleeps
+  was: '',
+  show(again) { // always the hole being played, even while you look back at another one
+    if (!window.NATIVE || !NATIVE.lock || !H) return; const { c, a } = H, h = a.holes[a.now ?? a.i]; if (S.lock === false || H.couch || a.kind === 'range' || h.fin) return this.hide();
+    const cd = condNow(), key = JSON.stringify([c.id, h.n, a.tee, liveScore(), cd.t, cd.w, cd.d, cd.h]); if (key === this.was && !again) return; const g = geom(c, h.n); if (!g) return this.hide(); this.was = key;
+    NATIVE.lock.show(this.pack(c, g, h.n, a.tee, a.date, toPar(liveScore()), H.pos, cd));
+  },
+  pack(c, g, n, tee, date, score, at, cd) { const near = p => p.map(v => Math.round(v * 100) / 100); return { round: c.id + date, course: c.name, hole: n, par: g.par, card: Math.round(holeLen(c, n, tee)), tee: teeName(c, tee) || '', score, ll: c.ll, green: g.green.map(near), mid: near(mid(g.green)), at: near(at), air: airX(cd), wind: cd.w, from: cd.d, temp: Math.round(cd.t) }; },
+  example() { // so you can see it from the couch. It clears itself
+    const c = COURSES.find(x => x.full && x.area === S.me.area) || COURSES.find(x => x.full), g = geom(c, 1), tee = (c.tees.find(t => t.id === S.me.tee) || c.tees[0] || {}).id, L = playLine(c, 1, tee)[0], G = mid(g.green), k = Math.min(1, 150 / yds(L, G));
+    NATIVE.lock.example(this.pack(c, g, 1, tee, 'example', 'E', [G[0] + (L[0] - G[0]) * k, G[1] + (L[1] - G[1]) * k], { ...S.cond, el: c.el || 0 })); toast('Lock your phone to see an example. It goes away in about a minute.');
+  },
+  hide() { if (this.was) { this.was = ''; NATIVE.lock.hide(); } }
 };
 const SKY = [ // two free forecasts, no sign-up: if the first is busy or down, the National Weather Service answers
   async ([a, o]) => { const j = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph`)).json()).current; return { t: Math.round(j.temperature_2m), h: j.relative_humidity_2m, w: Math.round(j.wind_speed_10m), d: j.wind_direction_10m, by: 'Open-Meteo' }; },
@@ -170,7 +184,7 @@ function goBack() { // Android's back button: close what is on top, then step ou
   const b = $('#no') || (!H && ($('#bk0') || $('#fe'))); if (b) { b.click(); return true; }
   if (H) { leaveHole(); return true; } if (tab !== 'play') { show('play'); return true; } return false;
 }
-function leaveHole() { closeSheet(); melt(() => { sock.stop(); gps.stop(); H = null; view = null; $('#hole').hidden = true; phone.classList.remove('play'); show(tab, 1); }); }
+function leaveHole() { closeSheet(); lockScreen.hide(); melt(() => { sock.stop(); gps.stop(); H = null; view = null; $('#hole').hidden = true; phone.classList.remove('play'); show(tab, 1); }); }
 
 const aheadPts = () => { const { L, g, pos } = H; if (!g) return null; const at = along(L, pos); return [pos, ...L.slice(at.seg), ...g.green]; };
 function wantView() { // fill the screen with what is left to play, tee at the bottom and green at the top
@@ -235,10 +249,9 @@ function hud(soft) {
   $('#hud').innerHTML = `<button class="tl" id="cond" aria-label="Conditions"><span class="num">${h.n}</span><span class="par">${g ? `Par ${g.par}${g.hcp ? `, hcp ${g.hcp}` : ''}` : 'New hole'}</span><span class="num tmp" id="tmp" style="color:#fff;font-size:17px"></span><canvas id="sock"></canvas><span class="wnd" id="wnd"></span></button>
   <button class="tr" id="tot" aria-label="How this yardage was worked out"></button>
   ${y && y.flag ? '<button class="flag glass p" id="flag">Yardage needs a check</button>' : ''}
-  <div id="dock"><div id="clubs"></div>${H.edit ? '' : `<div id="ex"></div><div class="br"><button class="pill glass p" id="sco" aria-label="Scorecard"><b class="num">${toPar(liveScore())}</b></button>${a.kind === 'range' && h.shots.length < 2 ? '<span class="pill glass rp">Range play</span>' : ''}<span id="rt"></span></div>`}</div>
-  <div class="bar glass p">${H.edit ? '<button class="m" id="no">Cancel</button><button class="m hot" id="yes">Save tee</button>' : `<button class="ar" id="prev" aria-label="${H.rv > 1 || (!H.rv && g && h.shots.length > 1) ? 'Previous shot' : 'Previous hole'}" ${i || H.rv > 1 || (!H.rv && g && h.shots.length > 1) ? '' : 'disabled'}>${ico.l}</button>${H.rv ? '<button class="m" id="es">Edit shot</button><button class="m hot" id="tp">Back to play</button>' : g ? `<button class="m" id="mark">Mark ball</button><button class="m" id="fin">${fin ? 'Edit hole' : 'Finish hole'}</button>` : mapBar()}<button class="ar" id="next" aria-label="${H.rv && H.rv < h.shots.length - 1 ? 'Next shot' : 'Next hole'}" ${i < a.holes.length - 1 || H.rv ? '' : 'disabled'}>${ico.r}</button>`}</div>
-  <button class="grab p" id="grab" aria-label="Open scorecard"></button>`;
-  $('#cond').onclick = condSheet; $('#tot').onclick = whySheet; if ($('#flag')) $('#flag').onclick = fixSheet; $('#grab').onclick = () => H.edit || scoreSheet(); if (soft && !calm()) $('#hud').animate([{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'none' }], { duration: 480, easing: 'ease-out' });
+  <div id="dock"><div id="clubs"></div>${H.edit ? '' : `<div id="ex"></div><div class="br"><button class="pill glass p" id="sco" aria-label="Scorecard">${ico.card}<b class="num">${toPar(liveScore())}</b></button>${a.kind === 'range' && h.shots.length < 2 ? '<span class="pill glass rp">Range play</span>' : ''}<span id="rt"></span></div>`}</div>
+  <div class="bar glass p">${H.edit ? '<button class="m" id="no">Cancel</button><button class="m hot" id="yes">Save tee</button>' : `<button class="ar" id="prev" aria-label="${H.rv > 1 || (!H.rv && g && h.shots.length > 1) ? 'Previous shot' : 'Previous hole'}" ${i || H.rv > 1 || (!H.rv && g && h.shots.length > 1) ? '' : 'disabled'}>${ico.l}</button>${H.rv ? '<button class="m" id="es">Edit shot</button><button class="m hot" id="tp">Back to play</button>' : g ? `<button class="m" id="mark">Mark ball</button><button class="m" id="fin">${fin ? 'Edit hole' : 'Finish hole'}</button>` : mapBar()}<button class="ar" id="next" aria-label="${H.rv && H.rv < h.shots.length - 1 ? 'Next shot' : 'Next hole'}" ${i < a.holes.length - 1 || H.rv ? '' : 'disabled'}>${ico.r}</button>`}</div>`;
+  $('#cond').onclick = condSheet; $('#tot').onclick = whySheet; if ($('#flag')) $('#flag').onclick = fixSheet; if (soft && !calm()) $('#hud').animate([{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'none' }], { duration: 480, easing: 'ease-out' });
   if (H.edit) { editPanel(); return drawHole(); }
   $('#sco').onclick = () => scoreSheet(); $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1); row();
   if (H.rv) { $('#es').onclick = () => { const k = H.rv; shotSheet({ n: h.n, sh: h.shots, fin: h.fin, k }, () => { closeSheet(); const m = h.shots.length - 1; m ? look(Math.min(k, m)) : toPlay(); }); }; $('#tp').onclick = toPlay; } else if (g) { $('#mark').onclick = mark; $('#fin').onclick = () => finishSheet(); } else wireMap();
@@ -250,7 +263,7 @@ function nums() {
     const e = greenEdges(pos, g.green), br = bearing(pos, e.c), P = d => Math.round(plays(d, br)), onTee = yds(pos, H.L[0]) < 12, on = inside(pos, g.green), y = yardage(c, h.n, a.tee);
     tr.className = 'tr' + (onTee ? '' : ' off'); $('#wnd').textContent = cd.w < 3 ? 'Calm' : `${cd.w} mph ${windWord(cd, br)}`;
     tr.innerHTML = `<div class="num tot">${holeLen(c, h.n, a.tee)}</div><div class="lab">${teeName(c, a.tee) && y.how !== 'map' ? esc(teeName(c, a.tee)) + ' tees' : 'yards'}</div>` + (on ? `<div class="num ctr">${Math.round(yds(pos, e.c) * 3)}</div><div class="lab">feet to center</div>` : `<div class="num ctr">${P(e.center)}</div><div class="lab">to center</div><div class="fb"><b class="num"><span>front</span> ${P(e.front)}</b><b class="num"><span>back</span> ${P(e.back)}</b></div>`);
-    const f = $('#fin'), m = $('#mark'), close = e.center < 28 || on; if (f && m) f.classList.toggle('hot', close && !h.fin); if (f && m) m.classList.toggle('hot', !close && !h.fin);
+    lockScreen.show(); const f = $('#fin'), m = $('#mark'), close = e.center < 28 || on; if (f && m) f.classList.toggle('hot', close && !h.fin); if (f && m) m.classList.toggle('hot', !close && !h.fin);
   } else { tr.className = 'tr off'; $('#wnd').textContent = cd.w < 3 ? 'Calm' : cd.w + ' mph'; const t = h.shots[0]; tr.innerHTML = t ? `<div class="num ctr">${Math.round(yds(t.p, pos))}</div><div class="lab">from the tee</div>` : ''; }
 }
 
@@ -373,7 +386,7 @@ function roundSheet(id, page) {
   });
 }
 
-/* ---------- fingers on the hole: one drags the map, two zoom it, a tap picks a spot ---------- */
+/* ---------- fingers on the hole: a tap picks a spot, one finger up brings the scorecard, two move and zoom the map ---------- */
 {
   const ov = $('#ov'), P = new Map(), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), at = e => { const b = ov.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let g = null, two = null, glide = 0, seenAt = 0;
   const small = () => Math.min(phone.clientWidth / H.c.img.w, phone.clientHeight / H.c.img.h) * .9;
@@ -384,20 +397,26 @@ function roundSheet(id, page) {
   const zoom = (q, k) => { const w = toM(q); view.s = clamp(view.s * k, small(), 9); [view.fx, view.fy, view.cx, view.cy] = [w[0], w[1], q[0], q[1]]; moved(); };
   const still = () => { cancelAnimationFrame(glide); cancelAnimationFrame(tween); };
   const mine = () => H.couch || H.a.kind === 'range';
+  const lift = d => { $('#hud').style.transform = d ? `translateY(${-d}px)` : ''; }, openCard = () => { g = null; lift(0); if (navigator.vibrate) navigator.vibrate(8); scoreSheet(); };
   ov.addEventListener('pointerdown', e => {
     if (!H || !view) return; cancelAnimationFrame(glide); const q = at(e); P.set(e.pointerId, q); ov.setPointerCapture(e.pointerId);
-    if (P.size === 2) { still(); const [a, b] = [...P.values()]; two = { d: far(a, b) || 1 }; g = null; return; } if (P.size > 2) return;
-    const aim = H.g && !H.rv && !H.edit && (H.aim || H.auto); g = { q, last: q, t: H.edit ? (far(q, toS(H.edit.p)) < 44 ? 'tee' : 'map') : aim && far(q, toS(aim)) < 34 && !(H.couch && far(q, toS(H.pos)) < 18) ? 'aim' : !H.rv && mine() && far(q, toS(H.pos)) < 34 ? 'me' : 'map', mv: false, v: [0, 0], at: performance.now() };
+    if (P.size === 2) { still(); lift(0); const [a, b] = [...P.values()]; two = { d: far(a, b) || 1 }; g = null; return; } if (P.size > 2) return;
+    const aim = H.g && !H.rv && !H.edit && (H.aim || H.auto); g = { q, last: q, t: H.edit ? (far(q, toS(H.edit.p)) < 44 ? 'tee' : 'map') : aim && far(q, toS(aim)) < 34 && !(H.couch && far(q, toS(H.pos)) < 18) ? 'aim' : !H.rv && mine() && far(q, toS(H.pos)) < 34 ? 'me' : H.edit || e.pointerType === 'mouse' ? 'map' : 'one', mv: false, v: [0, 0], at: performance.now(), t0: performance.now() };
   });
   ov.addEventListener('pointermove', e => {
     if (!H || !P.has(e.pointerId)) return; const q = at(e), was = P.get(e.pointerId); P.set(e.pointerId, q);
     if (two) { const [a, b] = [...P.values()], d = far(a, b) || 1, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; view.cx += (q[0] - was[0]) / 2; view.cy += (q[1] - was[1]) / 2; zoom(m, d / two.d); two.d = d; return; }
     if (!g || (!g.mv && far(q, g.q) < 6)) return; if (!g.mv && g.t === 'map') still(); g.mv = true;
+    if (g.t === 'one') { // up for the scorecard. Any other way does nothing, so a thumb can't shove the map by accident
+      const up = g.q[1] - q[1], side = Math.abs(q[0] - g.q[0]), t = performance.now(), v = (g.last[1] - q[1]) / Math.max(1, t - g.at); g.last = q; g.at = t;
+      if (up > 10 && up > side * 1.2) { if (up > 64 || (up > 30 && v > .7)) return openCard(); return lift(Math.min(20, up * .3)); }
+      lift(0); if (Math.max(side, -up) > 34 && !g.told && (S.told2 || 0) < 3) { g.told = true; S.told2 = (S.told2 || 0) + 1; save(); toast('Use two fingers to move the map.'); } return;
+    }
     if (g.t === 'aim') { H.aim = toM(q); H.held = H.pos.slice(); drawHole(); } else if (g.t === 'me') { H.pos = toM(q); H.h.at = H.pos; H.aim = null; drawHole(); } else if (g.t === 'tee') { H.edit.p = toM(q); drawHole(); H.say && H.say(); }
     else { const t = performance.now(), dt = Math.max(8, t - g.at); g.v = [(q[0] - g.last[0]) / dt, (q[1] - g.last[1]) / dt]; g.at = t; view.cx += q[0] - g.last[0]; view.cy += q[1] - g.last[1]; moved(); } g.last = q;
   });
   const up = e => {
-    if (!P.delete(e.pointerId) || !H) return; if (two) { if (P.size < 2) { two = null; g = null; drawHole(); } return; } if (!g) return; const q = at(e), k = g; g = null;
+    if (!P.delete(e.pointerId) || !H) return; if (two) { if (P.size < 2) { two = null; g = null; drawHole(); } return; } if (!g) return; const q = at(e), k = g; g = null; if (k.t === 'one') { lift(0); const up = k.q[1] - q[1]; if (e.type === 'pointerup' && up > 26 && up > 1.2 * Math.abs(q[0] - k.q[0]) && performance.now() - k.t0 < 300) return openCard(); if (k.mv) return; }
     if (e.type === 'pointercancel') return drawHole();
     if (!k.mv) {
       if (H.edit) { H.edit.p = toM(q); H.say && H.say(); } else { const S2 = H.h.shots, hit = H.g && S2.findIndex((s, i) => i > 0 && (H.rv ? i !== H.rv : i < S2.length - 1) && far(q, toS(s.p)) < 20); if (hit > 0) return look(hit); if (H.rv) return; if (!H.g || H.a.kind === 'range') { if (mine()) { H.pos = toM(q); H.h.at = H.pos; H.aim = null; } } else { H.aim = toM(q); H.held = H.pos.slice(); } }
@@ -407,7 +426,11 @@ function roundSheet(id, page) {
   };
   ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
   ov.addEventListener('wheel', e => { if (!H || !view) return; e.preventDefault(); still(); zoom(at(e), Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0022))); clearTimeout(ov.wt); ov.wt = setTimeout(() => H && drawHole(), 160); }, { passive: false });
-  const b = $('#hud'); let y = null; b.addEventListener('pointerdown', e => y = e.target.closest('.bar,.grab') ? e.clientY : null); b.addEventListener('pointerup', e => { if (y !== null && y - e.clientY > 34 && H && !H.edit) scoreSheet(); y = null; });
+  { // the same swipe works when it starts on the buttons
+    const b = $('#hud'); let s = null, ate = 0; b.addEventListener('pointerdown', e => { s = H && !H.edit && e.isPrimary && e.target.closest('#dock,.bar') && !e.target.closest('.pan') ? [e.clientX, e.clientY] : null; });
+    b.addEventListener('pointermove', e => { if (!s) return; const up = s[1] - e.clientY; if (up > 40 && up > 1.2 * Math.abs(e.clientX - s[0])) { s = null; ate = performance.now(); openCard(); } });
+    ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { s = null; })); b.addEventListener('click', e => { if (performance.now() - ate < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   addEventListener('resize', () => { if (H) fit(false); });
 }
 // A mouse can pull any sideways row along, the way a finger does
@@ -451,7 +474,7 @@ function profile(first) {
   const step = `<span class="st hc"><button id="h0" aria-label="Lower handicap">−</button><input id="hc" class="num" inputmode="decimal" aria-label="Handicap" value="${m.hcp}"><button id="h1" aria-label="Higher handicap">+</button></span>`, open = !m.hset, loose = m.hset && !played().length; // it can be corrected until a round has been played against it
   sheet(fresh ? `<h3>A little about you</h3><div class="f" style="margin-top:8px;border:0"><span>Name</span><input class="inp" id="nm" style="width:62%" placeholder="Golfer" value="${esc(m.name)}"></div><div class="f"><span>Handicap<small>Set it once. Your rounds take it from there</small></span>${step}</div><p class="dim sm" style="margin:12px 0">Your club distances start with typical numbers. Change them under Stats, My bag.</p><button class="btn go" id="gd">Done</button>`
     : `<div class="who">${m.pic ? `<button class="avb" id="av" aria-label="Change your picture"><span class="av">${face()}</span><i>${ico.cam}</i></button>` : `<label class="avb" aria-label="Add a picture"><span class="av" id="av">${initial()}</span><i>${ico.cam}</i>${faceInput}</label>`}<span class="wn"><input id="nm" placeholder="Your name" aria-label="Your name" value="${esc(m.name)}"><small>No account. It all stays on this phone.</small></span></div>
-  <div class="grpc">${open ? `<div class="f"><span>Handicap<small>Set it once. Your rounds take it from there</small></span>${step}</div><button class="btn go" id="hs">Set at ${m.hcp}</button>` : `<div class="f"><span>Handicap<small>Set ${nice(m.hset)}</small></span>${loose ? '<button class="ln" id="hl" style="min-height:44px">Change</button>' : ''}<b class="num hset">${m.hcp}</b></div>${hcpNow()}`}<button class="f" id="lw">${ico.sky}<span>Live weather<small>${window.claude ? 'Not available in this view' : 'Checked when you open a hole'}</small></span>${sw(S.cond.live)}</button><button class="f" id="cm">${ico.couch}<span>Always use couch mode<small>Off uses GPS at the course</small></span>${sw(S.couch === 'on')}</button></div>
+  <div class="grpc">${open ? `<div class="f"><span>Handicap<small>Set it once. Your rounds take it from there</small></span>${step}</div><button class="btn go" id="hs">Set at ${m.hcp}</button>` : `<div class="f"><span>Handicap<small>Set ${nice(m.hset)}</small></span>${loose ? '<button class="ln" id="hl" style="min-height:44px">Change</button>' : ''}<b class="num hset">${m.hcp}</b></div>${hcpNow()}`}<button class="f" id="lw">${ico.sky}<span>Live weather<small>${window.claude ? 'Not available in this view' : 'Checked when you open a hole'}</small></span>${sw(S.cond.live)}</button><button class="f" id="cm">${ico.couch}<span>Always use couch mode<small>Off uses GPS at the course</small></span>${sw(S.couch === 'on')}</button>${window.NATIVE && NATIVE.lock ? `<button class="f" id="lk">${ico.lock}<span>Lock Screen yardages<small>${NATIVE.lock.ok ? 'Live while your phone is locked' : NATIVE.lock.fix}</small></span>${sw(S.lock !== false)}</button>` : ''}</div>
   <div class="tiles">${tile('bk', ico.up, 'Back up', S.saved ? 'Last on ' + when(S.saved) : DROID ? 'To Drive or your files' : 'To iCloud or Files', ' go')}<label class="tile">${ico.down}<b>Restore</b><small>From a backup file</small><input type="file" id="rs" accept=".json,application/json" hidden></label>${tile('tr', ico.bin, 'Deleted rounds', n ? `${n} to bring back` : 'None right now')}${tile('cs', ico.grid, 'Spreadsheet', 'All your holes')}</div>
   <div class="ends">${S.sample ? '<button class="btn" id="fresh">Clear sample season</button>' : ''}<button class="btn red" id="er">Erase all my data</button></div>
   <details class="cr"><summary>Map, photo and weather credits</summary>Hole maps © OpenStreetMap contributors (ODbL). Scorecards: yardage-hub (ODbL), course websites and published scorecards. Aerial photos: USDA NAIP and USGS The National Map, sharpened with Real-ESRGAN. Weather: Open-Meteo and the National Weather Service.</details>`, () => {
@@ -460,6 +483,7 @@ function profile(first) {
     if (fresh) { $('#gd').onclick = () => { m.hset = iso(new Date()); save(); closeSheet(); show('play'); }; return; }
     if ($('#hs')) $('#hs').onclick = e => { if (played().length && !sure++) { e.target.textContent = `Tap again. It stays at ${m.hcp}`; return; } m.hset = iso(new Date()); save(); profile(); }; if ($('#hl')) $('#hl').onclick = () => { delete m.hset; save(); profile(); }; if ($('[data-hcp]')) $('[data-hcp]').onclick = hcpSheet;
     $('#cm').onclick = () => { S.couch = S.couch === 'on' ? 'auto' : 'on'; $('#cm .sw').classList.toggle('on', S.couch === 'on'); save(); }; $('#lw').onclick = () => { S.cond.live = !S.cond.live; $('#lw .sw').classList.toggle('on', S.cond.live); save(); };
+    if ($('#lk')) $('#lk').onclick = () => { S.lock = S.lock === false; if (S.lock) delete S.lock; else S.lock = false; $('#lk .sw').classList.toggle('on', S.lock !== false); save(); if (S.lock !== false) NATIVE.lock.ok ? lockScreen.example() : toast(NATIVE.lock.fix + '.'); };
     $('#bk').onclick = async () => { if (await backup()) { toast('Backup saved.'); if ($('#bk small')) $('#bk small').textContent = 'Last on ' + when(S.saved); } }; pickBackup('#rs'); $('#er').onclick = eraseSheet; $('#tr').onclick = trashSheet;
     $('#cs').onclick = () => saveFile('good-lies-holes.csv', ['date,where,course,tees,temp_f,wind_mph,hole,par,yards,score,putts,first_putt_ft,tee_shot,tee_lie,tee_club,tee_yards,approach_yards,penalties,note', ...S.rounds.flatMap(r => r.holes.map(h => [r.date, r.kind, course(r.cid).name, r.tee, r.c.t, r.c.w, h.n, h.par, h.len, h.score, h.putts, h.fp, h.tee, h.lie || '', h.tc || '', h.td, h.ap, h.pen, h.note].map(x => /[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')))].join('\n'), 'text/csv');
     if (S.sample) { let sure = 0; $('#fresh').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to clear'; return; } S.trash = S.trash.filter(x => !/^r\d{1,2}$/.test(x.r.id)); S.rounds = S.rounds.filter(r => !/^r\d{1,2}$/.test(r.id)); S.sessions = S.sessions.filter(s => !/^s\d$/.test(s.id)); S.free = S.free.filter(s => !/^f\d$/.test(s.id)); S.sample = false; if (S.me.name === 'Sample golfer') { S.me.name = ''; delete S.me.hset; } save(); closeSheet(); show('play'); toast('Sample season cleared.'); }; }
