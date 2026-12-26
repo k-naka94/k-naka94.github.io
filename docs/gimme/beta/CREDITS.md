@@ -8,7 +8,7 @@
 - Weather: Open-Meteo (CC BY 4.0) and the US National Weather Service (public domain).
 - Strokes gained tables: Mark Broadie, "Assessing Golfer Performance on the PGA TOUR" and "Every Shot Counts".
 - Handicap: Rules of Handicapping, effective January 2024, USGA and The R&A (rules 3.1, 3.2, 5.1, 5.2, 5.7, 5.8, 5.9 and 6.1). The playing conditions adjustment is left at 0. The expected score for holes not played isn't published, so it uses 0.52 x handicap + 1.2 for nine holes, which matches the USGA's own worked example. This is an estimate, not an official Handicap Index.
-- BanBury course ratings and slopes: matched by yardage from golfify.io and golfnow.com, December 2026.
+- BanBury, Falcon Crest, Quail Hollow and TimberStone: yardages, pars and hole handicaps from their scorecards, supplied December 2026. Ratings are on the Quail Hollow and TimberStone cards. BanBury's are from GolfPass, matched by tee name and yardage, and Falcon Crest's are from BlueGolf. Tee boxes placed by eye on the aerial photo.
 - What tour pros do differently: Mark Broadie, "Assessing Golfer Performance Using Golfmetrics" (2008), "Assessing Golfer Performance on the PGA TOUR" (2012) and "Every Shot Counts" (2014). PGA TOUR 2025 averages by way of Today's Golfer, Shot Scope and the USGA and R&A distance report. Putts from three feet: GOLF.com. Shot spread at 300 yards: Scott Fawcett in Golf Digest, 2020. Quiet eye: Vine, Moore and Wilson, Frontiers in Psychology, 2011, and Vickers, International Journal of Golf Science, 2012.
 - Drill and warm-up pictures: made for Good Lies in Blender.
 - Typeface: Inter, SIL Open Font License 1.1.

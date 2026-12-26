@@ -95,7 +95,7 @@ function yardage(c, n, teeId) { // blend when map and card agree; ask when they 
   const from = mappedTee(c), drawn = from ? from.y[n - 1] : card;   // the tees the map was drawn from
   if (fix === 'map') { out.base = map; return out; }
   if (Math.abs(card - map) <= 10) { out.base = card * .6 + map * .4; out.how = 'blend'; return out; }
-  out.base = card; out.how = 'card'; out.flag = !!drawn && Math.abs(drawn - map) > 20 && fix !== 'card' && !((S.spots || {})[c.id + ':' + n] || {})[teeId];
+  out.base = card; out.how = 'card'; out.flag = !!drawn && Math.abs(drawn - map) > 20 && fix !== 'card' && !teeSpot(c, n, teeId);   // a tee checked on the photo, or placed by you, settles it
   return out;
 }
 const holeLen = (c, n, teeId) => { const y = yardage(c, n, teeId); return y ? y.how === 'map' ? y.map : y.card : 0; }; // the hole's one fixed length: what the scorecard prints for your tees
@@ -196,11 +196,11 @@ function seed() {
   let a = 20261225; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const g = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd()), exp = m => -m * Math.log(1 - rnd() * .97);
   S = { v: 1, me: { name: 'Sample golfer', hcp: 10, hset: '2025-08-16', tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 46, w: 9, d: 305, h: 52, live: false }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null, sample: true }; if (S.cond.live !== !window.claude) S.cond.live = !window.claude;
-  const near = COURSES.filter(c => c.area === 'boise'), full = near.filter(c => c.full && c.tees.length), oth = near.filter(c => c.full);
+  const near = COURSES.filter(c => c.area === 'boise'), late = c => /^(quail|falcon|timber)/.test(c.id), full = near.filter(c => c.full && c.tees.length && !late(c)), oth = near.filter(c => c.full);
   const dates = ['2025-08-16', '2025-09-20', '2025-10-11', '2026-03-14', '2026-03-29', '2026-04-11', '2026-04-25', '2026-05-09', '2026-05-23', '2026-06-06', '2026-06-20', '2026-07-03', '2026-07-18', '2026-08-01', '2026-08-15', '2026-08-29', '2026-09-12', '2026-09-26', '2026-10-10', '2026-10-24', '2026-11-07', '2026-11-21', '2026-12-05', '2026-12-19'];
   const T = [50, 50, 52, 62, 71, 80, 92, 89, 79, 66, 50, 40];
   const one = (c, date, kind) => {
-    const m = +date.slice(5, 7) - 1, cond = kind === 'range' ? { t: 75, w: 0, h: 30, d: 0 } : { t: Math.round(T[m] + g() * 6), w: Math.round(clamp(6 + exp(5), 1, 24)), d: Math.round(rnd() * 360), h: 40 }, drv = date < '2026-11-01', teeId = (c.tees.find(t => t.id === 'white') || c.tees[Math.min(2, c.tees.length - 1)] || { id: 'map' }).id;
+    const m = +date.slice(5, 7) - 1, cond = kind === 'range' ? { t: 75, w: 0, h: 30, d: 0 } : { t: Math.round(T[m] + g() * 6), w: Math.round(clamp(6 + exp(5), 1, 24)), d: Math.round(rnd() * 360), h: 40 }, drv = date < '2026-11-01', teeId = late(c) ? 'map' : (c.tees.find(t => t.id === 'white') || c.tees[Math.min(2, c.tees.length - 1)] || { id: 'map' }).id; // cards that came later stay out, so the season never changes
     const holes = c.holes.slice(0, 18).map(h => {
       const y = yardage(c, h.n, teeId), len = holeLen(c, h.n, teeId) || 380, par = h.par; let pen = 0, tee = '-', lie = 'fw', td = 0, ap = len, lay = 0;
       if (par > 3) { td = Math.round(Math.min(len - 55, (drv ? 246 : 234) + g() * (drv ? 20 : 13) - Math.max(0, 60 - cond.t) * .25)); const x = rnd(); tee = drv ? (x < .37 ? 'F' : x < .83 ? 'R' : 'L') : (x < .6 ? 'F' : x < .86 ? 'R' : 'L'); if (tee !== 'F') { const q = rnd(); if (q < (drv ? .17 : .04)) { pen = 1; lie = rnd() < .5 ? 'water' : 'lost'; } else lie = q < .34 ? 'trees' : q < .46 ? 'sand' : 'rough'; } ap = len - td; if (par === 5 && ap > 215) { lay = 1; ap = Math.round(clamp(ap - 205 + g() * 12, 40, 200)); } }
