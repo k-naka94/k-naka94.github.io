@@ -7,6 +7,12 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The signing key is never in this public repository. Whoever holds it puts a keystore.properties next to
+// settings.gradle, with storeFile, storePassword, keyAlias and keyPassword. Without it, release builds are unsigned.
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
 android {
     namespace = "io.github.knaka94.goodlies"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,8 +28,17 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(key.storeFile)
+            storePassword key.storePassword
+            keyAlias key.keyAlias
+            keyPassword key.keyPassword
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('release')
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
