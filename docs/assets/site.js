@@ -113,14 +113,14 @@ for (const a of document.querySelectorAll('a[data-download]')) {
       if (!file) return;
       const get = document.createElement('a');
       get.className = 'button two'; get.id = 'apk'; get.href = file.browser_download_url;
-      get.append(...soon.childNodes); get.querySelector('b').textContent = 'Download Now';
+      get.append(...soon.childNodes); get.querySelector('small').textContent = 'Download for';
       soon.replaceWith(get);
       document.querySelector('#size').textContent = `, ${Math.round(file.size / 1e6)} MB,`;
       document.querySelector('#android').hidden = false;
     }).catch(() => {});
 
     let ask = null;
-    const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), hand = document.querySelector('.hand:not(.note)');
+    const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), hand = document.querySelector('.hand:not(.letter)');
     addEventListener('beforeinstallprompt', e => { if (phone) { e.preventDefault(); ask = e; } });
     home.addEventListener('click', e => {
       if (ask) { e.preventDefault(); ask.prompt(); ask = null; }        // Android: the phone's own question, right here

@@ -104,7 +104,12 @@ class Site:
 
     # Pages
 
+    def courses(self):
+        """Every course in the golf app once: three pairings of the same nines are one course."""
+        return list({c.get("pic") or c["id"]: c for c in json.loads((HERE / "src/good-lies-app/courses.json").read_text())}.values())
+
     def home(self):
+        boise, slc = (sum(c["area"] == area for c in self.courses()) for area in ("boise", "slc"))
         banner = json.loads((HERE / "content/banner.json").read_text())
         w, h = banner["size"]
         # wide enough to fill the screen's height too, so a tall phone gets a sharp one as well
@@ -121,6 +126,8 @@ class Site:
 <section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
 <section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+<section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
+<div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">A quiet golf app. Yardages while you play, and one habit to work on afterwards.</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
 </main>""", "home", "home/banner-1920.jpg")
 
     def blog(self):
@@ -162,18 +169,18 @@ class Site:
     def good_lies(self):
         """The page about the golf app. Android's button turns on by itself (site.js) once a GitHub release holds the file;
         putting that address in content/good-lies.json as well makes it work without the check."""
-        courses = json.loads((HERE / "src/good-lies-app/courses.json").read_text())
+        real = self.courses()
         body = (HERE / "src/good-lies.html").read_text()
-        real = {c.get("pic") or c["id"]: c for c in courses}.values()  # three pairings of the same nines are one course
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
-        for key, word, mark in (("android", "Android", ' id="apk"'), ("iphone", "iPhone", "")):  # our own drawings: Apple doesn't allow its logo here
-            label = (HERE / f"src/icons/phone-{key}.svg").read_text().strip() + f"<span><small>{word}</small><b>{'Download Now' if get[key] else 'Coming Soon'}</b></span>"
+        icons = "".join((HERE / f"src/icons/{name}.svg").read_text().strip() for name in ("download", "soon"))  # site.css shows the one that fits
+        for key, word, mark in (("android", "Android", ' id="apk"'), ("iphone", "iPhone", "")):  # the phone's name does the talking: Apple doesn't allow its logo here
+            label = f"{icons}<span><small>{'Download for' if get[key] else 'Coming soon for'}</small><b>{word}</b></span>"
             body = body.replace("{" + key + "}", f'<a class="button two"{mark} href="{e(get[key])}">{label}</a>' if get[key] else f'<span class="button two soon"{mark}>{label}</span>')
         # Feedback goes to Kyle's inbox through web3forms.com. The key only stands in for his address, so it can be public; without one there is no link.
         body = body.replace("{feedback}", f"""<div class="wrap under"><button type="button" class="tell" id="say">Send Feedback</button></div>
-<dialog class="hand note" id="note" aria-labelledby="noted"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
+<dialog class="hand letter" id="note" aria-labelledby="noted"><button class="shut" aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
 <form data-key="{e(get['feedback'])}"><h2 class="silver" id="noted">Send Feedback</h2><textarea name="message" rows="6" maxlength="4000" required aria-label="Your feedback" placeholder="What worked, what didn’t, what you’d change"></textarea><input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" hidden><button class="button" type="submit">Send</button><p class="small" role="status">Only Kyle sees this. Your phone and browser type go with it.</p></form></dialog>""" if get["feedback"] else "")
         body = body.replace("{hidden}", "" if get["android"] else " hidden").replace("{size}", get["size"])
         # with the web app's manifest here, one tap on Android adds it straight from this page
