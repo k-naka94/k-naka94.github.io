@@ -29,7 +29,10 @@ import org.json.JSONException;
 /** Follows you with GPS while a round is on, and keeps the distances on the locked screen. */
 public class YardageService extends Service implements LocationListenerCompat {
 
-    static String clearedRound = ""; // you swiped it away, so it stays away for that round
+    static volatile String clearedRound = ""; // you swiped it away, so it stays away for that round
+    static volatile String why = ""; // if it is not showing, the reason, for the profile page
+    static final String SWIPED = "You swiped it away. Turn this off and on to bring it back";
+    private static boolean starting, unwanted; // Android closes the whole app if a service is stopped before it has shown its note, so stopping waits for that
     private static final String CHANNEL = "yardages", CLEAR = "clear";
     private static final int NOTE = 18, STILL = 20; // apart, so stopping one never takes the other down with it
     private static final long MINUTE = 60_000;
@@ -63,17 +66,49 @@ public class YardageService extends Service implements LocationListenerCompat {
         context.getSystemService(NotificationManager.class).createNotificationChannel(c);
     }
 
+    static void follow(Context context, String hole) {
+        synchronized (YardageService.class) {
+            starting = true;
+            unwanted = false;
+        }
+        try {
+            ContextCompat.startForegroundService(context, new Intent(context, YardageService.class).putExtra("hole", hole));
+        } catch (RuntimeException e) {
+            started();
+            throw e;
+        }
+    }
+
+    private static boolean started() { // true if it was called off in the meantime
+        synchronized (YardageService.class) {
+            boolean off = unwanted;
+            starting = unwanted = false;
+            return off;
+        }
+    }
+
+    private static void stop(Context context) {
+        synchronized (YardageService.class) {
+            if (starting) {
+                unwanted = true;
+                return;
+            }
+        }
+        context.stopService(new Intent(context, YardageService.class));
+    }
+
     /** No GPS to follow, so it only shows the spot where you left the ball. Android takes it down after an hour. */
     @SuppressWarnings("MissingPermission")
     static void still(Context context, Hole hole) {
-        context.stopService(new Intent(context, YardageService.class));
+        stop(context);
         if (hole.round.equals(clearedRound)) return;
         channel(context);
         context.getSystemService(NotificationManager.class).notify(STILL, draw(context, hole, hole.at).setTimeoutAfter(60 * MINUTE).build());
     }
 
     static void clear(Context context) {
-        context.stopService(new Intent(context, YardageService.class));
+        stop(context);
+        why = "";
         context.getSystemService(NotificationManager.class).cancel(STILL);
     }
 
@@ -92,7 +127,10 @@ public class YardageService extends Service implements LocationListenerCompat {
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
         if (intent != null && CLEAR.equals(intent.getAction())) {
-            if (intent.hasExtra("round")) clearedRound = intent.getStringExtra("round");
+            if (intent.hasExtra("round")) {
+                clearedRound = intent.getStringExtra("round");
+                why = SWIPED;
+            }
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -111,10 +149,11 @@ public class YardageService extends Service implements LocationListenerCompat {
         try { // Android wants to see the note within seconds of being asked, whatever happens next
             ServiceCompat.startForeground(this, NOTE, note(), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
         } catch (RuntimeException e) {
+            started();
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (hole == null || hole.round.equals(clearedRound) || !canLocate(this)) {
+        if (started() || hole == null || hole.round.equals(clearedRound) || !canLocate(this)) {
             stopSelf();
             return START_NOT_STICKY;
         }

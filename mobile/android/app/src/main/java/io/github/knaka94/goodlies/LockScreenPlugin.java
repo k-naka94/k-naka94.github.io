@@ -1,10 +1,8 @@
 package io.github.knaka94.goodlies;
 
 import android.Manifest;
-import android.content.Intent;
 import android.os.Build;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -34,6 +32,7 @@ public class LockScreenPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("ok", allowed() || canAsk());
         o.put("on", YardageService.showing(getContext()));
+        o.put("why", YardageService.why);
         return o;
     }
 
@@ -89,8 +88,10 @@ public class LockScreenPlugin extends Plugin {
         if (hole != null && allowed()) {
             try {
                 Hole h = new Hole(hole);
+                boolean swiped = h.round.equals(YardageService.clearedRound), lost = !h.still && !YardageService.canLocate(getContext());
+                YardageService.why = swiped ? YardageService.SWIPED : lost ? "Turn on precise location for Good Lies in Settings" : "";
                 if (h.still) YardageService.still(getContext(), h);
-                else if (YardageService.canLocate(getContext())) ContextCompat.startForegroundService(getContext(), new Intent(getContext(), YardageService.class).putExtra("hole", hole));
+                else if (!swiped && !lost) YardageService.follow(getContext(), hole);
             } catch (JSONException e) {
                 call.reject("That hole could not be read.");
                 return;
