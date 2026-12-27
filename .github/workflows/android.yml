@@ -1,0 +1,33 @@
+# Builds Good Lies for Android, signs it and puts it on the Releases page. The website's Android button follows the newest one by itself.
+# It only runs when someone with access to this repository presses "Run workflow".
+name: Release Good Lies for Android
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build and sign
+        id: build
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: mobile/tools/release-android.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.build.outputs.version }}
+        run: gh release create "good-lies-$V" "mobile/out/Good.Lies.$V.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Good Lies $V for Android" --notes-file mobile/android/whats-new.md
