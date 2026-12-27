@@ -34,7 +34,7 @@ function walkPanel() { // the step you are on, in the same place the club button
   const w = WK, x = w.list[w.k], { h, g } = H, f = h.fin, n = h.shots.length - 1, from = h.shots.at(-1).p, out = yds(from, mid(g.green)), count = w.list.length > 1 ? `${w.k + 1} of ${w.list.length}` : ''; let s = h.shots.at(-1);
   if (w.step === 'shot' && n > 0 && inside(s.p, g.green)) w.step = 'putts'; const go = (q, fn) => $$(q).forEach(b => b.onclick = () => fn(b.dataset));
   if (w.step === 'ask') {
-    panel('walk', `<p><b>Hole ${h.n}, par ${g.par}</b><span>${count}</span></p><p class="dim">${x.why}.${n > 0 ? '' : ' No shots are marked.'} Is that right?</p><button class="btn go" id="w1">Go through it shot by shot</button><button class="btn" id="w2">Just change the score</button>`);
+    panel('walk', `<p><b>Hole ${h.n}, par ${g.par}</b><span>${count}</span></p><p class="dim">${f ? `${x.why}.${n > 0 ? '' : ' No shots are marked.'} Is that right?` : `No score yet${n > 0 ? `, but ${n === 1 ? 'your tee shot is' : n + ' shots are'} marked` : ''}.`}</p><button class="btn go" id="w1">Go through it shot by shot</button><button class="btn" id="w2">Just ${f ? 'change' : 'enter'} the score</button>`);
     $('#w1').onclick = () => { w.keep = h.shots.map(s => ({ ...s })); w.step = 'shot'; hud(); fit(); }; $('#w2').onclick = () => finishSheet();
   } else if (w.step === 'shot') {
     H.near = out < club('dr').mu + 15; const P = planned(), set = H.near ? RES : TR; w.club = w.club || (H.near && out < 60 ? '58' : P.id);
@@ -46,15 +46,16 @@ function walkPanel() { // the step you are on, in the same place the club button
     const FT = [3, 6, 10, 15, 20, 30, 45]; panel('walk', `<p><b>On the green</b><span>${count}</span></p><p class="lbl">Putts</p><div class="hs">${[1, 2, 3, 4, 5].map(k => `<button class="chip${k === w.putts ? ' on' : ''}" data-p="${k}">${k}</button>`).join('')}</div><p class="lbl">First putt</p><div class="hs">${FT.map(k => `<button class="chip${k === w.fp ? ' on' : ''}" data-f="${k}">${k === 45 ? '45+' : k} ft</button>`).join('')}</div><button class="btn go" id="wn">Next</button>`);
     go('#clubs [data-p]', d => { w.putts = +d.p; walkPanel(); }); go('#clubs [data-f]', d => { w.fp = +d.f; walkPanel(); }); $('#wn').onclick = () => { w.step = 'sum'; hud(); };
   } else {
-    const q = { ...guess(), note: f.note || '' }; q.score += w.putts - q.putts; q.putts = w.putts; q.fp = w.putts ? w.fp : 0; const d = q.score - q.par;
+    const q = { ...guess(), note: (f && f.note) || '' }; q.score += w.putts - q.putts; q.putts = w.putts; q.fp = w.putts ? w.fp : 0; const d = q.score - q.par;
     panel('walk', `<p><b>That makes ${q.score}</b><span>${d ? toPar(d) : 'Par'}</span></p><p class="dim">${plural(h.shots.length - 1, 'shot')}${q.pen ? `, ${plural(q.pen, 'penalty stroke')}` : ''}${q.putts ? `, ${plural(q.putts, 'putt')}` : ''}.</p><button class="btn go" id="ws">Save hole ${h.n}</button>`);
     $('#ws').onclick = () => { h.fin = { ...q, ok: 1 }; w.keep = null; save(); nextWalk(); };
   }
 }
-function walkBar() { const w = WK, ask = w.step === 'ask'; return `<button class="m" id="wq">${ask ? 'Leave it' : 'Undo'}</button><button class="m${ask ? ' hot' : ''}" id="wy">${ask ? 'This is right' : 'Leave it'}</button>`; }
+function walkBar() { const w = WK, ask = w.step === 'ask', odd = !!H.h.fin; if (ask && !odd) return '<button class="m" id="wq">Leave it blank</button><button class="m" id="wy">Finish round</button>'; return `<button class="m" id="wq">${ask ? 'Leave it' : 'Undo'}</button><button class="m${ask ? ' hot' : ''}" id="wy">${ask ? 'This is right' : 'Leave it'}</button>`; }
+const unwalk = () => { const w = WK, { h } = H; if (!w.keep) return; h.shots = w.keep; w.keep = null; const s = h.shots.at(-1); if (s) h.at = s.p.slice(); save(); }; // shots half entered are dropped, and the hole goes back to how it was
 function wireWalk() {
-  const w = WK, { h } = H, leave = () => { if (w.keep) { h.shots = w.keep; w.keep = null; const s = h.shots.at(-1); if (s) h.at = s.p.slice(); save(); } nextWalk(); };
-  if (w.step === 'ask') { $('#wq').onclick = leave; $('#wy').onclick = () => { h.fin.ok = 1; delete h.fin.odd; save(); nextWalk(); }; }
+  const w = WK, { h } = H, leave = () => { unwalk(); nextWalk(); };
+  if (w.step === 'ask') { $('#wq').onclick = leave; $('#wy').onclick = () => { if (!h.fin) return endWalk(true); h.fin.ok = 1; delete h.fin.odd; save(); nextWalk(); }; }
   else { $('#wy').onclick = leave; $('#wq').onclick = () => { w.club = null; if (w.step === 'sum' && w.putts) w.step = 'putts'; else if (h.shots.length > 1) { h.shots.pop(); H.pos = h.shots.at(-1).p.slice(); h.at = H.pos; w.step = 'shot'; w.putts = w.putts || 2; } else w.step = 'ask'; hud(); fit(); }; }
   walkPanel();
 }

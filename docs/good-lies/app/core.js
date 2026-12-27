@@ -1,4 +1,5 @@
 // Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
+const VERSION = '1.2'; // the iPhone and Android projects carry the same number
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -206,7 +207,7 @@ const atHcp = (t, h) => { const k = Object.keys(t).map(Number).sort((a, b) => a 
 const bench = k => atHcp(BENCH[k], S.me.hcp);
 function typ() { const v = S.me.vs === 'tour' ? [0, 0, 0, 0] : atHcp(TYPS, S.me.hcp); return { tee: v[0], app: v[1], short: v[2], putt: v[3] }; }
 function sgOf(holes) { // average per 18 over any set of holes, against whoever you chose
-  const hs = holes.filter(h => h.score && !h.odd), o = { tee: 0, app: 0, short: 0, putt: 0 }, t = typ(); hs.forEach(h => { const s = sgHole(h); for (const k in o) o[k] += s[k]; }); const n = hs.length, few = n < 9; /* a handful of holes is shown as it was, never blown up to 18 */ for (const k in o) o[k] = few ? o[k] - t[k] * n / 18 : o[k] * 18 / n - t[k]; return o;
+  const hs = holes.filter(h => h.score && !h.odd && !h.thin), o = { tee: 0, app: 0, short: 0, putt: 0 }, t = typ(); hs.forEach(h => { const s = sgHole(h); for (const k in o) o[k] += s[k]; }); const n = hs.length, few = n < 9; /* a handful of holes is shown as it was, never blown up to 18 */ for (const k in o) o[k] = few ? o[k] - t[k] * n / 18 : o[k] * 18 / n - t[k]; return o;
 }
 const sgRound = r => sgOf(r.holes);
 const rScore = r => sum(r.holes.map(h => h.score || 0)), rPar = r => sum(r.holes.filter(h => h.score).map(h => h.par));

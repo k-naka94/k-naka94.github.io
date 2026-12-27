@@ -6,14 +6,14 @@ function fitCurve(rows, prior, pull) { // logistic regression by Newton steps, s
   let [a, b] = prior; for (let n = 0; n < 12; n++) { let ga = -pull * (a - prior[0]), gb = -pull * (b - prior[1]), h11 = pull, h12 = 0, h22 = pull; rows.forEach(([x, y]) => { const p = 1 / (1 + Math.exp(-(a + b * x))), w = p * (1 - p); ga += y - p; gb += (y - p) * x; h11 += w; h12 += w * x; h22 += w * x * x; }); const d = h11 * h22 - h12 * h12, da = (h22 * ga - h12 * gb) / d, db = (h11 * gb - h12 * ga) / d; a += da; b += db; if (Math.abs(da) + Math.abs(db) < 1e-5) break; }
   return x => 1 / (1 + Math.exp(-(a + b * x)));
 }
-const isGir = h => h.score - h.putts <= h.par - 2, realAp = h => !(h.par === 5 && h.ap > 170);
+const isGir = h => h.score - h.putts <= h.par - 2, realAp = h => !h.thin && !(h.par === 5 && h.ap > 170);
 // typical greens: half of them from 165 yards at scratch, 129 for a 10 and 92 for a 20 (Golf Monthly); how fast it falls away is an estimate
 const lvl = () => Math.min(36, S.me.hcp); // the averages stop at 36
 const typGreen = d => 1 / (1 + Math.exp((d - (165 - 3.6 * lvl())) / 52));
 // typical putts: tour makes half from 8 feet (Broadie), a scratch 49% and a 10 handicap 39% from 6 to 9 feet (Shot Scope)
 const puttMid = () => 7.4 - (.13 * lvl()), typPutt = f => 1 / (1 + Math.exp(2.6 * (Math.log(f) - Math.log(puttMid()))));
 function curves(hs) {
-  const g = hs.filter(realAp).map(h => [(h.ap - 130) / 52, isGir(h) ? 1 : 0]), p = hs.filter(h => h.putts).map(h => [Math.log(h.fp / puttMid()), h.putts === 1 ? 1 : 0]);
+  const g = hs.filter(realAp).map(h => [(h.ap - 130) / 52, isGir(h) ? 1 : 0]), p = hs.filter(h => h.putts && !h.thin).map(h => [Math.log(h.fp / puttMid()), h.putts === 1 ? 1 : 0]);
   const G = fitCurve(g, [(35 - 3.6 * lvl()) / 52, -1], 6), P = fitCurve(p, [0, -2.6], 5); return { green: d => G((d - 130) / 52), putt: f => P(Math.log(f / puttMid())), ng: g.length, np: p.length };
 }
 
@@ -39,7 +39,7 @@ const lookAt = n => { const m = Math.floor(n / HABIT.every) * HABIT.every; retur
 
 /* ---------- the questions, each priced in strokes a round ---------- */
 const p18 = (x, hs) => x / (hs.length || 1) * 18, pct = (a, b) => 100 * a / (b || 1), rate = (hs, f) => pct(hs.filter(f).length, hs.length);
-const good = h => h.score && !h.odd, holesOf = r => r.holes.filter(good), longH = hs => hs.filter(h => h.par > 3), teeSg = h => sgHole(h).tee;
+const good = h => h.score && !h.odd, holesOf = r => r.holes.filter(good), longH = hs => hs.filter(h => h.par > 3 && !h.thin), teeSg = h => sgHole(h).tee;
 const YARD = .0125; // what a yard of steady approach error costs on one shot. Simulated on 1,021 of the app's own holes: ten yards short costs about 1.6 strokes over 13 approaches
 const BANDS = [[0, 125, 'inside 125 yards'], [125, 175, 'from 125 to 175'], [175, 260, 'from outside 175']];
 function checks(W) { // W: the rounds being judged. Every answer comes back with its cost and the odds that it is only luck
@@ -69,10 +69,11 @@ function checks(W) { // W: the rounds being judged. Every answer comes back with
 
 /* ---------- habits: proven, worth watching, or nothing at all ---------- */
 const usable = r => { const o = r.holes.filter(h => h.score && h.odd).length; return r.holes.some(good) && o * 4 <= r.holes.length; }; // with more than a quarter of its holes unconfirmed, the whole round sits out
+const nineUp = r => usable(r) && holesOf(r).filter(h => !h.thin).length >= 9; // a few holes, or bare scores, still add to your averages. They aren't a round's worth of evidence
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, asPct = (a, b) => Math.round(100 * a / (b || 1)) + '%';
 let HB = null;
 function habits() { // always your last twenty course rounds, whatever the filter says. Hunting through filters is a good way to find a habit that isn't there
-  const all = S.rounds.filter(r => r.kind === 'course' && usable(r)), key = JSON.stringify([all.length, (all.at(-1) || {}).id, S.me.hcp, sum(all.slice(-25).map(r => sum(r.holes.map(h => (h.score || 0) + (h.putts || 0) * 3 + (h.odd ? 7 : 0) + (h.sh || []).length))))]); if (HB && HB.key === key) return HB;
+  const all = S.rounds.filter(r => r.kind === 'course' && nineUp(r)), key = JSON.stringify([all.length, (all.at(-1) || {}).id, S.me.hcp, sum(all.slice(-25).map(r => sum(r.holes.map(h => (h.score || 0) + (h.putts || 0) * 3 + (h.odd ? 7 : 0) + (h.sh || []).length))))]); if (HB && HB.key === key) return HB;
   const m = lookAt(all.length), was = S.me.vs, out = { key, n: all.length, m, proven: [], watch: [], next: (m ? m + HABIT.every : HABIT.from) - all.length }; if (!m) return HB = out;
   S.me.vs = 'hcp'; const at = k => { const W = all.slice(Math.max(0, k - HABIT.keep), k), C = checks(W); return [W, C]; }, is = (o, q) => o && o.lost >= HABIT.size && o.odds < q, [W, C] = at(m), P = m - HABIT.every >= HABIT.from ? at(m - HABIT.every)[1] : {};
   for (const id in C) { const o = C[id], sure = is(o, HABIT.proven) || (is(P[id], HABIT.proven) && o.lost >= HABIT.size && o.p < .05); if (sure) out.proven.push(o); else if (is(o, HABIT.watch)) out.watch.push(o); } // once proven it stays until the evidence really fades, so the page doesn't flicker
@@ -97,7 +98,7 @@ function coach(o, W) { // what happened, against what, and one thing to do about
     case 'tilt': return { cat: 'app', title: 'The hole after a double', head: 'The hole after a double runs high.', say: `It costs about ${o.each.toFixed(1)} of a stroke more than your other holes, allowing for par and length.`, where: 'course', fix: 'On the next tee, take the club you trust most.' };
   } return {};
 }
-const moreThanLuck = (rs, cat) => { const z = rs.filter(usable); if (z.length < 5) return false; const t = typ()[cat] / 18, q = rateOf(z.map(r => { const h = holesOf(r); return [sum(h.map(x => sgHole(x)[cat])) - t * h.length, h.length]; })); return 2 * tail(Math.abs(q.v) / q.se, q.R - 1) * 4 < .05; }; // color on a bar has to be earned, and four bars get four chances
+const moreThanLuck = (rs, cat) => { const z = rs.filter(nineUp); if (z.length < 5) return false; const t = typ()[cat] / 18, q = rateOf(z.map(r => { const h = holesOf(r).filter(x => !x.thin); return [sum(h.map(x => sgHole(x)[cat])) - t * h.length, h.length]; })); return 2 * tail(Math.abs(q.v) / q.se, q.R - 1) * 4 < .05; }; // color on a bar has to be earned, and four bars get four chances
 const coin = (a, b) => { const n = a + b, k = Math.max(a, b); if (!n) return 1; let p = 0, c = -n * Math.log(2); for (let i = 0; i <= n; i++) { if (i) c += Math.log(n - i + 1) - Math.log(i); if (i >= k) p += Math.exp(c); } return Math.min(1, 2 * p); }; // how often an even split would look this lopsided
 function change(rounds, cat) { // is one part of your game moving? A straight line through up to twenty rounds, checked every five, allowing for four being asked at once
   const m = lookAt(rounds.length), y = rounds.slice(0, m || rounds.length).slice(-HABIT.keep).map(r => sgRound(r)[cat]), n = y.length; if (!m) return { y: rounds.slice(-HABIT.keep).map(r => sgRound(r)[cat]), way: 0 };
