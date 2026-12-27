@@ -57,6 +57,19 @@ const windX = (c, b) => { const h = headwind(c, b); return h > 0 ? 1 - .0068 * h
 const condNow = () => { const a = S.active; return { ...S.cond, ...(a && a.kind === 'range' && a.wx), el: a ? (course(a.cid) || {}).el : 0 }; }; // always the real weather. Only a round from the mat can swap it (a.wx)
 const MAT = { t: 75, w: 0, d: 0, h: 30 };          // what your clubs learn from a mat: the ball flew at the range, not in the weather on screen
 const plays = (d, b, c = condNow()) => d / (airX(c) * windX(c, b));
+/* ---------- slope: heights from the US Geological Survey, worked out when the course was built ---------- */
+let HILLS = {}; // course: a grid of heights in quarter feet, two letters a square
+function height(c, p) { // feet, relative to the lowest spot on the course
+  const g = c && HILLS[c.pic || c.id]; if (!g || !p) return null; if (!g.v) { g.v = new Float32Array(g.w * g.h); for (let i = 0; i < g.v.length; i++) g.v[i] = ((g.d.charCodeAt(i * 2) - 35) * 90 + g.d.charCodeAt(i * 2 + 1) - 35) / 4; }
+  const x = clamp((p[0] - g.x) / g.s, 0, g.w - 1.001), y = clamp((p[1] - g.y) / g.s, 0, g.h - 1.001), i = x | 0, j = y | 0, a = x - i, b = y - j, at = (i, j) => g.v[j * g.w + i]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+}
+function nearHills(c, P) { // just the squares around one hole, for the locked screen
+  const g = HILLS[c.pic || c.id]; if (!g) return null; const X = P.map(p => (p[0] - g.x) / g.s), Y = P.map(p => (p[1] - g.y) / g.s), i0 = clamp(Math.floor(Math.min(...X)) - 5, 0, g.w - 2), i1 = clamp(Math.ceil(Math.max(...X)) + 5, i0 + 1, g.w - 1), j0 = clamp(Math.floor(Math.min(...Y)) - 5, 0, g.h - 2), j1 = clamp(Math.ceil(Math.max(...Y)) + 5, j0 + 1, g.h - 1);
+  let d = ''; for (let j = j0; j <= j1; j++) d += g.d.slice((j * g.w + i0) * 2, (j * g.w + i1 + 1) * 2); return { x: g.x + i0 * g.s, y: g.y + j0 * g.s, s: g.s, w: i1 - i0 + 1, h: j1 - j0 + 1, d };
+}
+const rise = (c, a, b) => { const p = height(c, a), q = height(c, b); return p === null || q === null ? 0 : (q - p) / 3; }; // yards up from a to b. A yard up plays a yard longer, and a yard down a yard shorter (TrackMan)
+const carryX = (a, b, cd = condNow()) => airX(cd) * windX(cd, bearing(a, b)); // how much further than normal the air and wind carry it
+const playsTo = (c, a, b, cd = condNow()) => Math.max(1, yds(a, b) / carryX(a, b, cd) + rise(c, a, b)); // the one number for any shot: wind, air and slope
 const windWord = (c, b) => { const h = headwind(c, b); return c.w < 3 ? 'calm' : h > c.w * .5 ? 'into you' : h < -c.w * .5 ? 'helping' : 'across'; };
 
 /* ---------- clubs that learn ---------- */
@@ -72,6 +85,13 @@ function learn(id, dist, brg, w, c) { // drift each club toward what you really 
   if (d < b.mu * .82 || d > b.mu * 1.25) return;   // chunks, layups and wrong picks don't count
   const was = b.mu; b.mu = (b.mu * b.k + d * w) / (b.k + w); b.k = Math.min(40, b.k + w); b.n += w; b.lo += b.mu - was; b.hi += b.mu - was;
   b.lo += (Math.min(b.lo, d) - b.lo) * .3 * w; b.hi += (Math.max(b.hi, d) - b.hi) * .3 * w;
+}
+
+function learnRound(list) { // every full shot in a round, read together. If the whole bag comes up short, the whole bag moves
+  const z = list.map(o => ({ ...o, b: club(o.id) })).filter(o => o.b && o.b.mu > 60 && o.d > o.b.mu * .68 && o.d < o.b.mu * 1.3).map(o => ({ ...o, y: Math.log(o.d / o.b.mu) })).sort((a, b) => a.y - b.y); if (!z.length) return 0;
+  const n = sum(z.map(o => o.w)); let run = 0; const mid = z.find(o => (run += o.w) >= n / 2).y; let f = 0; // the middle shot, so one thin one can't move it
+  if (n >= 4) { const B = S.bagv ?? .0025, R = .0088 / n + .0002, K = B / (B + R); f = clamp(K * mid, -.08, .08); S.bagv = B * (1 - K) + .0002; S.bag.forEach(b => { const by = b.mu * (Math.exp(f) - 1); b.mu += by; b.lo += by; b.hi += by; }); }
+  z.forEach(o => { const b = o.b, d = b.mu * Math.exp(clamp(o.y - f, -.12, .12)), was = b.mu; b.mu = (b.mu * b.k + d * o.w) / (b.k + o.w); b.k = Math.min(40, b.k + o.w); b.n += o.w; b.lo += b.mu - was; b.hi += b.mu - was; b.lo += (Math.min(b.lo, d) - b.lo) * .3 * o.w; b.hi += (Math.max(b.hi, d) - b.hi) * .3 * o.w; }); return f;
 }
 
 /* ---------- hole geometry and the one yardage ---------- */
@@ -138,9 +158,8 @@ function along(L, p) { // distance down the hole and how far off line (+ is righ
   }
   return best;
 }
-function usualMiss() { // which way your last ten rounds of tee shots miss, or 0 when it is even
-  const t = S.rounds.filter(r => r.kind === 'course').slice(-10).flatMap(r => r.holes).filter(h => h.par > 3), re = t.flatMap(h => h.re || []), R = t.filter(h => h.tee === 'R').length + re.filter(x => x.side === 'R').length, L = t.filter(h => h.tee === 'L').length + re.filter(x => x.side === 'L').length;
-  return R + L < 12 ? 0 : R > L * 1.5 ? 1 : L > R * 1.5 ? -1 : 0;
+function usualMiss() { // which way your tee shots miss, once that is proven, or 0
+  const o = habits().proven.find(o => o.id === 'side'); return o ? (o.k === 'R' ? 1 : -1) : 0;
 }
 function tip(c, n, teeId) {
   const g = geom(c, n), L = playLine(c, n, teeId); if (!g) return 'Not mapped yet. Play it once and Good Lies will draw it.';
@@ -187,7 +206,7 @@ const atHcp = (t, h) => { const k = Object.keys(t).map(Number).sort((a, b) => a 
 const bench = k => atHcp(BENCH[k], S.me.hcp);
 function typ() { const v = S.me.vs === 'tour' ? [0, 0, 0, 0] : atHcp(TYPS, S.me.hcp); return { tee: v[0], app: v[1], short: v[2], putt: v[3] }; }
 function sgOf(holes) { // average per 18 over any set of holes, against whoever you chose
-  const hs = holes.filter(h => h.score), o = { tee: 0, app: 0, short: 0, putt: 0 }, t = typ(); hs.forEach(h => { const s = sgHole(h); for (const k in o) o[k] += s[k]; }); const n = hs.length, few = n < 9; /* a handful of holes is shown as it was, never blown up to 18 */ for (const k in o) o[k] = few ? o[k] - t[k] * n / 18 : o[k] * 18 / n - t[k]; return o;
+  const hs = holes.filter(h => h.score && !h.odd), o = { tee: 0, app: 0, short: 0, putt: 0 }, t = typ(); hs.forEach(h => { const s = sgHole(h); for (const k in o) o[k] += s[k]; }); const n = hs.length, few = n < 9; /* a handful of holes is shown as it was, never blown up to 18 */ for (const k in o) o[k] = few ? o[k] - t[k] * n / 18 : o[k] * 18 / n - t[k]; return o;
 }
 const sgRound = r => sgOf(r.holes);
 const rScore = r => sum(r.holes.map(h => h.score || 0)), rPar = r => sum(r.holes.filter(h => h.score).map(h => h.par));
@@ -217,7 +236,19 @@ function seed() {
   const notes = [['gate', 'Two felt great. Rest leaked right when I got quick.'], ['towel', 'Clean strike once I stopped trying to lift it.'], ['ladder', '70 is dialed. 90 with the 54 comes up short.'], ['mix', 'Harder than ten in a row, which is the point.'], ['nine', 'Good rhythm today.'], ['flight', 'Hold the finish and it stays down.'], ['fair', '3 wood won 4 to 1. Driver sliced twice.'], ['clock', 'Missed three from the low side.'], ['spot', 'Landing it close. A couple were chunked.'], ['lag', 'Great from 20. From 40 I leave them short.'], ['gate', 'Better tempo, still a little push.'], ['towel', 'Hit the towel twice when I got tired.'], ['fair', 'Solid contact with the 3 wood.'], ['ladder', '50 and 70 were easy.'], ['mix', 'Lost focus on the long irons.'], ['nine', 'Pure most of the way through.'], ['flight', 'One thin, rest came out low.'], ['clock', 'Missed two short putts when I rushed.'], ['lag', 'Speed was good.'], ['spot', 'Clean.'], ['gate', 'Straight when I breathe first. Leaks right when I don’t.']];
   ['2026-02-21', '2026-03-22', '2026-05-16', '2026-08-08', '2026-10-31', '2026-11-28', '2026-12-12'].forEach((d, i) => S.sessions.push({ id: 's' + i, date: d, drills: [0, 1, 2].map(j => { const [id, t] = notes[(i * 3 + j) % notes.length], n = 10, r = Math.round(n * (.42 - i * .035) + rnd() * 2), l = Math.round(rnd() * 2); return { id, rate: 1 + Math.floor(rnd() * 2), note: t, hits: { l, r, c: n - l - r } }; }) }));
   [['2026-11-14', '7i', 34, 166, 7], ['2026-12-06', '7i', 41, 169, 6], ['2026-12-06', '3w', 22, 236, 13], ['2026-12-20', '54', 30, 84, 6]].forEach(([d, c, n, m, sd], i) => S.free.push({ id: 'f' + i, date: d, shots: [...Array(n)].map((_, j) => { const x = rnd(), bad = x < .16; return { c, d: Math.round(m + g() * sd - (bad ? 14 + rnd() * 16 : 0)), k: bad ? (rnd() < .6 ? 'fat' : 'thin') : x < .8 ? 'pure' : x < .9 ? 'low' : 'high', s: rnd() < .55 ? 'c' : rnd() < .72 ? 'r' : 'l', note: j === 5 ? ['Better when I finish tall.', 'Chunked two when I rushed.', 'Swinging at eighty percent went just as far.', 'Distance is there, but it comes out low when I lean.'][i] : '' }; }) }));
-  save();
+  seedShots(); save();
+}
+function seedShots() { // where the sample golfer's shots finished, worked back from the same scores. It never changes the scores themselves
+  S.rounds.forEach((r, ri) => {
+    let z = 4801 + ri * 977; const u = () => (z = z * 16807 % 2147483647) / 2147483647, c = course(r.cid), n = {}; r.holes.forEach(h => {
+      const g = geom(c, h.n), L = g && playLine(c, h.n, r.tee); if (!g || !h.score) return; const G = mid(g.green), spot = (d, s) => { let p = L[0], k = d / YD; for (let i = 1; i < L.length; i++) { const v = [L[i][0] - p[0], L[i][1] - p[1]], l = Math.hypot(...v) || 1; if (k <= l || i === L.length - 1) { const q = k / l; return [p[0] + v[0] * q + v[1] / l * s / YD, p[1] + v[1] * q - v[0] / l * s / YD]; } k -= l; p = L[i]; } }, total = lineYds(L), sh = [{ p: L[0].slice() }], gir = h.score - h.putts <= h.par - 2, round1 = p => p.map(v => Math.round(v * 10) / 10);
+      const add = (p, club, a, x = {}) => { const f = sh.at(-1).p; sh.push({ p: round1(p), club, ...(a ? { a: round1(a) } : {}), ...(u() < .25 ? { q: 1 } : {}), x: Math.round(carryX(f, p, { ...r.c, el: c.el }) * 1000) / 1000, ...x }); n[club] = (n[club] || 0) + 1; };
+      if (h.par > 3) add(spot(Math.min(h.td, total - 40), h.tee === 'F' ? (u() - .5) * 26 : (h.tee === 'R' ? 1 : -1) * (24 + u() * 22)), h.tc || '3w', spot(Math.min(232, total - 60), 0), ['sand', 'trees', 'water', 'lost'].includes(h.lie) ? { r: h.lie, side: h.tee === 'L' ? 'L' : 'R' } : {});
+      const left = h.score - h.putts - (h.pen || 0) - (h.par > 3 ? 1 : 0), short = gir ? 0 : Math.max(1, left - 1 - (h.par === 5 && total - h.td > 215 ? 1 : 0)); if (left - 1 - short > 0) { const p = spot(total - h.ap, (u() - .5) * 24); add(p, pickClub(yds(sh.at(-1).p, p)).id, p); }
+      const f = sh.at(-1).p, e = greenEdges(f, g.green), b = Math.atan2(G[0] - f[0], G[1] - f[1]), off = (d, s) => [f[0] + Math.sin(b) * d / YD + Math.cos(b) * s / YD, f[1] + Math.cos(b) * d / YD - Math.sin(b) * s / YD], on = k => { let w = Math.max(1, k / 3) / YD, t = u() * 6.28; for (;;) { const p = [G[0] + Math.cos(t) * w, G[1] + Math.sin(t) * w]; if (inside(p, g.green) || w < 1) return p; w *= .8; } }, v = u(), miss = v < .68 ? off(e.front - 4 - u() * 16, (u() - .4) * 20) : v < .78 ? off(e.back + 4 + u() * 8, (u() - .5) * 14) : off(e.center - 3 + u() * 6, (u() < .7 ? 1 : -1) * (17 + u() * 12));
+      add(gir ? on(h.fp) : miss, pickClub(yds(f, G)).id, G); for (let i = 1; i <= short; i++) add(i === short ? on(h.fp) : off(e.front - 1 - u() * 3, (u() - .5) * 8), '58'); h.sh = sh;
+    }); S.bag.forEach(b => b.n += n[b.id] || 0);
+  });
 }
 function blank() { S = { v: 1, me: { name: '', hcp: 10, tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 72, w: 4, d: 305, h: 35, live: !window.claude }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null }; }
 const KEEP = 120; // days a deleted round can still be brought back

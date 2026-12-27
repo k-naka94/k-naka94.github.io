@@ -317,3 +317,19 @@ ol.hd{list-style:none;margin:18px 0 0;padding:0}ol.hd li{margin-bottom:18px}ol.h
 /* range play can change the weather, and this puts it back */
 .cw{display:block;text-align:left;color:inherit}#hud .rw{display:block;margin:8px 0 0 -4px;height:34px;padding:0 13px;border-radius:17px;font-size:13px;font-weight:550;color:#f3f5f4}#hud .rw[hidden]{display:none}
 .rp{gap:4px}.rp i{font-style:normal}@media(max-width:392px){.rp i{display:none}}@media(max-width:344px){#dock .rp{display:none}}
+
+/* honest stats */
+.idea .ih .num{display:flex;flex-direction:column;align-items:flex-end;color:#f1f2f4}.idea .ih .num small{font:400 12px Inter;letter-spacing:0;color:var(--dim);margin-top:3px;white-space:nowrap}
+.ifx{margin:10px 0 12px!important}.ifx b{display:block;font-size:13px;font-weight:600;color:var(--gold);margin-bottom:2px}.idea .cmp{grid-template-columns:72px 1fr 44px}
+.wtc p{font-size:15px;color:#c3c9c6}.wtc p b{font-weight:600;color:#eef0f1}.wtc p+p{margin-top:8px}.hbn{margin:9px 4px 0!important;font-size:13px}.kp .num i{font-style:normal;font-size:17px;color:var(--dim)}.kp small.vs{font-size:12px}
+.nr>b{font-weight:600;color:#eef0f1}.two svg text{letter-spacing:0}.rvb1{width:100%;margin-top:12px;display:flex;align-items:center;gap:12px}.rvb1 span:nth-child(2){flex:1}.rvb1 b{display:block;font-weight:600;color:#eef0f1}.rvb1 small{color:var(--dim);font-size:13px}
+.hill{display:inline-block;width:0;height:0;border:5px solid transparent;border-top:0;border-bottom:8px solid #ecca80;margin-right:6px;vertical-align:1px}.hill.dn{border:5px solid transparent;border-bottom:0;border-top:8px solid #ecca80}
+/* unconfirmed holes, and going back through one */
+.od{display:inline-grid;place-items:center;font:600 11px InterD,Inter;width:16px;height:16px;border-radius:8px;background:rgba(224,186,98,.2);color:var(--gold);margin-left:4px;vertical-align:2px;font-style:normal}.oddc{margin:16px 0 14px}.oddc b{display:block;font-weight:600;color:#f4dca4;margin-bottom:6px}
+.pan .wc{margin:0 -4px 10px}.pan .wc .chip{min-height:40px;padding:0 13px}.pan .lbl{margin:8px 4px 6px}.pan .btn+.btn{margin-top:8px}.pan p.dim{margin-bottom:6px}.pan .ln{display:block;margin:10px auto 2px;min-height:32px;font-size:14px}
+/* review */
+.rv{min-height:380px}.rvt{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}.rvt b{font:600 25px/1.2 InterD,Inter;letter-spacing:-.03em;color:#fff}.ha{display:block;width:100%;border-radius:16px}
+.rvs{padding:14px 0 12px}.rvs+.rvs{border-top:.5px solid var(--line)}.rvh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.rvh b{font-weight:600;color:#f1f2f4;font-size:17px}.rvh .num{font-size:24px}.rvs .sureness{display:inline-block;font-size:13px;margin:5px 0 8px}
+.rvc{margin-top:12px}.rvc p+p{margin-top:5px}.rvc .btn{margin-top:12px;min-height:46px}.dots{display:flex;justify-content:center;gap:6px;margin:16px 0 4px}.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}.dots i.on{background:var(--gold);width:16px}.rvb .btn{min-height:50px;flex-direction:row}
+.qr{background:#f4f6f3;border-radius:22px;padding:10px;max-width:270px;margin:16px auto 10px}.qr svg{display:block;width:100%}
+.rvb1{text-align:left;padding:14px 16px}

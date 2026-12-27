@@ -19,6 +19,29 @@ struct Hole: Codable {
     var from: Double      // where it blows from, in degrees
     var temp: Int
     var still: Bool?      // no GPS to follow: couch mode, or a round from the mat
+    var hills: Hills?     // the ground around the hole, for slope
+
+    /// Heights on a grid, in quarter feet, two letters a square, the first row furthest south.
+    struct Hills: Codable {
+        var x: Double
+        var y: Double
+        var s: Double
+        var w: Int
+        var h: Int
+        var d: String
+
+        func feet(_ p: [Double]) -> Double {
+            let v = Array(d.utf8)
+            guard w > 1, h > 1, v.count >= w * h * 2 else { return 0 }
+            let a = min(max((p[0] - x) / s, 0), Double(w) - 1.001), b = min(max((p[1] - y) / s, 0), Double(h) - 1.001)
+            let i = Int(a), j = Int(b), f = a - Double(i), g = b - Double(j)
+            let at = { (i: Int, j: Int) -> Double in
+                let n = (j * w + i) * 2
+                return Double((Int(v[n]) - 35) * 90 + Int(v[n + 1]) - 35) / 4
+            }
+            return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g
+        }
+    }
 
     struct Numbers: Equatable {
         var center: Int
@@ -52,7 +75,8 @@ struct Hole: Codable {
         let back = hits.isEmpty ? d + 12 : d * hits.max()!
         let head = wind * cos((from - b) * Hole.rad)
         let carry = air * (head > 0 ? 1 - 0.0068 * head : 1 - 0.0055 * head)
-        let plays = { (x: Double) -> Int in Int((x / carry).rounded()) }
+        let up = hills.map { ($0.feet(mid) - $0.feet(p)) / 3 } ?? 0 // a yard up plays a yard longer
+        let plays = { (x: Double) -> Int in max(1, Int((x / carry + up).rounded())) }
         let way = head > wind * 0.5 ? "into you" : head < -wind * 0.5 ? "helping" : "across"
         return Numbers(center: on ? Int((d * 3).rounded()) : plays(d), front: plays(front), back: plays(back), onGreen: on,
                        wind: wind < 3 ? "Calm" : "\(Int(wind.rounded())) mph \(way)")

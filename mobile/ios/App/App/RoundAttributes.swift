@@ -8,7 +8,7 @@ struct RoundAttributes: ActivityAttributes {
         var card: Int // the scorecard yardage for your tees. It never moves
         var tee: String
         var score: String
-        var center: Int // yards with wind and air already in, or plain feet once you are on the green
+        var center: Int // yards with wind, air and slope already in, or plain feet once you are on the green
         var front: Int
         var back: Int
         var onGreen: Bool

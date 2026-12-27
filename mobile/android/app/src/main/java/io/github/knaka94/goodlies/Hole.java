@@ -16,7 +16,7 @@ class Hole {
 
     static class Numbers {
 
-        int center, front, back; // yards with wind and air already in, or plain feet once you are on the green
+        int center, front, back; // yards with wind, air and slope already in, or plain feet once you are on the green
         boolean onGreen;
         String wind;
     }
@@ -29,6 +29,9 @@ class Hole {
     final double[] ll, mid, at;
     final double[][] green;
     private final double air, windSpeed, from;
+    private double hx, hy, hs; // the ground around the hole: heights on a grid, in quarter feet, two letters a square, the first row furthest south
+    private int hw, hh;
+    private String hills = "";
 
     Hole(String text) throws JSONException {
         JSONObject j = new JSONObject(text);
@@ -50,6 +53,27 @@ class Hole {
         air = j.getDouble("air");
         windSpeed = j.getDouble("wind");
         from = j.getDouble("from");
+        JSONObject z = j.optJSONObject("hills");
+        if (z == null) return;
+        hx = z.getDouble("x");
+        hy = z.getDouble("y");
+        hs = z.getDouble("s");
+        hw = z.getInt("w");
+        hh = z.getInt("h");
+        if (hw > 1 && hh > 1 && z.getString("d").length() >= hw * hh * 2) hills = z.getString("d");
+    }
+
+    private double square(int i, int j) {
+        int n = (j * hw + i) * 2;
+        return ((hills.charAt(n) - 35) * 90 + hills.charAt(n + 1) - 35) / 4.0;
+    }
+
+    private double feet(double[] p) {
+        if (hills.isEmpty()) return 0;
+        double a = Math.min(Math.max((p[0] - hx) / hs, 0), hw - 1.001), b = Math.min(Math.max((p[1] - hy) / hs, 0), hh - 1.001);
+        int i = (int) a, j = (int) b;
+        double f = a - i, g = b - j;
+        return (square(i, j) * (1 - f) + square(i + 1, j) * f) * (1 - g) + (square(i, j + 1) * (1 - f) + square(i + 1, j + 1) * f) * g;
     }
 
     private static double[] point(JSONArray a) throws JSONException {
@@ -79,14 +103,19 @@ class Hole {
         double front = hits.size() > 1 ? d * Collections.min(hits) : Math.max(0, d - 12);
         double back = hits.isEmpty() ? d + 12 : d * Collections.max(hits);
         double head = windSpeed * Math.cos((from - b) * RAD), carry = air * (head > 0 ? 1 - .0068 * head : 1 - .0055 * head);
+        double up = (feet(mid) - feet(p)) / 3; // a yard up plays a yard longer
         Numbers n = new Numbers();
         n.onGreen = inside(p);
-        n.center = (int) Math.round(n.onGreen ? d * 3 : d / carry);
-        n.front = (int) Math.round(front / carry);
-        n.back = (int) Math.round(back / carry);
+        n.center = n.onGreen ? (int) Math.round(d * 3) : plays(d / carry + up);
+        n.front = plays(front / carry + up);
+        n.back = plays(back / carry + up);
         String way = head > windSpeed * .5 ? "into you" : head < -windSpeed * .5 ? "helping" : "across";
         n.wind = windSpeed < 3 ? "Calm" : String.format(Locale.US, "%d mph %s", Math.round(windSpeed), way);
         return n;
+    }
+
+    private static int plays(double yards) {
+        return Math.max(1, (int) Math.round(yards));
     }
 
     static double yards(double[] a, double[] b) {

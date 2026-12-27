@@ -42,6 +42,10 @@ if (Capacitor.isNativePlatform()) {
 
   App.addListener('backButton', () => { if (!(window.goBack && goBack())) App.minimizeApp(); }); // Android
 
+  /* ---- a friend's map: goodlies://m/... opens the app and hands it over ---- */
+  let link = ''; const hand = () => { if (link && window.gotMap) { const l = link; link = ''; window.gotMap(l); } }, took = u => { if (/^goodlies:\/\/m\//.test(u || '')) { link = u; if (window.NATIVE && window.NATIVE.up) hand(); } };
+  App.addListener('appUrlOpen', e => took(e && e.url)); App.getLaunchUrl().then(r => took(r && r.url), () => { });
+
   /* ---- yardages on the locked screen: the app says which hole, the phone does the measuring (ios/App/App/LockScreen.swift, android YardageService.java) ---- */
   const lock = Capacitor.isPluginAvailable('LockScreen') ? {
     ok: true, on: false, why: '', fix: Capacitor.getPlatform() === 'ios' ? 'Turn on Live Activities for Good Lies in Settings' : 'Allow notifications for Good Lies in Settings',
@@ -60,7 +64,8 @@ if (Capacitor.isNativePlatform()) {
       const f = (await Promise.all([read(0), read(1)])).filter(Boolean).sort((a, b) => b.at - a.at)[0]; if (f) turn = f.n;
       let mine = null; try { mine = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!(mine && mine.v === 1) && f) localStorage.setItem(KEY, JSON.stringify(f.s));
     },
-    shown() { SplashScreen.hide().catch(() => { }); },
+    shown() { SplashScreen.hide().catch(() => { }); window.NATIVE.up = true; setTimeout(hand, 300); },
+    send(url, text) { Share.share({ title: text, text, url, dialogTitle: 'Share your map' }).catch(() => { }); }, // AirDrop, Quick Share, Messages
     cheer() { Haptics.notification({ type: 'SUCCESS' }).catch(() => { }); },
     async share(name, data) { // Save to Files, iCloud Drive, Google Drive, AirDrop, Mail
       try { const { uri } = await Filesystem.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' }); await Share.share({ title: name, files: [uri], dialogTitle: 'Save your file' }); return true; } catch (e) { return false; }

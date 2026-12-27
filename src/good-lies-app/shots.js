@@ -32,7 +32,7 @@ function panel(kind, html) { clearTimeout(H.pt); H.panel = kind; if ($('#ex')) $
 function clubPanel(auto) { // comes up by itself after you mark a ball. Tap the shot in the bottom row to bring it back
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const d = gap(h.shots, k);
   panel('club', `<p><b>${k === 1 ? 'Tee shot' : 'Shot ' + k}, ${d} yards</b><span>${auto ? 'Right club?' : 'What did you hit?'}</span></p>${clubGrid(s.club)}`);
-  $$('#clubs [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; agree(h.fin, h.shots, k, s.r); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${d} yards`); });
+  $$('#clubs [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; delete s.q; agree(h.fin, h.shots, k, s.r); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${d} yards`); });
   if (auto) { const me = H; H.pt = setTimeout(() => { if (H === me && H.panel === 'club') { fold(); row(); } }, 20000); }
 }
 function resPanel() { // where any shot finished
@@ -50,8 +50,8 @@ function reteePanel() {
     $$('#clubs [data-tr]').forEach(b => b.onclick = () => { why = why === b.dataset.tr ? null : b.dataset.tr; body(); }); $('#r1').onclick = () => done(false); $('#r0').onclick = () => done(true);
   };
   const done = free => {
-    const T = H.L[0], aim = H.aim || H.auto || mid(g.green), guess = pickClub(plays(yds(T, aim), bearing(T, aim)), true).id; (h.re = h.re || []).push({ k: why, free, club: m ? m.club : guess, d: m ? gap(h.shots, 1) : 0, side: why === 'L' || why === 'R' ? why : sn ? sn.side : '' });
-    if (m) { h.shots = [h.shots[0]]; if (H.couch || H.a.kind === 'range') H.pos = h.shots[0].p.slice(); h.at = H.pos; }
+    const T = H.L[0], aim = H.aim || H.auto || mid(g.green), guess = pickClub(playsTo(H.c, T, aim), true).id; (h.re = h.re || []).push({ k: why, free, club: m ? m.club : guess, d: m ? gap(h.shots, 1) : 0, side: why === 'L' || why === 'R' ? why : sn ? sn.side : '' });
+    delete h.aim; if (m) { h.shots = [h.shots[0]]; if (H.couch || H.a.kind === 'range') H.pos = h.shots[0].p.slice(); h.at = H.pos; }
     H.aim = H.held = H.cam = null; H.mode = 'auto'; save(); fold(); hud(); fit(); toast(free ? 'Breakfast ball. It’s in your stats, not your score.' : `Two strokes added. You’re hitting ${hitting(h)}.`);
   }; body();
 }
@@ -85,7 +85,7 @@ function leaveEdit(p, words) {
 }
 
 /* ---------- every shot, written down ---------- */
-const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } return o; });
+const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } for (const k of ['q', 'a', 'x', 'u', 'g']) if (s[k]) o[k] = s[k]; return o; }); // q: club not confirmed, a: target, x: air and wind, u: yards uphill, g: spot is only rough
 function shotRows(h, only = () => true) { // one hole. h: n, par, sh, re, plus score and putts once it is finished. only: which clubs to show
   const sh = h.sh || [], out = (h.re || []).map((x, j) => !only(x.club) ? '' : `<button class="sr" data-re="${h.i}:${j}"><i>${ico.again}</i><b>${cs(x.club)}</b><span>${x.free ? 'Breakfast ball' : 'Re-teed, +2'}${x.k ? ', ' + WHY[x.k][0].toLowerCase() : ''}</span><b class="num">${x.d || ''}</b></button>`);
   sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${gap(sh, j + 1)}</b></button>`));
@@ -101,7 +101,7 @@ function wireShots(get, then) { // get(i): the hole's shots, re-tees and saved n
 function shotSheet(o, then) { // o: n, sh, fin, k
   const s = o.sh[o.k]; let sure = 0; const body = () => {
     const y = sheetEl.scrollTop; sheet(`<h3>Hole ${o.n}, ${o.k === 1 ? 'tee shot' : 'shot ' + o.k}</h3><p class="dim">${gap(o.sh, o.k)} yards.${o.fin ? ' The score for this hole stays as you entered it.' : ''}</p><p class="lbl">Club</p>${clubGrid(s.club)}<p class="lbl">Where it finished</p>${resGrid(TR, s.r, !o.fin)}<button class="btn go" id="ok" style="margin-top:20px">Done</button><button class="ln red" id="rm">Delete this shot</button>`, () => {
-      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; agree(o.fin, o.sh, o.k, s.r); save(); body(); });
+      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; delete s.q; agree(o.fin, o.sh, o.k, s.r); save(); body(); });
       $$('#sheet [data-tr]').forEach(b => b.onclick = () => { const was = s.r, v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = v === 'L' || v === 'R' ? v : s.side || 'R'; } agree(o.fin, o.sh, o.k, was); save(); body(); });
       $('#ok').onclick = then; $('#rm').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete it'; return; } const was = s.r; o.sh.splice(o.k, 1); if (o.fin && costs(was)) o.fin.pen = Math.max(0, o.fin.pen - 1); if (o.fin && o.k === 1 && o.sh[1]) agree(o.fin, o.sh, 1, o.sh[1].r); if (H && H.h.shots === o.sh) { H.rv = null; const q = o.sh.at(-1); if (q && H.couch) { H.pos = q.p.slice(); H.h.at = H.pos; } } save(); then(); };
     });
@@ -128,7 +128,7 @@ function histBar(n, inside) { // the filter, and the dates it can offer
   return { dates, html: filterBar(hist, { n, unit: 'shot', dates, types: KINDS.filter(([k]) => k === 'free' ? S.free.length : R.some(r => r.kind === k)), clubs: S.bag.filter(b => used.has(b.id)).map(b => [b.id, b.name]), courses: inside ? null : tally(R), sorts: inside ? null : [['course', 'By course'], ['date', 'By date']] }) };
 }
 function histPage(build, wire) { // a sheet that redraws in place, so the filter never jumps
-  const hook = () => { const { dates, shots } = made, root = sheetEl.firstElementChild, f = $('#sheet .flt') ? wireFilter(sheetEl, hist, dates, draw) : null; root.onclick = e => { const t = e.target.closest('button'); if (t && f) f.tap(t); }; wire(shots); }; let made; const draw = () => { made = build(); sheetEl.firstElementChild.innerHTML = made.html; hook(); }; made = build(); sheet(made.html, hook);
+  const hook = () => { const { dates, shots } = made, root = sheetEl.firstElementChild, f = $('#sheet .flt') ? wireFilter(sheetEl, made.f || hist, dates, draw) : null; root.onclick = e => { const t = e.target.closest('button'); if (t && f) f.tap(t); }; wire(shots); }; let made; const draw = () => { made = build(); sheetEl.firstElementChild.innerHTML = made.html; hook(); }; made = build(); sheet(made.html, hook);
 }
 const nothing = '<p class="dim" style="margin-top:18px">No shots match that. Try a wider stretch of time, or reset the filter.</p>', freePic = `<i class="fp2">${ico.range}</i>`;
 function shotBook(from) { // from: the Stats tab you came from, so Range opens on range shots
