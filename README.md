@@ -12,3 +12,4 @@ Kyle Nelson's website. `python3 build.py` makes the pages in `docs/`, which GitH
 - The order in `content/photos.json` is the order on the photo page.
 - The glass and soft reflections are only in `src/glass/`. `python3 build.py --no-glass` builds the site without them.
 - `src/good-lies.html` is the Good Lies page. `src/good-lies-app/` is the golf app itself, live for testing at `/gimme/beta/`. It keeps that address from when it was called Gimme so saved rounds and Home Screen icons keep working. Nothing links to it and it is not in the sitemap. `src/gimme-sw.js` does the same for icons saved from `/gimme/`, which now sends visitors to `/good-lies/`.
+- `GOOD-LIES.md` is the checklist for Good Lies: bugs, changes, and fixes for one phone or the other.

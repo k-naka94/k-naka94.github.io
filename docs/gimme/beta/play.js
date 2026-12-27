@@ -19,7 +19,10 @@ if (navigator.standalone) { const t = document.createElement('i'); t.style.cssTe
 function sheet(html, wire) { mover.stop(); const was = phone.classList.contains('open'); sheetEl.innerHTML = `<div class="${was ? 'swap' : ''}">${html}</div>`; sheetEl.scrollTop = 0; $('#toast').classList.remove('on'); phone.classList.add('open'); paintCap(); sock.stop(); wire && wire(sheetEl); }
 function closeSheet() { mover.stop(); phone.classList.remove('open'); paintCap(); if (H) sock.start(); }
 $('#scrim').onclick = closeSheet;
-let toastT = 0; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); }
+let toastT = 0; function toast(t, act, fn) { // a short note, with one button when there is something to take back
+  const e = $('#toast'), off = () => e.classList.remove('on', 'act'); e.textContent = t; e.classList.toggle('act', !!fn); if (fn) { const b = document.createElement('button'); b.textContent = act; b.onclick = () => { clearTimeout(toastT); off(); fn(); }; e.append(b); }
+  e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(off, fn ? 6000 : 3200);
+}
 { let y0 = null; sheetEl.addEventListener('touchstart', e => y0 = sheetEl.scrollTop <= 0 ? e.touches[0].clientY : null, { passive: true }); sheetEl.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) closeSheet(); }, { passive: true }); }
 
 /* ---------- windsock: seen from above, streams the way the wind blows on this hole ---------- */
@@ -101,6 +104,7 @@ function playTab() {
     ? `<button class="hero" data-c="${near.id}"><img src="${pic(near)}.webp" alt=""><div><b>${esc(near.name)}</b><span>${miles(near)} miles, ${near.holes.length || 18} holes${near.full ? `, par ${sum(near.holes.map(h => h.par))}` : ''}</span></div></button><h2>Around</h2>${areaChips()}${few.map(courseRow).join('')}${few.length < L.length - 1 ? `<button class="btn" id="evy" style="margin-top:14px">Show all ${L.length}</button>` : ''}`
     : roundList();
   if (playSeg === 'courses') { wireAreas(() => { const y = v.scrollTop; playTab(); v.scrollTop = y; }); if ($('#evy')) $('#evy').onclick = () => { every = true; const y = v.scrollTop; playTab(); v.scrollTop = y; }; locate(); }
+  if (playSeg === 'rounds') wireRows();
   const own = playSeg === 'rounds' && $('#list .flt') ? wireFilter(v, rounds, played().map(r => r.date), playTab) : null;
   v.onclick = e => { const t = e.target.closest('button'); if (own && t && own.tap(t)) return; const c = e.target.closest('[data-c]'), r = e.target.closest('[data-r]'); if (c) courseSheet(c.dataset.c, 'course'); if (r) roundSheet(r.dataset.r); };
   $('#q').oninput = async e => {
@@ -114,18 +118,28 @@ function playTab() {
 const rounds = { ...SCOPE('course', 'all'), sort: 'new' }, played = () => S.rounds.filter(r => r.kind === 'course');
 function roundList() { // years of rounds stay findable: filtered like Stats, then grouped by month, by score or by course
   const every = played(), s = rounds; if (!every.length) return '<div class="card"><p class="say" style="font-size:22px">No rounds yet.</p><p class="dim" style="margin-top:6px">Pick a course and tee off.</p></div>'; const all = every.filter(r => inDates(r.date, s) && fitsRound(r, s));
-  const row = r => { const s = saltOf(r), n = r.holes.length; return `<button class="row" data-r="${r.id}">${crest(course(r.cid))}<span><b>${esc(course(r.cid).name)}</b><small>${nice(r.date)}${n < 18 ? `, ${n} holes` : ''}${s ? ', ' + s.why : ''}</small></span><span style="text-align:right"><b class="n" style="font-size:22px">${rScore(r)}</b><small>${toPar(rScore(r) - rPar(r))}</small></span></button>`; }, over = r => (rScore(r) - rPar(r)) * 18 / r.holes.length;
+  const row = r => { const s = saltOf(r), n = r.holes.length; return `<div class="swp rw"><span class="del" aria-hidden="true">${ico.bin}</span><button class="row" data-r="${r.id}">${crest(course(r.cid))}<span><b>${esc(course(r.cid).name)}</b><small>${nice(r.date)}${n < 18 ? `, ${n} holes` : ''}${s ? ', ' + s.why : ''}</small></span><span style="text-align:right"><b class="n" style="font-size:22px">${rScore(r)}</b><small>${toPar(rScore(r) - rPar(r))}</small></span></button></div>`; }, over = r => (rScore(r) - rPar(r)) * 18 / r.holes.length;
   const by = k => { const m = new Map(); all.slice().reverse().forEach(r => { const g = k(r); m.has(g) ? m.get(g).push(r) : m.set(g, [r]); }); return [...m]; };
   const body = !all.length ? '<div class="card" style="margin-top:12px"><p class="dim">No rounds match that. Try a wider stretch of time, or reset the filter.</p></div>' : s.sort === 'best' ? all.slice().sort((a, b) => over(a) - over(b)).map(row).join('') : (s.sort === 'course' ? by(r => course(r.cid).name).sort((a, b) => b[1].length - a[1].length) : by(r => day(r.date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))).map(([g, l], i) => `<details class="grp" ${i < 3 ? 'open' : ''}><summary><b>${esc(g)}</b><span class="dim sm">${l.length === 1 ? '1 round' : l.length + ' rounds'}${l.length > 1 ? ', ' + toPar(Math.round(avg(l.map(over)))) + ' average' : ''}</span></summary>${l.map(row).join('')}</details>`).join('');
   return (every.length > 1 ? filterBar(s, { n: all.length, unit: 'round', dates: every.map(r => r.date), courses: tally(every), hard: true, len: true, salt: true, sorts: [['new', 'Newest first'], ['best', 'Best first'], ['course', 'By course']] }) : '') + `<div class="rl">${body}</div>`;
 }
-/* ---------- a round you're in the middle of: swipe it away, but never by accident ---------- */
+/* ---------- swipe a round away: one in progress asks first, a saved one goes at once and can come straight back ---------- */
 function swipeAway(el, tap, gone) { // a tap opens it. A swipe left far enough asks first, and anything less springs back
-  const card = el.querySelector('.card'); let x0 = null, y0 = 0, t0 = 0, dx = 0, go = false;
+  const card = el.querySelector('.card,.row'); let x0 = null, y0 = 0, t0 = 0, dx = 0, go = false;
   card.onpointerdown = e => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0; go = false; };
-  card.onpointermove = e => { if (x0 === null) return; const a = e.clientX - x0; if (!go) { if (Math.abs(a) < 8 || Math.abs(a) < Math.abs(e.clientY - y0)) return; go = true; card.setPointerCapture(e.pointerId); el.classList.add('mv'); card.style.transition = 'none'; } dx = Math.min(0, a); card.style.transform = `translateX(${dx < -150 ? -150 + (dx + 150) * .3 : dx}px)`; el.classList.toggle('far', dx < -90); };
-  card.onpointerup = card.onpointercancel = e => { if (x0 === null) return; x0 = null; if (!go) return; const far = e.type === 'pointerup' && (dx < -90 || (dx < -45 && -dx / Math.max(1, e.timeStamp - t0) > .7)); card.style.transition = card.style.transform = ''; setTimeout(() => el.classList.remove('mv', 'far'), 300); setTimeout(() => go = false, 60); if (far) gone(); };
-  card.onclick = () => { if (!go) tap(); };
+  card.onpointermove = e => { if (x0 === null) return; const a = e.clientX - x0; if (!go) { if (Math.abs(a) < 8 || Math.abs(a) < Math.abs(e.clientY - y0)) return; go = true; card.setPointerCapture(e.pointerId); el.classList.add('mv'); card.style.transition = 'none'; } dx = Math.min(0, a); const by = dx < -150 ? -150 + (dx + 150) * .3 : dx; card.style.transform = `translateX(${by}px)`; el.style.setProperty('--by', -by + 'px'); el.classList.toggle('far', dx < -90); };
+  card.onpointerup = card.onpointercancel = e => { if (x0 === null) return; x0 = null; if (!go) return; const far = e.type === 'pointerup' && (dx < -90 || (dx < -45 && -dx / Math.max(1, e.timeStamp - t0) > .7)); card.style.transition = ''; setTimeout(() => go = false, 60); if (far && !tap) return gone(); card.style.transform = ''; el.style.setProperty('--by', '0px'); setTimeout(() => el.classList.remove('mv', 'far'), 300); if (far) gone(); };
+  card.onclick = e => { if (go) e.stopPropagation(); else if (tap) tap(); };
+}
+function binRound(r) { const i = S.rounds.indexOf(r); S.rounds.splice(i, 1); S.trash.unshift({ r, at: Date.now() }); save(); return () => { const k = S.trash.findIndex(x => x.r === r); if (k < 0) return; S.trash.splice(k, 1); S.rounds.splice(i, 0, r); save(); }; } // hands back the way to undo it
+function sameSpot() { // draw the list again without losing your place in it
+  const v = $('#view'), y = v.scrollTop, open = new Map($$('.grp').map(g => [g.querySelector('summary b').textContent, g.open])); playTab(); $$('.grp').forEach(g => { const o = open.get(g.querySelector('summary b').textContent); if (o !== undefined) g.open = o; }); $('#view').scrollTop = y;
+}
+function wireRows() {
+  $$('.rw').forEach(el => { const r = S.rounds.find(x => x.id === el.querySelector('.row').dataset.r); swipeAway(el, null, () => {
+    const done = () => { const undo = binRound(r); sameSpot(); toast('Round deleted.', 'Undo', () => { undo(); if (tab === 'play' && !H) sameSpot(); else if (!H) show(tab, 1); }); };
+    if (calm()) return done(); el.style.height = el.offsetHeight + 'px'; void el.offsetHeight; el.classList.add('out'); setTimeout(done, 260);
+  }); });
 }
 function binActive() { // holes you finished wait with your deleted rounds. Nothing finished, nothing to keep
   const r = packRound(S.active); if (r.holes.length) S.trash.unshift({ r, at: Date.now() }); S.active = null; save(); lockScreen.hide(); return r.holes.length;
@@ -412,7 +426,7 @@ function roundSheet(id, page) {
   const r = S.rounds.find(x => x.id === id), c = course(r.cid), s = saltOf(r), len = h => teeName(c, r.tee) && holeLen(c, h.n, r.tee) || h.len;
   sheet(`<div class="top ct" style="margin:0">${crest(c)}<h3 style="margin:0">${esc(c.name)}</h3><b class="n gold" style="font-size:28px">${rScore(r)}</b></div><p class="dim sm" style="margin-top:4px">${nice(r.date)}, ${r.c.t}°, wind ${r.c.w} mph${s ? '. ' + s.why[0].toUpperCase() + s.why.slice(1) + ', so be kind' : ''}. Tap a hole to fix it.</p>${teeRow(c, r.tee, r.holes.some(h => h.pen > 0))}${r.holes.some(h => h.odd) ? `<p class="dim sm" style="margin-top:6px"><i class="od">?</i> Not confirmed, so ${usable(r) ? 'left out of your stats' : 'this round sits out of your stats and handicap'}. Tap the hole to fix it.</p>` : ''}${cardPages(r.holes.map((h, i) => ({ ...h, i, len: len(h), pen: h.pen > 0, hcp: (geom(c, h.n) || {}).hcp })), 0, c)}${canReview(r) ? '<button class="btn go" id="rv1">Review</button>' : ''}<button class="btn${canReview(r) ? '' : ' go'}" id="rp">Stats for this round</button>${!c.full && myMaps(c).length ? `<button class="btn" id="shr">${ico.up}Share your map</button>` : ''}<button class="btn red" id="del">Delete round</button>`, () => {
     wirePages(page || 0); wireShots(i => { const h = r.holes[i]; return { n: h.n, sh: h.sh, re: h.re, fin: h }; }, () => { show(tab, 1); roundSheet(id, 'shots'); }); wireTees(c, r.tee, n => len(r.holes.find(h => h.n === n))); $$('[data-go]').forEach(b => b.onclick = () => finishSheet({ round: r, hole: r.holes[+b.dataset.go], then: () => { roundSheet(id); show(tab, 1); roundSheet(id); } }));
-    if ($('#shr')) $('#shr').onclick = () => shareMap(c, () => roundSheet(id)); if ($('#rv1')) $('#rv1').onclick = () => review(r, () => roundSheet(id)); $('#rp').onclick = () => { closeSheet(); scope = { ...SCOPE(), kind: r.kind, ids: [r.id] }; show('stats'); }; $('#del').onclick = () => { S.rounds = S.rounds.filter(x => x !== r); S.trash.unshift({ r, at: Date.now() }); save(); closeSheet(); show(tab); toast(`Deleted. It stays in your profile for ${KEEP} days if you want it back.`); };
+    if ($('#shr')) $('#shr').onclick = () => shareMap(c, () => roundSheet(id)); if ($('#rv1')) $('#rv1').onclick = () => review(r, () => roundSheet(id)); $('#rp').onclick = () => { closeSheet(); scope = { ...SCOPE(), kind: r.kind, ids: [r.id] }; show('stats'); }; $('#del').onclick = () => { binRound(r); closeSheet(); show(tab); toast(`Deleted. It stays in your profile for ${KEEP} days if you want it back.`); };
   });
 }
 

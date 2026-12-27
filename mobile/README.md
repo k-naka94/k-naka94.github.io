@@ -3,7 +3,7 @@
 Both apps are built from the same app that runs on the website, `../src/good-lies-app`. Nothing is edited twice.
 
 **iPhone, on a Mac:** install Xcode 27 (App Store) and Node 24 (nodejs.org), then run `./iphone.sh`.
-**Android:** install Android Studio and Node 24, then run `./android.sh`.
+**Android:** on GitHub, open Actions, pick **Release Good Lies for Android** and press **Run workflow**. It builds the app, signs it and puts it on the Releases page, and the website's button follows by itself. It needs the `ANDROID_KEY` and `ANDROID_KEY_PASSWORD` secrets, once. `./android.sh` opens the project in Android Studio instead, if you ever want that.
 
 Run the same command again whenever the app changes. On a Mac, close Xcode first.
 
