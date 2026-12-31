@@ -10,8 +10,8 @@ grep -q "versionName \"$version\"" android/app/build.gradle || { echo "The app s
 
 tmp=$(mktemp -d); props=android/keystore.properties; trap 'rm -rf "$tmp" "$props"' EXIT; umask 077
 printf '%s' "$KEY" | base64 -di > "$tmp/key"
-name=$(keytool -list -v -keystore "$tmp/key" -storepass:env KEY_PASSWORD 2>/dev/null | sed -n 's/^Alias name: //p' | head -1)
-[ -n "$name" ] || { echo "The key didn't open. Check that both secrets were pasted whole."; exit 1; }
+name=$(keytool -list -v -keystore "$tmp/key" -storepass:env KEY_PASSWORD 2>/dev/null | sed -n 's/^Alias name: //p' | head -1 || true)
+[ -n "$name" ] || { echo "The key didn't open. Check that ANDROID_KEY was pasted whole, and that ANDROID_KEY_PASSWORD is only the password, without the note in brackets after it."; exit 1; }
 safe=${KEY_PASSWORD//\\/\\\\}
 printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$tmp/key" "$safe" "$name" "$safe" > "$props"
 

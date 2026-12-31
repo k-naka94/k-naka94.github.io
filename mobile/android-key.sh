@@ -27,7 +27,7 @@ while IFS= read -r f; do # a key file starts with one of these marks, whatever i
 done < "$tmp/.list"
 [ -n "$key" ] || stop "There's no signing key in there. Tell Claude the names of the files inside (just the names, never what's in them)."
 say "Found the key: $(basename "$key")"
-echo "Now its password. If you don't know it, look in the text file that came with the key."
+echo "Now its password. It's in the text file that came with the key. Copy only the password, not the note in brackets after it."
 printf 'Paste the password and press Return (nothing will show): '; read -r -s pw; echo
 
 found=$(PW="$pw" openssl pkcs12 -in "$key" -passin env:PW -nokeys -clcerts 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')
