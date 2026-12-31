@@ -1,5 +1,5 @@
 // Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
-const VERSION = '1.3.1'; // the iPhone and Android projects carry the same number
+const VERSION = '1.3.2'; // the iPhone and Android projects carry the same number
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
