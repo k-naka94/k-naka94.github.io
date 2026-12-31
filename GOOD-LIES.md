@@ -44,8 +44,9 @@ To check on the next round:
 
 ## Android only
 
-- [ ] Add the two secrets, once, with `./android-key.sh`
-- [ ] Release 1.3.2 (Run workflow, on the Actions page)
+- [x] Build and sign 1.3.2
+- [ ] Release 1.3.2: drag the file Claude sent onto the release page and press **Publish release**
+- [ ] Only if you want GitHub to build it by itself: add the two secrets, once, with `./android-key.sh`
 - [ ] Check the colored temperature, wind and windsock on the locked screen
 
 ## Apple only
