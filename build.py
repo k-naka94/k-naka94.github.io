@@ -8,6 +8,7 @@ Words and pictures live in content/, the look in src/assets/. Needs nothing but 
 """
 import argparse
 import base64
+import hashlib
 import html
 import json
 import re
@@ -27,6 +28,20 @@ GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/
 APP = json.loads((HERE / "content/darkslide.json").read_text())
 
 e = html.escape
+
+
+def rules(scripts=(), connect="", more=""):
+    """What a page may load and run: our own files, plus the inline scripts given here, by fingerprint. A browser refuses anything else,
+    so code that somehow got into a page would not run. A new outside service has to be added to connect."""
+    ours = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()}'" for s in scripts)
+    return f"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'{ours}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'{connect}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'{more}">\n"""
+
+
+def guard(page, connect=""):
+    """Adds the rules to a finished page that has scripts written inside it."""
+    head = '<meta charset="utf-8">'
+    assert page.count(head) == 1 and not re.search(r"<[^>]+\son\w+=", page)
+    return page.replace(head, head + "\n" + rules(re.findall(r"<script>(.*?)</script>", page, re.S), connect))
 
 
 def day(iso, short=False):
@@ -54,7 +69,7 @@ class Site:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{e(title)}</title>
+{"" if self.preview else rules(connect=" https://api.github.com https://api.web3forms.com" if kind == "good-lies" else "")}<title>{e(title)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="{e(about)}">
 <meta name="theme-color" content="#000000">
@@ -193,18 +208,20 @@ class Site:
         shutil.copytree(app, new)
         (new / "manifest.json").write_text(json.dumps(json.loads((app / "manifest.json").read_text()) | {"id": "/good-lies/app/"}))
         shutil.copytree(app, old, ignore=shutil.ignore_patterns("photos"))
+        weather = " https://api.open-meteo.com https://api.weather.gov"
         page, first = (old / "index.html").read_text(), '<script src="core.js">'
         assert first in page
-        (old / "index.html").write_text(page.replace(first, '<script>window.PHOTOS = "../../good-lies/app/photos/"</script>' + first))
+        (new / "index.html").write_text(guard(page, weather))
+        (old / "index.html").write_text(guard(page.replace(first, '<script>window.PHOTOS = "../../good-lies/app/photos/"</script>' + first), weather))
 
     def gimme(self):
         """The app was called Gimme first. That address sends people on, and an icon saved from it still opens the app."""
         (self.out / "gimme").mkdir(exist_ok=True)
-        (self.out / "gimme/index.html").write_text("""<!DOCTYPE html>
+        (self.out / "gimme/index.html").write_text(guard("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Good Lies</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="../good-lies/">
 <script>location.replace(navigator.standalone||matchMedia('(display-mode:standalone)').matches?'beta/':'../good-lies/')</script></head>
 <body style="background:#000;color:#ddd;font:17px system-ui;padding:40px"><a style="color:inherit" href="../good-lies/">Gimme is now Good Lies</a></body></html>
-""")
+"""))
 
     def build(self):
         shutil.rmtree(self.out, ignore_errors=True)
@@ -224,6 +241,7 @@ class Site:
             self.write("404.html", f"Not here - {NAME}", "This page does not exist.", f'<main id="main" class="open"><div class="wrap"><h1 class="silver">Nothing here.</h1><p class="lead">The page may have moved.</p><a class="go" href="{SITE}/"><span class="tint">Home</span></a></div></main>'.replace('href="/', f'href="{SITE}/'))
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
+            shutil.copy(HERE / "src/robots.txt", self.out / "robots.txt")
             self.gimme()
             self.web_app()  # after the sitemap: people should find the page, not the app behind it
             shutil.copy(HERE / "src/gimme-sw.js", self.out / "gimme/sw.js")

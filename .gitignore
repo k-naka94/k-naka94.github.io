@@ -1,1 +1,16 @@
 __pycache__/
+.DS_Store
+# This repository is public. Keys, passwords, backups and finished apps never go in it
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.p8
+*.mobileprovision
+.env*
+keystore.properties
+*.zip
+*.apk
+*.aab
+good-lies-backup-*.json

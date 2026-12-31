@@ -16,7 +16,7 @@ Tick a box when it's done. New items go at the bottom of their section. Plans fo
 
 - [x] Swipe left to delete a saved round, with Undo (1.2.1)
 
-From the live round at Ridgecrest Executive, December 2026:
+From the first live round:
 
 - [x] Closest course first (1.3)
 - [x] More than one course at a club, and a way to add your own (1.3)
@@ -35,12 +35,13 @@ From the live round at Ridgecrest Executive, December 2026:
 - [x] Tap a score on the scorecard to go to that green and change it (1.3.1)
 - [x] Adding, deleting or undoing a shot later changes the score and putts to match (1.3.1)
 - [x] Yards uphill or downhill to the green, under the wind (1.3.1)
+- [x] A link that isn’t a Good Lies map says so, and the sharing page mentions your first name (on the web now, in the phone apps with the next version)
 
 To check on the next round:
 
 - [ ] The map keeps up with you while you walk
 - [ ] Undo, press and hold, and the scorecard line feel right with a glove on
-- [ ] Ridgecrest Executive yardages match the signs
+- [ ] Yardages match the signs
 
 ## Android only
 

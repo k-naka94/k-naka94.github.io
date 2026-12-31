@@ -39,7 +39,7 @@ function playTab() {
     if (!INDEX) { $('#res').innerHTML = '<p class="dim">Loading the course list</p>'; try { INDEX = await (await fetch('index.json')).json(); } catch (x) { INDEX = []; } }
     const words = $('#q').value.trim().toLowerCase().split(/\s+/), fits = t => words.every(w => t.toLowerCase().includes(w)), mine = COURSES.filter(c => fits(c.name + ' golf course ' + c.city + ' ' + AREAS.find(a => a[0] === c.area)[1])).sort((a, b) => miles(a) - miles(b) || !!a.of - !!b.of), hit = INDEX.filter(r => fits(r[0] + ' golf course ' + r[1] + ' ' + r[2])).sort((x, y) => y[3] - x[3]).slice(0, Math.max(6, 40 - mine.length));
     $('#res').innerHTML = mine.map(courseRow).join('') + hit.map(r => `<button class="row" data-far="${esc(r[0])}"><span><b>${esc(r[0])}</b><small>${esc([r[1], r[2]].filter(Boolean).join(', '))}</small></span><span class="tag">Coming soon</span></button>`).join('') || '<p class="dim">No course by that name.</p>';
-    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">This one isn’t in Good Lies yet. Courses around Boise and Salt Lake City are ready to play.</p><button class="btn" style="margin-top:18px" onclick="closeSheet()">OK</button>`));
+    $$('[data-far]').forEach(b => b.onclick = () => sheet(`<h3>${esc(b.dataset.far)}</h3><p class="dim">This one isn’t in Good Lies yet. Courses around Boise and Salt Lake City are ready to play.</p><button class="btn" style="margin-top:18px" data-shut>OK</button>`));
   };
 }
 const canMat = c => c.full || myMaps(c).length > 0; // from the mat you need at least one hole to look at

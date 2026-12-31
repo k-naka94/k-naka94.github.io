@@ -64,6 +64,13 @@ def picture(url):
         return name, im.size
 
 
+def tidy(url):
+    """A link without the labels other sites add to follow people around."""
+    parts = urllib.parse.urlsplit(url)
+    keep = [q for q in parts.query.split("&") if not re.match(r"(utm_\w+|fbclid|gclid|igsh|igshid|mc_eid)=", q)]
+    return urllib.parse.urlunsplit(parts._replace(query="&".join(keep)))
+
+
 class Post(HTMLParser):
     def __init__(self, body, here):
         super().__init__(convert_charrefs=True)
@@ -89,7 +96,9 @@ class Post(HTMLParser):
             except OSError as x:
                 print("  MISSING", x, original(a["src"]))
                 return
-            self.out.append(f'<img src="/blog/{name}" width="{w}" height="{h}" alt="{html.escape(a.get("alt") or "")}" loading="lazy" decoding="async">')
+            alt = a.get("alt") or ""
+            alt = "" if re.match(r"https?://", alt) else alt        # an address isn't a description, and can say where a picture was saved from
+            self.out.append(f'<img src="/blog/{name}" width="{w}" height="{h}" alt="{html.escape(alt)}" loading="lazy" decoding="async">')
         elif tag == "a":
             href = a.get("href") or ""
             own = re.match(r"https://(?:nelsonoftheshire\.substack\.com|open\.substack\.com/pub/nelsonoftheshire)/p/([a-z0-9-]+)", href)
@@ -100,7 +109,7 @@ class Post(HTMLParser):
             good = href.startswith(("https://", "http://", "mailto:")) and "image-link" not in (a.get("class") or "")
             self.open.append(good)
             if good:
-                self.out.append(f'<a href="{html.escape(href)}">')
+                self.out.append(f'<a href="{html.escape(tidy(href))}">')
         elif tag in KEEP:
             self.out.append(f"<{self.ranks.get(tag, tag)}>")
 
