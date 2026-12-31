@@ -2,7 +2,7 @@
 """Copies the public Substack posts into content/. Run it again after writing a new post, then run build.py.
 
     python3 tools/copy_substack.py            the posts that are not here yet
-    python3 tools/copy_substack.py --again    all of them, for changes made on Substack
+    python3 tools/copy_substack.py --again    all of them, for changes made on Substack, except posts marked "edited"
 
 Substack's own buttons, forms and tracking are left behind: only the writing, its links and its pictures come along.
 Needs Pillow. Pictures already here are not fetched again."""
@@ -144,7 +144,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     posts = {re.sub(r"[^a-z0-9-]", "", p["slug"]): p for p in archive() if p["audience"] == "everyone"}
     for slug, p in posts.items():
-        if (folder / f"{slug}.json").exists() and "--again" not in sys.argv:
+        kept = folder / f"{slug}.json"
+        if kept.exists() and ("--again" not in sys.argv or json.loads(kept.read_text()).get("edited")):        # "edited": changed here on purpose, so Substack's copy never replaces it
             continue
         time.sleep(4)
         body = json.loads(fetch(f"{HOME}/api/v1/posts/{slug}")).get("body_html") or ""
