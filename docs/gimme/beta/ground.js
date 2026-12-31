@@ -29,15 +29,21 @@ const ground = (() => {
     const gone = new Set(c.holes.filter(h => mine.includes(String(h.n))).map(h => h.g)); list = (c.sh || []).map((s, i) => gone.has(i) ? null : shape('swg'[s[0] % 3], unroll(s), i, s[0] > 2, c.isl && c.isl[i] && unroll([0, ...c.isl[i]]))).filter(Boolean);
     mine.forEach(n => list.push(shape('g', geom(c, +n).green, 'm' + n))); list.sort((a, b) => 'wsg'.indexOf(a.k) - 'wsg'.indexOf(b.k));
   }
+  function teeBox(v, d) { // where this hole starts: the same green as the greens, with a soft white light under it
+    const s0 = H.h.shots[0], p = H.edit ? H.edit.p : H.g ? H.L[0] : s0 && s0.p; if (!p) return; const next = H.g ? H.L[1] : (H.h.shots[1] || {}).p || H.h.grn || (yds(H.pos, p) > 15 ? H.pos : null), [x, y] = toS(p), b = next ? toS(next) : [x, y - 1], turn = Math.atan2(b[0] - x, y - b[1]), k = Math.max(1, 20 / (8.5 * v.s)), w = 8.5 * v.s * k, h = 12.5 * v.s * k, r = Math.min(w, h) * .26; if (x < -90 || y < -90 || x > phone.clientWidth + 90 || y > phone.clientHeight + 90) return;   // never smaller than you can see
+    cx.save(); cx.setTransform(d, 0, 0, d, d * x, d * y); cx.rotate(turn); const box = new Path2D(); box.roundRect ? box.roundRect(-w / 2, -h / 2, w, h, r) : box.rect(-w / 2, -h / 2, w, h); cx.lineJoin = 'round'; cx.strokeStyle = '#fff';
+    for (const [wide, a] of [[26, .05], [19, .07], [13, .1], [8, .15], [4.5, .24]]) { cx.globalAlpha = a; cx.lineWidth = wide; cx.stroke(box); }
+    const f = cx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); f.addColorStop(0, 'rgb(84,154,108)'); f.addColorStop(1, 'rgb(38,96,65)'); cx.globalAlpha = 1; cx.fillStyle = f; cx.fill(box); cx.lineWidth = 1.8; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.stroke(box); cx.restore();
+  }
   function draw(v) {
     if (!H) return; load(H.c); const W = phone.clientWidth, Ht = phone.clientHeight, d = Math.min(devicePixelRatio || 1, 3); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(Ht * d)) { cv.width = Math.round(W * d); cv.height = Math.round(Ht * d); } dpr = d;
-    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); if (!list.length) return;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); if (!list.length) return teeBox(v, d);
     const h = H.c.holes.find(x => x.n === H.h.n) || {}, here = new Set([h.g, ...(h.z || []), 'm' + H.h.n]), C = Math.cos(v.ang), N = Math.sin(v.ang), s = v.s, near = clamp((s - 1.6) / 2.8, 0, 1);   // near: 0 with the whole hole on screen, 1 up at the green
     const local = (x, y) => [(x * C - y * N) / s, (-x * N - y * C) / s];   // a step on the screen, in this map's metres
     cx.lineJoin = 'round'; { const im = H.c.img, q = [[im.x, im.y], [im.x + im.w, im.y], [im.x + im.w, im.y - im.h], [im.x, im.y - im.h]].map(toS); cx.save(); cx.setTransform(d, 0, 0, d, 0, 0); cx.beginPath(); q.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.clip(); }   // nothing past the edge of the photo
     for (const z of list) {
       const [x, y] = toS(z.c), reach = z.R * s + 12; if (x < -reach || y < -reach || x > W + reach || y > Ht + reach) continue;
-      const L = LOOKS[z.k], a = here.has(z.i) ? 1 : .55;
+      const L = LOOKS[z.k], a = here.has(z.i) ? 1 : .55; if (!H.g && z.k === 'g' && a < 1) continue;   // drawing a hole yourself: no other greens in the way
       cx.setTransform(d * s * C, -d * s * N, -d * s * N, -d * s * C, d * x, d * y);
       if (z.quiet) { cx.globalAlpha = a * .16; cx.fillStyle = L.line[0]; cx.fill(z.path); cx.globalAlpha = a * .4; cx.strokeStyle = L.line[0]; cx.lineWidth = 1 / s; cx.stroke(z.path); continue; }   // the map lists it, but the photo shows grass, trees or a dry bed
       if (!z.pic) shade(z);
@@ -47,7 +53,7 @@ const ground = (() => {
       const o = L.lip ? local(Math.min(z.r * .16, .5) * s, Math.min(z.r * .16, .5) * s) : [0, 0]; cx.globalAlpha = a * L.soft[1] * (z.k === 'g' ? mix(.55, 1, near) : 1); cx.drawImage(z.pic, o[0] - z.pw / 2, o[1] - z.ph / 2, z.pw, z.ph); cx.restore();
       cx.globalAlpha = a * mix(L.line[3], L.line[4], near); cx.strokeStyle = L.line[0]; cx.lineWidth = mix(L.line[1], L.line[2], near) / s; cx.stroke(z.path);
     }
-    cx.restore(); cx.globalAlpha = 1;
+    cx.restore(); cx.globalAlpha = 1; teeBox(v, d);
   }
   return { draw, looks: LOOKS };
 })();

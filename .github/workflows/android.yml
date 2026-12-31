@@ -30,4 +30,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.build.outputs.version }}
-        run: gh release create "good-lies-$V" "mobile/out/Good.Lies.$V.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Good Lies $V for Android" --notes-file mobile/android/whats-new.md
+        run: |
+          tag="good-lies-$V" app="mobile/out/Good.Lies.$V.apk" title="Good Lies $V for Android" notes=mobile/android/whats-new.md
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then # someone made the page already, so the app goes on it
+            gh release upload "$tag" "$app" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --title "$title" --notes-file "$notes" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$app" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file "$notes"
+          fi

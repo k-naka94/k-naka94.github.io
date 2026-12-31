@@ -1,5 +1,5 @@
 // Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
-const VERSION = '1.2.1'; // the iPhone and Android projects carry the same number
+const VERSION = '1.3'; // the iPhone and Android projects carry the same number
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ const ico = {
   ask: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4 21 19.500H3z"/><path d="M12 10v4.200M12 16.800h.01"/></svg>', ok: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>',
   sand: '<svg class="i" viewBox="0 0 24 24"><path d="M3 14c3 5 15 5 18 0-3 1.500-6-1-9 0s-6 1.500-9 0z"/><circle cx="12" cy="8.500" r="3"/></svg>', trees: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21v-5M12 3 6.500 10H9l-3.500 6h13L15 10h2.500z"/></svg>', water: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0c0-3 2-5.800 5.500-10z"/></svg>', lost: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
   brush: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20.500V11M12 15 7.500 9.500M12 13.500 16.500 8M5.500 20.500 4 13M18.500 20.500 20 13M3 20.500h18M12 11V5"/></svg>', ob: '<svg class="i" viewBox="0 0 24 24"><path d="M6 21V5M18 21V5M6 9h12M6 14h12"/></svg>', top: '<svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.500"/><path d="M3 20h18M13.500 13.500c2-2 4.500-2 6.500 0M14 9l5-5"/></svg>',
-  again: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.200 5.100M5 18.500V13.500h5"/></svg>', back: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>', pin: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21c4-5 6.500-8 6.500-11.500a6.500 6.500 0 0 0-13 0C5.500 13 8 16 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></svg>',
+  undo: '<svg class="i" viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14"/><path d="M4.500 9.500H14a5.500 5.500 0 0 1 0 11H9.500"/></svg>', again: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.200 5.100M5 18.500V13.500h5"/></svg>', back: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>', pin: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21c4-5 6.500-8 6.500-11.500a6.500 6.500 0 0 0-13 0C5.500 13 8 16 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></svg>',
   book: '<svg class="i" viewBox="0 0 24 24"><path d="M6 3.500h11.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM8 3.500v17M11 8h3.500M11 12h3.500"/></svg>',
   salt: '<svg class="i" viewBox="0 0 24 24"><path d="M8 9h8l1.500 12h-11zM8.500 9a3.500 3.500 0 0 1 7 0"/><path d="M11 6.500h.01M13 6.500h.01"/></svg>'
 };
@@ -45,6 +45,11 @@ const KEY = 'gimme1';
 let S = null, COURSES = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (window.NATIVE) NATIVE.keep(); }; // NATIVE: only in the iPhone and Android apps
 const course = id => COURSES.find(c => c.id === id);
+const nHoles = c => c.full ? c.holes.length : (S.nh || {})[c.id] || c.n || 18; // nine means nine. On a course without a map you can say so yourself
+const cleanOwn = l => (Array.isArray(l) ? l : []).filter(o => o && COURSES.some(c => c.id === o.of && !c.of) && plainName(o.part)).map(o => { const n = clamp(Math.round(+o.n) || 9, 1, 36), part = plainName(o.part); return { id: ownId(o.of, n, part), of: o.of, n, part }; });
+function withOwn(list = S.own) { // courses you added at a club that has more than one. They borrow the club's photo
+  COURSES = COURSES.filter(c => !c.mine).flatMap(c => [c, ...(list || []).filter(o => o.of === c.id).map(o => ({ id: o.id, of: o.of, part: o.part, name: `${c.name} ${o.part}`, city: c.city, mi: c.mi, area: c.area, ll: c.ll, el: c.el, img: c.img, pic: c.pic || c.id, holes: [], tees: [], full: false, n: o.n, mk: { i: (c.name[0] + o.part[0]).toUpperCase(), g: [] }, mine: true }))]);
+}
 const BAG = [['dr', 'Driver', 230, 280, 1], ['3w', '3 wood', 215, 260], ['3h', '3 hybrid', 190, 220], ['4i', '4 iron', 195, 215, 1], ['5i', '5 iron', 185, 200], ['6i', '6 iron', 175, 185], ['7i', '7 iron', 160, 175], ['8i', '8 iron', 150, 160], ['9i', '9 iron', 135, 145], ['pw', 'PW', 125, 135], ['48', '48°', 120, 130], ['50', '50°', 90, 115], ['54', '54°', 70, 100], ['58', '58°', 5, 70]]
   .map(([id, name, lo, hi, trouble]) => ({ id, name, lo, hi, trouble: !!trouble, mu: id === '58' ? 62 : (lo + hi) / 2, n: 0, k: 10 }));
 BAG.find(b => b.id === '4i').mu = 200;
@@ -62,7 +67,7 @@ const plays = (d, b, c = condNow()) => d / (airX(c) * windX(c, b));
 let HILLS = {}; // course: a grid of heights in quarter feet, two letters a square
 function height(c, p) { // feet, relative to the lowest spot on the course
   const g = c && HILLS[c.pic || c.id]; if (!g || !p) return null; if (!g.v) { g.v = new Float32Array(g.w * g.h); for (let i = 0; i < g.v.length; i++) g.v[i] = ((g.d.charCodeAt(i * 2) - 35) * 90 + g.d.charCodeAt(i * 2 + 1) - 35) / 4; }
-  const x = clamp((p[0] - g.x) / g.s, 0, g.w - 1.001), y = clamp((p[1] - g.y) / g.s, 0, g.h - 1.001), i = x | 0, j = y | 0, a = x - i, b = y - j, at = (i, j) => g.v[j * g.w + i]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  if (p[0] < g.x - 40 || p[1] < g.y - 40 || p[0] > g.x + g.w * g.s + 20 || p[1] > g.y + g.h * g.s + 20) return null; const x = clamp((p[0] - g.x) / g.s, 0, g.w - 1.001), y = clamp((p[1] - g.y) / g.s, 0, g.h - 1.001), i = x | 0, j = y | 0, a = x - i, b = y - j, at = (i, j) => g.v[j * g.w + i]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
 }
 function nearHills(c, P) { // just the squares around one hole, for the locked screen
   const g = HILLS[c.pic || c.id]; if (!g) return null; const X = P.map(p => (p[0] - g.x) / g.s), Y = P.map(p => (p[1] - g.y) / g.s), i0 = clamp(Math.floor(Math.min(...X)) - 5, 0, g.w - 2), i1 = clamp(Math.ceil(Math.max(...X)) + 5, i0 + 1, g.w - 1), j0 = clamp(Math.floor(Math.min(...Y)) - 5, 0, g.h - 2), j1 = clamp(Math.ceil(Math.max(...Y)) + 5, j0 + 1, g.h - 1);
@@ -100,9 +105,9 @@ function geom(c, n) { // map data, plus anything you mapped or fixed yourself
   const own = (S.maps[c.id] || {})[n], h = c.holes.find(x => x.n === n);
   if (own && own.tee && own.green) {
     const g = own.green, ring = [...Array(18)].map((_, i) => [g[0] + 11 * Math.cos(i / 9 * Math.PI), g[1] + 13 * Math.sin(i / 9 * Math.PI)]);
-    return { n, par: own.par, hcp: 0, line: [own.tee, ...(own.mid || []), g], green: ring, hz: [], own: true };
+    return { n, par: own.par, hcp: (h && h.hcp) || (c.hcps || [])[n - 1] || 0, line: [own.tee, ...(own.mid || []), g], green: ring, hz: [], own: true };
   }
-  if (!h) return null;
+  if (!h || (S.redo || {})[c.id + ':' + n]) return null; // redo: you said you'd rather map this one yourself
   if (!h.P) { h.P = { n, par: h.par, hcp: h.hcp, line: pts(h.line), green: h.g === undefined ? [] : unroll(c.sh[h.g]), hz: h.z.map(i => ({ w: c.sh[i][0] % 3 === 1, p: unroll(c.sh[i]), dry: c.isl && c.isl[i] ? unroll([0, ...c.isl[i]]) : null })) }; if (!h.P.green.length) { const g = h.P.line.at(-1); h.P.green = [...Array(14)].map((_, i) => [g[0] + 11 * Math.cos(i / 7 * Math.PI), g[1] + 12 * Math.sin(i / 7 * Math.PI)]); } if (!inside(mid(h.P.green), h.P.green)) h.P.green.c = heart(h.P.green); h.P.line[h.P.line.length - 1] = mid(h.P.green); const t = (S.tees || {})[c.id + ':' + n]; if (t) h.P.line[0] = t.slice(); }
   return h.P;
 }
@@ -111,10 +116,10 @@ function mappedTee(c) { // whichever set of tees the map's hole lines agree with
   return c.mt;
 }
 function yardage(c, n, teeId) { // blend when map and card agree; ask when they don't
-  const g = geom(c, n); if (!g) return null;
-  const map = lineYds(g.line), t = c.tees.find(x => x.id === teeId), card = t && t.y[n - 1], fix = (S.fix[c.id] || {})[n];
+  const g = geom(c, n), t = c.tees.find(x => x.id === teeId), card = t && t.y[n - 1], fix = (S.fix[c.id] || {})[n]; if (!g) return card ? { map: 0, card, base: card, flag: false, how: 'card' } : null; // no map yet, but the scorecard is known
+  const map = lineYds(g.line);
   const out = { map: Math.round(map), card: card || 0, flag: false, how: 'map' };
-  if (!card || g.own) { out.base = map; return out; }
+  if (!card || (g.own && Math.abs(card - map) > 60)) { out.base = map; return out; } if (g.own) { out.base = card; out.how = 'card'; return out; } // you stood on that tee, so the scorecard's number fits it
   const from = mappedTee(c), drawn = from ? from.y[n - 1] : card;   // the tees the map was drawn from
   if (fix === 'map') { out.base = map; return out; }
   if (Math.abs(card - map) <= 10) { out.base = card * .6 + map * .4; out.how = 'blend'; return out; }
@@ -124,6 +129,7 @@ function yardage(c, n, teeId) { // blend when map and card agree; ask when they 
 const holeLen = (c, n, teeId) => { const y = yardage(c, n, teeId); return y ? y.how === 'map' ? y.map : y.card : 0; }; // the hole's one fixed length: what the scorecard prints for your tees
 const TEES = { black: '#0b0d0e', blue: '#5b9bf0', white: '#ffffff', yellow: '#f4d64e', gold: '#dba63a', red: '#f0635a', green: '#58b878', silver: '#c2c9cc', orange: '#f39a4a', grey: '#98a1a4', copper: '#cf8455', bronze: '#b98a5a', purple: '#a883e0' };
 const teeInk = id => { const k = id.split('-').filter(x => TEES[x]); return k.map(x => TEES[x]); }, teeDot = id => { const k = teeInk(id); return k.length ? `<i class="td" style="background:${k[1] ? `linear-gradient(115deg,${k[0]} 50%,${k[1]} 50%)` : k[0]}"></i>` : ''; };
+const parOf = (c, n) => { const g = geom(c, n), h = c.holes.find(x => x.n === n); return g ? g.par : (c.pars || [])[n - 1] || (h ? h.par : 0); };
 const teeName = (c, id) => (c.tees.find(t => t.id === id) || {}).name;
 function teeSpot(c, n, teeId) { // where this tee box really is: where you put it, or where the photo shows it
   const mine = ((S.spots || {})[c.id + ':' + n] || {})[teeId], h = c.holes.find(x => x.n === n); return mine || (h && h.tp && h.tp[teeId]) || null;
@@ -134,7 +140,7 @@ function playLine(c, n, teeId) {
 }
 function slideTee(c, n, teeId) { // slide the tee along the hole so it matches the tees you picked
   const g = geom(c, n), y = yardage(c, n, teeId); if (!g) return null;
-  let L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD; if (y.how === 'map') return L;
+  let L = g.line.map(p => p.slice()), diff = (y.base - lineYds(L)) / YD; if (y.how === 'map' || g.own) return L;
   if (diff > 0) { const [a, b] = L, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; L[0] = [a[0] - (b[0] - a[0]) / len * diff, a[1] - (b[1] - a[1]) / len * diff]; return L; }
   let go = Math.min(-diff, lineYds(L) / YD * .7);   // forward tees: walk up the hole, past its first bend if need be
   while (go > 0) { const [a, b] = L, len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (go < len || L.length < 3) { const k = Math.min(.95, go / (len || 1)); L[0] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; break; } go -= len; L.shift(); }
@@ -253,4 +259,7 @@ function seedShots() { // where the sample golfer's shots finished, worked back 
 }
 function blank() { S = { v: 1, me: { name: '', hcp: 10, tee: 'white', vs: 'hcp' }, couch: 'auto', cond: { t: 72, w: 4, d: 305, h: 35, live: !window.claude }, bag: JSON.parse(JSON.stringify(BAG)), rounds: [], sessions: [], free: [], maps: {}, fix: {}, active: null, warm: null }; }
 const KEEP = 120; // days a deleted round can still be brought back
-function tidy() { S.cond.live = !window.claude; S.rate = S.rate || {}; if (S.me.pic && !/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(S.me.pic)) delete S.me.pic; S.spots = S.spots || {}; if (S.active) S.active.holes.forEach(h => { if (h.tr) { if (h.shots[1] && !h.shots[1].r) { h.shots[1].r = h.tr.k; h.shots[1].side = h.tr.side; } delete h.tr; } }); S.free = S.free || []; S.trash = (S.trash || []).filter(x => Date.now() - x.at < KEEP * 864e5); S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }
+function trimRound() { // a nine that was started as eighteen gives the empty back nine back
+  const a = S.active, c = course(a.cid), n = c && nHoles(c); if (!c || c.full || a.holes.length <= n || a.kind === 'range' || a.holes.slice(n).some(h => h.fin || h.shots.length > 1)) return; a.holes.length = n; a.i = Math.min(a.i, n - 1); if (a.now >= n) a.now = n - 1;
+}
+function tidy() { S.cond.live = !window.claude; S.rate = S.rate || {}; if (S.me.pic && !/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(S.me.pic)) delete S.me.pic; S.spots = S.spots || {}; S.nh = S.nh || {}; S.redo = S.redo || {}; S.own = cleanOwn(S.own); withOwn(); if (S.active) trimRound(); if (S.active) S.active.holes.forEach(h => { if (h.tr) { if (h.shots[1] && !h.shots[1].r) { h.shots[1].r = h.tr.k; h.shots[1].side = h.tr.side; } delete h.tr; } }); S.free = S.free || []; S.trash = (S.trash || []).filter(x => Date.now() - x.at < KEEP * 864e5); S.said = S.said || {}; S.words = S.words || {}; S.fixes = S.fixes || {}; S.seen = S.seen || {}; if (S.couch === true) S.couch = 'auto'; S.rounds = S.rounds.filter(r => !(/^r\d{1,2}$/.test(r.id) && r.holes.some(h => h.par < 0))); S.rounds.forEach(r => r.holes.forEach(h => h.par = Math.abs(h.par))); S.sessions.forEach(x => x.drills.forEach(d => d.rate = clamp(d.rate || 0, 0, 2))); }

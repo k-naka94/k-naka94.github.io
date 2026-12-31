@@ -18,46 +18,52 @@ function agree(fin, sh, k, was) { // a hole that is already scored keeps its sco
 /* ---------- the bottom row: score on the left, this shot and the zoom on the right ---------- */
 function row() {
   const b = $('#rt'), x = $('#ex'); if (!b || !H) return; const { h, g } = H, n = h.shots.length - 1, k = cur(), s = h.shots[k], out = !!H.cam, on = g && s && k > 0 && inside(s.p, g.green), hit = hitting(h);
-  const sn = k > 0 && !on ? seen(k) : null, z = H.rv ? out : n > 0 ? H.mode === 'whole' : H.mode === 'auto';
-  b.innerHTML = (k > 0 ? `<button class="pill glass p" id="shot" aria-label="Shot ${k}, ${cs(s.club)}, ${gap(h.shots, k)} yards. Change the club"><small>${H.rv ? `${k} of ${n}` : k === 1 ? 'Tee shot' : 'Shot ' + k}</small><b>${cs(s.club)}</b><b class="num">${gap(h.shots, k)}</b></button>${g && !on ? `<button class="res glass p${s.r ? (s.r === 'fw' ? ' good' : ' bad') : sn && (sn.k === 'sand' || sn.k === 'water') ? ' hint' : ''}" id="tres" aria-label="${s.r ? 'Finished: ' + TR[s.r][0] + '. Change' : 'Where did it finish?'}">${ico[s.r ? TR[s.r][1] : 'ask']}</button>` : ''}`
-      : g ? `<button class="pill glass p" id="ret">${ico.again}<b>Re-tee</b>${hit > 1 ? `<small>hitting ${hit}</small>` : ''}</button>` : '')
-    + (g ? `<button class="res glass p" id="fitb" aria-label="${z ? 'Zoom in' : 'Zoom out'}">${z ? ico.zin : ico.zout}</button>` : '');
-  x.innerHTML = !out || H.panel ? '' : `${g && !H.rv && n === 0 ? `<button class="pill glass p" id="mvt">${ico.pin}Update tee location</button>` : ''}<button class="pill glass p" id="rtn">${ico.back}Return to ${H.rv ? 'shot' : n > 0 ? 'ball' : 'tee'}</button>`; // the map has been moved: one tap brings it back
-  const go = (i, f) => { const e = $(i); if (e) e.onclick = f; };
-  go('#rtn', () => { H.cam = null; fold(); row(); fit(); }); const shut = () => { fold(); row(); }; go('#shot', () => H.panel === 'club' ? shut() : clubPanel()); go('#tres', () => H.panel === 'res' ? shut() : resPanel()); go('#ret', () => H.panel === 'ret' ? shut() : reteePanel()); go('#mvt', editTee);
+  const sn = k > 0 && !on ? seen(k) : null, z = H.rv ? out : n > 0 ? H.mode === 'whole' : H.mode === 'auto', name = s && (s.pt ? 'Putt' : cs(s.club));
+  $('#un').innerHTML = (h.log || []).length && !H.rv ? `<button class="res glass p" id="undo" aria-label="Undo ${h.log.at(-1)[0].toLowerCase()}">${ico.undo}</button>` : '';
+  b.innerHTML = k > 0 ? `<button class="pill glass p" id="shot" aria-label="Shot ${k}, ${name}, ${gap(h.shots, k)} yards. Change the club"><small>${H.rv ? `${k} of ${n}` : k === 1 ? 'Tee shot' : 'Shot ' + k}</small><b>${name}</b><b class="num">${gap(h.shots, k)}</b></button>${g && !on ? `<button class="res glass p${s.r ? (s.r === 'fw' ? ' good' : ' bad') : sn && (sn.k === 'sand' || sn.k === 'water') ? ' hint' : ''}" id="tres" aria-label="${s.r ? 'Finished: ' + TR[s.r][0] + '. Change' : 'Where did it finish?'}">${ico[s.r ? TR[s.r][1] : 'ask']}</button>` : ''}`
+    : g ? `<button class="pill glass p" id="ret">${ico.again}<b>Re-tee</b>${hit > 1 ? `<small>hitting ${hit}</small>` : ''}</button>` : '';
+  x.innerHTML = H.panel ? '' : `${!g && !h.fin ? `<button class="pill glass p" id="scn">${ico.ok}Finish hole</button>` : ''}${out && g && !H.rv && n === 0 ? `<button class="pill glass p" id="mvt">${ico.pin}Update tee location</button>` : ''}${out ? `<button class="pill glass p" id="rtn">${ico.back}Return to ${H.rv ? 'shot' : 'me'}</button>` : ''}${g ? `<button class="res glass p" id="fitb" aria-label="${z ? 'Zoom in' : 'Zoom out'}">${z ? ico.zin : ico.zout}</button>` : ''}`; // the map has been moved: one tap brings it back
+  const go = (i, f) => { const e = $(i); if (e) e.onclick = f; }, shut = () => { fold(); row(); };
+  go('#scn', () => finishSheet()); go('#undo', undo); go('#rtn', () => { H.cam = null; if (H.mode === 'green') H.mode = 'auto'; fold(); row(); fit(); }); go('#shot', () => H.panel === 'club' ? shut() : clubPanel()); go('#tres', () => H.panel === 'res' ? shut() : resPanel()); go('#ret', () => H.panel === 'ret' ? shut() : reteePanel()); go('#mvt', editTee);
   go('#fitb', () => { const was = H.cam; H.cam = null; if (!was) H.mode = H.mode !== 'auto' ? 'auto' : n > 0 && !H.rv ? 'whole' : 'green'; row(); fit(); });
 }
-function fold() { if (!H) return; clearTimeout(H.pt); H.panel = null; const b = $('#clubs'); if (b) b.innerHTML = ''; }
-function panel(kind, html) { clearTimeout(H.pt); H.panel = kind; if ($('#ex')) $('#ex').innerHTML = ''; $('#clubs').innerHTML = `<div class="pan glass p">${html}</div>`; }
+function fold() { if (!H) return; clearTimeout(H.pt); H.panel = null; const b = $('#clubs'); if (b) b.innerHTML = ''; seat(); }
+function panel(kind, html) { clearTimeout(H.pt); H.panel = kind; if ($('#ex')) $('#ex').innerHTML = ''; $('#clubs').innerHTML = `<div class="pan glass p">${html}</div>`; seat(); }
 function clubPanel(auto) { // comes up by itself after you mark a ball. Tap the shot in the bottom row to bring it back
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const d = gap(h.shots, k);
   panel('club', `<p><b>${k === 1 ? 'Tee shot' : 'Shot ' + k}, ${d} yards</b><span>${auto ? 'Right club?' : 'What did you hit?'}</span></p>${clubGrid(s.club)}`);
-  $$('#clubs [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; delete s.q; agree(h.fin, h.shots, k, s.r); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${d} yards`); });
+  $$('#clubs [data-k]').forEach(b => b.onclick = () => { if (s.club !== b.dataset.k || s.q) snap('Club change'); s.club = b.dataset.k; delete s.q; delete s.pt; agree(h.fin, h.shots, k, s.r); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${d} yards`); });
   if (auto) { const me = H; H.pt = setTimeout(() => { if (H === me && H.panel === 'club') { fold(); row(); } }, 20000); }
 }
 function resPanel() { // where any shot finished
-  const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const last = k === 1 && h.shots.length === 2 && !H.rv && !h.fin;
-  panel('res', `<p><b>Where did it finish?</b><span>${cs(s.club)}, ${gap(h.shots, k)}</span></p>${resGrid(TR, s.r, true)}${last ? `<button class="btn" id="rt2">${ico.again}Re-tee instead</button>` : ''}`);
-  $$('#clubs [data-tr]').forEach(b => b.onclick = () => { const was = s.r, sn = seen(k), v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = sn ? sn.side : 'R'; } agree(h.fin, h.shots, k, was); save(); fold(); row(); drawHole(); if (s.r && costs(s.r)) toast(h.fin ? 'Noted. The score for this hole stays as you entered it.' : 'One stroke added. Drop there and play on.'); });
-  if (last) $('#rt2').onclick = reteePanel;
+  const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const again = !H.rv && !h.fin && H.g;
+  panel('res', `<p><b>Where did it finish?</b><span>${s.pt ? 'Putt' : cs(s.club)}, ${gap(h.shots, k)}</span></p>${resGrid(TR, s.r, true)}${again ? `<button class="btn" id="rt2">${ico.again}Re-tee</button>` : ''}`);
+  $$('#clubs [data-tr]').forEach(b => b.onclick = () => { snap('Result'); const was = s.r, sn = seen(k), v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = sn ? sn.side : 'R'; } agree(h.fin, h.shots, k, was); save(); fold(); row(); drawHole(); if (s.r && costs(s.r)) toast(h.fin ? 'Noted. The score for this hole stays as you entered it.' : 'One stroke added. Drop there and play on.'); });
+  if (again) $('#rt2').onclick = askReset;
 }
 
 /* ---------- another ball off the tee ---------- */
+function askReset() { // shots are marked already, so going back to the tee takes them off. It asks first
+  const { h } = H, n = h.shots.length - 1; panel('ret', `<p><b>Are you sure you want to reset this hole to the tee?</b></p><p class="dim">${n === 1 ? 'The ball you marked comes' : `The ${n} balls you marked come`} off the map. Undo brings ${n === 1 ? 'it' : 'them'} back.</p><div class="two2"><button class="btn go" id="r1">Reset to the tee</button><button class="btn" id="r0">Keep playing</button></div>`);
+  $('#r0').onclick = () => { fold(); row(); }; $('#r1').onclick = () => { const m = h.shots[1], sn = seen(1); snap('Reset'); h.lost = { club: m.club, d: gap(h.shots, 1), k: m.r || (sn && sn.k !== 'fw' ? sn.k : null), side: sn ? sn.side : '' }; h.shots = [h.shots[0]]; toTee(); save(); hud(); fit(); reteePanel(); };
+}
+function toTee() { // the map and the numbers go back to the tee, and stay there until you do or until you mark the next ball
+  const { h } = H; delete h.aim; h.at = h.shots[0].p.slice(); H.pos = h.at.slice(); if (!H.couch && H.a.kind !== 'range') { h.hold = 1; if (H.me) settle(H.me); } H.aim = H.held = H.cam = null; H.mode = 'auto';
+}
 function reteePanel() {
-  const { h, g, pos } = H, m = h.shots[1], sn = m && seen(1); let why = m ? m.r || (sn && sn.k !== 'fw' ? sn.k : null) : null; const next = hitting(h) + 2;
+  const { h, g } = H, m = h.lost, next = hitting(h) + 2; let why = m ? m.k : null;
   const body = () => {
-    panel('ret', `<p><b>What went wrong?</b><span>${m ? `${cs(m.club)}, ${gap(h.shots, 1)}` : 'That tee shot'}</span></p>${resGrid(WHY, why)}<div class="two2"><button class="btn go" id="r1">Re-tee<small>Hitting ${next}</small></button><button class="btn" id="r0">Breakfast ball<small>No strokes</small></button></div>`);
+    panel('ret', `<p><b>What went wrong?</b><span>${m ? `${cs(m.club)}, ${m.d}` : 'That tee shot'}</span></p>${resGrid(WHY, why)}<div class="two2"><button class="btn go" id="r1">Re-tee<small>Hitting ${next}</small></button><button class="btn" id="r0">Breakfast ball<small>No strokes</small></button></div>`);
     $$('#clubs [data-tr]').forEach(b => b.onclick = () => { why = why === b.dataset.tr ? null : b.dataset.tr; body(); }); $('#r1').onclick = () => done(false); $('#r0').onclick = () => done(true);
   };
   const done = free => {
-    const T = H.L[0], aim = H.aim || H.auto || mid(g.green), guess = pickClub(playsTo(H.c, T, aim), true).id; (h.re = h.re || []).push({ k: why, free, club: m ? m.club : guess, d: m ? gap(h.shots, 1) : 0, side: why === 'L' || why === 'R' ? why : sn ? sn.side : '' });
-    delete h.aim; if (m) { h.shots = [h.shots[0]]; if (H.couch || H.a.kind === 'range') H.pos = h.shots[0].p.slice(); h.at = H.pos; }
-    H.aim = H.held = H.cam = null; H.mode = 'auto'; save(); fold(); hud(); fit(); toast(free ? 'Breakfast ball. It’s in your stats, not your score.' : `Two strokes added. You’re hitting ${hitting(h)}.`);
+    const T = H.L[0], aim = H.aim || H.auto || mid(g.green), guess = pickClub(playsTo(H.c, T, aim), true).id; snap(free ? 'Breakfast ball' : 'Re-tee'); (h.re = h.re || []).push({ k: why, free, club: m ? m.club : guess, d: m ? m.d : 0, side: why === 'L' || why === 'R' ? why : m ? m.side : '' });
+    delete h.lost; toTee(); save(); fold(); hud(); fit(); toast(free ? 'Breakfast ball. It’s in your stats, not your score.' : `Two strokes added. You’re hitting ${hitting(h)}.`);
   }; body();
 }
 
 /* ---------- back and forward through the round, one shot at a time ---------- */
-function look(k) { fold(); H.rv = k; H.cam = H.aim = null; H.mode = 'auto'; hud(); fit(true, 620); }
+function look(k) { fold(); if (!S.seen.drag) { S.seen.drag = 1; save(); toast('Drag a marker if it’s in the wrong spot.'); } H.rv = k; H.cam = H.aim = null; H.mode = 'auto'; hud(); fit(true, 620); }
 function goHole(i, dir) { openHole(i, dir); const n = H.h.shots.length - 1; if (dir && n > 0 && (dir < 0 || H.h.fin)) look(dir < 0 ? n : 1); }
 function step(dir) {
   const { a, h } = H, n = h.shots.length - 1, i = a.i, end = a.holes.length - 1;
@@ -85,10 +91,10 @@ function leaveEdit(p, words) {
 }
 
 /* ---------- every shot, written down ---------- */
-const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } for (const k of ['q', 'a', 'x', 'u', 'g']) if (s[k]) o[k] = s[k]; return o; }); // q: club not confirmed, a: target, x: air and wind, u: yards uphill, g: spot is only rough
+const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } for (const k of ['q', 'a', 'x', 'u', 'g', 'pt']) if (s[k]) o[k] = s[k]; return o; }); // q: club not confirmed, a: target, x: air and wind, u: yards uphill, g: spot is only rough
 function shotRows(h, only = () => true) { // one hole. h: n, par, sh, re, plus score and putts once it is finished. only: which clubs to show
   const sh = h.sh || [], out = (h.re || []).map((x, j) => !only(x.club) ? '' : `<button class="sr" data-re="${h.i}:${j}"><i>${ico.again}</i><b>${cs(x.club)}</b><span>${x.free ? 'Breakfast ball' : 'Re-teed, +2'}${x.k ? ', ' + WHY[x.k][0].toLowerCase() : ''}</span><b class="num">${x.d || ''}</b></button>`);
-  sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${gap(sh, j + 1)}</b></button>`));
+  sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${s.pt ? 'Putt' : cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${gap(sh, j + 1)}</b></button>`));
   if (!sh.length && h.tc && only(h.tc)) out.push(`<div class="sr old"><i class="num">1</i><b>${cs(h.tc)}</b><span>${{ F: 'Fairway', L: 'Left', R: 'Right' }[h.tee] || ''}</span><b class="num">${h.td || ''}</b></div>`);
   return out.join('');
 }
@@ -99,11 +105,11 @@ function wireShots(get, then) { // get(i): the hole's shots, re-tees and saved n
   $$('[data-re]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.re.split(':').map(Number); reSheet({ ...get(i), j }, then); });
 }
 function shotSheet(o, then) { // o: n, sh, fin, k
-  const s = o.sh[o.k]; let sure = 0; const body = () => {
+  const s = o.sh[o.k], keep = () => { if (o.own && H && H.a === S.active) snap('Shot change', o.own); }; let sure = 0; const body = () => {
     const y = sheetEl.scrollTop; sheet(`<h3>Hole ${o.n}, ${o.k === 1 ? 'tee shot' : 'shot ' + o.k}</h3><p class="dim">${gap(o.sh, o.k)} yards.${o.fin ? ' The score for this hole stays as you entered it.' : ''}</p><p class="lbl">Club</p>${clubGrid(s.club)}<p class="lbl">Where it finished</p>${resGrid(TR, s.r, !o.fin)}<button class="btn go" id="ok" style="margin-top:20px">Done</button><button class="ln red" id="rm">Delete this shot</button>`, () => {
-      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { s.club = b.dataset.k; delete s.q; agree(o.fin, o.sh, o.k, s.r); save(); body(); });
-      $$('#sheet [data-tr]').forEach(b => b.onclick = () => { const was = s.r, v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = v === 'L' || v === 'R' ? v : s.side || 'R'; } agree(o.fin, o.sh, o.k, was); save(); body(); });
-      $('#ok').onclick = then; $('#rm').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete it'; return; } const was = s.r; o.sh.splice(o.k, 1); if (o.fin && costs(was)) o.fin.pen = Math.max(0, o.fin.pen - 1); if (o.fin && o.k === 1 && o.sh[1]) agree(o.fin, o.sh, 1, o.sh[1].r); if (H && H.h.shots === o.sh) { H.rv = null; const q = o.sh.at(-1); if (q && H.couch) { H.pos = q.p.slice(); H.h.at = H.pos; } } save(); then(); };
+      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { keep(); s.club = b.dataset.k; delete s.q; delete s.pt; agree(o.fin, o.sh, o.k, s.r); save(); body(); });
+      $$('#sheet [data-tr]').forEach(b => b.onclick = () => { keep(); const was = s.r, v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = v === 'L' || v === 'R' ? v : s.side || 'R'; } agree(o.fin, o.sh, o.k, was); save(); body(); });
+      $('#ok').onclick = then; $('#rm').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete it'; return; } keep(); const was = s.r; o.sh.splice(o.k, 1); if (H && H.h.shots === o.sh) refit(H.h, o.k); if (o.fin && costs(was)) o.fin.pen = Math.max(0, o.fin.pen - 1); if (o.fin && o.k === 1 && o.sh[1]) agree(o.fin, o.sh, 1, o.sh[1].r); if (H && H.h.shots === o.sh) { H.rv = null; const q = o.sh.at(-1); if (q && H.couch) { H.pos = q.p.slice(); H.h.at = H.pos; } } save(); then(); };
     });
   }; body();
 }

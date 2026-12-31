@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.graphics.Typeface;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Build;
@@ -18,6 +19,10 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
@@ -198,7 +203,7 @@ public class YardageService extends Service implements LocationListenerCompat {
         }
         here = spot;
         Hole.Numbers n = hole.numbers(here);
-        String now = n.center + " " + n.front + " " + n.back + n.onGreen + n.wind;
+        String now = n.center + " " + n.front + " " + n.back + n.onGreen + n.wind + n.turn;
         if (now.equals(shown)) return;
         shown = now;
         getSystemService(NotificationManager.class).notify(NOTE, note());
@@ -211,7 +216,7 @@ public class YardageService extends Service implements LocationListenerCompat {
     private static NotificationCompat.Builder draw(Context context, Hole hole, double[] p) {
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_flag)
-            .setColor(0xFF1F6B45)
+            .setColor(0xFFC9952F)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -225,13 +230,26 @@ public class YardageService extends Service implements LocationListenerCompat {
         if (hole == null || p == null) return b.setContentTitle("Finding your yardages");
         Hole.Numbers n = hole.numbers(p);
         String title = n.center + (n.onGreen ? " feet to center" : " to center"), sides = n.onGreen ? "On the green" : "Front " + n.front + "   Back " + n.back;
-        String rest = (hole.tee.isEmpty() ? "" : hole.tee + " ") + hole.card + "   " + hole.temp + "°   " + n.wind;
+        Weather.look(context);
+        SpannableStringBuilder rest = new SpannableStringBuilder(sides + "\n");
+        color(rest, hole.temp + "°", Weather.temperature(hole.temp));
+        rest.append("    ");
+        color(rest, n.wind, Weather.wind(hole.windSpeed));
+        rest.append("    ").append(hole.tee.isEmpty() ? "" : hole.tee + " ").append(String.valueOf(hole.card));
         return b
             .setContentTitle(title)
             .setContentText(sides)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(sides + "\n" + rest))
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(rest))
+            .setLargeIcon(Weather.sock(context, n.turn, hole.windSpeed))
             .setSubText("Hole " + hole.hole + ", par " + hole.par + ", " + (hole.score.equals("E") ? "even" : hole.score))
             .setShortCriticalText(String.valueOf(n.center));
+    }
+
+    private static void color(SpannableStringBuilder to, String text, int ink) {
+        int at = to.length();
+        to.append(text);
+        to.setSpan(new ForegroundColorSpan(ink), at, to.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        to.setSpan(new StyleSpan(Typeface.BOLD), at, to.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     @Override

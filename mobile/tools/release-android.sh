@@ -24,7 +24,7 @@ apk=android/app/build/outputs/apk/release/app-release.apk
 tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 "$tools/apksigner" verify --print-certs "$apk" | grep -qi "SHA-256 digest: $CERT" || { echo "This isn't the key the released app was signed with, so phones would refuse the update. Nothing was released."; exit 1; }
 "$tools/aapt2" dump badging "$apk" | sed -n 1p | grep -q "versionName='$version'"
-for f in index.html native.js core.js play.js courses.json heights.json; do unzip -l "$apk" "assets/public/$f" >/dev/null || { echo "$f is missing from the app."; exit 1; }; done
+for f in index.html native.js core.js places.js play.js map.js courses.json heights.json; do unzip -l "$apk" "assets/public/$f" >/dev/null || { echo "$f is missing from the app."; exit 1; }; done
 mkdir -p out && cp "$apk" "out/Good.Lies.$version.apk"
 [ -z "${GITHUB_OUTPUT:-}" ] || echo "version=$version" >> "$GITHUB_OUTPUT"
 echo "Good Lies $version is built and signed."

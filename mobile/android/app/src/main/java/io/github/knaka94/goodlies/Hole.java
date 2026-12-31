@@ -19,6 +19,7 @@ class Hole {
         int center, front, back; // yards with wind, air and slope already in, or plain feet once you are on the green
         boolean onGreen;
         String wind;
+        int turn; // which way it blows on this shot, in degrees clockwise from the green, in steps so a few feet never redraws it
     }
 
     private static final double YARD = 1.0936133, RAD = Math.PI / 180, EARTH = 6378137;
@@ -28,7 +29,8 @@ class Hole {
     final boolean still; // no GPS to follow: couch mode, or a round from the mat
     final double[] ll, mid, at;
     final double[][] green;
-    private final double air, windSpeed, from;
+    final double windSpeed;
+    private final double air, from;
     private double hx, hy, hs; // the ground around the hole: heights on a grid, in quarter feet, two letters a square, the first row furthest south
     private int hw, hh;
     private String hills = "";
@@ -111,6 +113,7 @@ class Hole {
         n.back = plays(back / carry + up);
         String way = head > windSpeed * .5 ? "into you" : head < -windSpeed * .5 ? "helping" : "across";
         n.wind = windSpeed < 3 ? "Calm" : String.format(Locale.US, "%d mph %s", Math.round(windSpeed), way);
+        n.turn = (int) Math.round(((from + 180 - b + 720) % 360) / 15) * 15 % 360;
         return n;
     }
 

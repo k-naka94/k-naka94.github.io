@@ -199,7 +199,7 @@ final class LiveYardages: NSObject, CLLocationManagerDelegate {
     private func state(_ hole: Hole, _ spot: [Double]) -> RoundAttributes.ContentState {
         let n = hole.numbers(spot)
         return RoundAttributes.ContentState(hole: hole.hole, par: hole.par, card: hole.card, tee: hole.tee, score: hole.score,
-                                            center: n.center, front: n.front, back: n.back, onGreen: n.onGreen, temp: hole.temp, wind: n.wind)
+                                            center: n.center, front: n.front, back: n.back, onGreen: n.onGreen, temp: hole.temp, mph: Int(hole.wind.rounded()), way: n.way, turn: n.turn)
     }
 
     /// Every two minutes: still playing?

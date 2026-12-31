@@ -13,7 +13,9 @@ struct RoundAttributes: ActivityAttributes {
         var back: Int
         var onGreen: Bool
         var temp: Int
-        var wind: String
+        var mph: Int
+        var way: String // into you, helping or across
+        var turn: Int   // which way it blows on this shot, in degrees clockwise from the green
     }
 
     var course: String

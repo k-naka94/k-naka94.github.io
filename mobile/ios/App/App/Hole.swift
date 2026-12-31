@@ -49,6 +49,8 @@ struct Hole: Codable {
         var back: Int
         var onGreen: Bool
         var wind: String
+        var way: String
+        var turn: Int
     }
 
     private static let yard = 1.0936133, rad = Double.pi / 180, earth = 6378137.0
@@ -79,7 +81,8 @@ struct Hole: Codable {
         let plays = { (x: Double) -> Int in max(1, Int((x / carry + up).rounded())) }
         let way = head > wind * 0.5 ? "into you" : head < -wind * 0.5 ? "helping" : "across"
         return Numbers(center: on ? Int((d * 3).rounded()) : plays(d), front: plays(front), back: plays(back), onGreen: on,
-                       wind: wind < 3 ? "Calm" : "\(Int(wind.rounded())) mph \(way)")
+                       wind: wind < 3 ? "Calm" : "\(Int(wind.rounded())) mph \(way)", way: wind < 3 ? "" : way,
+                       turn: Int(((from + 180 - b + 720).truncatingRemainder(dividingBy: 360) / 15).rounded()) * 15 % 360) // in steps, so a few feet never redraws it
     }
 
     func yards(_ a: [Double], _ b: [Double]) -> Double {

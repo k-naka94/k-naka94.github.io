@@ -83,7 +83,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #scr::after{content:"";position:absolute;z-index:19;left:0;right:0;bottom:0;height:calc(104px + var(--sab));background:linear-gradient(transparent,rgba(8,11,10,.92) 70%);pointer-events:none}
 .play #scr::after{display:none}
 /* hole view */
-#hole{position:absolute;inset:0;z-index:10;overflow:hidden;background:#16382a;touch-action:none;user-select:none;-webkit-user-select:none}
+#hole{-webkit-touch-callout:none;position:absolute;inset:0;z-index:10;overflow:hidden;background:#16382a;touch-action:none;user-select:none;-webkit-user-select:none}
 #photo{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #photo img{position:absolute;left:0;top:0;max-width:none}#photo img[class]{opacity:0;transition:opacity .3s}#photo img.on{opacity:1}
 #hole .vig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(4,12,8,.62),transparent 23%,transparent 74%,rgba(4,12,8,.6)),radial-gradient(75% 60% at 50% 48%,transparent 62%,rgba(4,12,8,.38))}
@@ -93,16 +93,16 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.7)}
 .tl,.tr{position:absolute;top:calc(var(--sat) + 8px);color:#fff}
 .tl{left:16px;text-align:left}.tr{right:16px;text-align:right}
-.tl .num{font-size:46px;line-height:.95;color:var(--gold);display:block}
-.tl .hole{display:flex;align-items:baseline;gap:9px;white-space:nowrap}.tl .len{font-size:13px;font-weight:500;color:#e3e8e5}.tl .len .num{display:inline;font-size:20px;line-height:1;color:#fff}
-.tl .par{font-size:14px;font-weight:500;display:block;margin:2px 0 9px;color:#eef1ef}
-.tl .tmp{font-size:17px;display:block}
-.tl canvas{display:block;width:74px;height:62px;margin:1px 0 0 -8px}
-.tl .wnd{font-size:13px;font-weight:500;display:block;line-height:1.25;color:#eef1ef}
-.tr .lab{font-size:13px;font-weight:500;color:#e3e8e5}
-.tr .ctr{font-size:52px;line-height:1}
-.tr .fb{font-size:16px;line-height:1.3;margin-top:4px}.tr .st1{margin:3px 0 1px}.tr .fb b{display:block}
-.tr .fb span{font:500 13px Inter;color:#dfe5e2}
+.tl{display:flex;flex-direction:column;align-items:flex-start}
+.tl .hole{display:flex;align-items:baseline;gap:9px;white-space:nowrap;text-align:left;margin:-2px 0 0 -8px;padding:2px 0 0 8px;border-radius:14px}.tl .hole>.num{font-size:52px;line-height:.95;color:var(--gold);display:block}.tl .len{font-size:15px;font-weight:500;color:#e3e8e5}.tl .len .num{font-size:28px;line-height:1;color:#fff}
+.tl .par{font-size:18px;font-weight:550;display:block;margin:4px 0 9px;color:#f1f4f2}
+.tl .tmp{font-size:27px;line-height:1.05;display:block}
+.tl canvas{display:block;width:104px;height:84px;margin:-1px 0 -1px -12px}
+.tl .wnd{font-size:16px;font-weight:550;display:block;line-height:1.2;color:#eef1ef}.tl .wnd b{font-size:23px;font-weight:600}.tl .wnd small{display:block;font-size:16px;font-weight:550}
+.tr .lab{font-size:16px;font-weight:550;color:#eef1ef}
+.tr .ctr{font-size:66px;line-height:.98;margin-top:1px}
+.tr .st1{font-size:23px;line-height:1.2}.tr .fb{font-size:30px;line-height:1.18;margin-top:5px}.tr .fb b{display:block}
+.tr .fb span,.tr .st1 span{font:550 16px Inter;color:#e3e9e6}
 .flag{position:absolute;top:calc(var(--sat) + 60px);left:50%;transform:translateX(-50%);text-shadow:none;padding:7px 13px;border-radius:16px;font-size:13px;font-weight:600;color:var(--gold);white-space:nowrap}
 .pill{border-radius:20px;padding:8px 14px;text-shadow:none;min-height:40px;display:flex;align-items:center;gap:7px;color:#fff}
 .pill .num{font-size:20px}
@@ -111,7 +111,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .bar button{height:48px;border-radius:24px;text-align:center;font-weight:600}
 .bar .ar{width:44px;display:grid;place-items:center;flex:none}
 .bar .ar:disabled{opacity:.25}
-.bar .m{flex:1}
+.bar .m{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.12;padding:0 6px;white-space:nowrap;background:rgba(255,255,255,.1)}.bar .m small{font-size:12.5px;font-weight:600;opacity:.8}.bar .m small:empty{display:none}
 .bar .hot{background:linear-gradient(#f0d089,#d5a94c);color:#1d1605}
 /* sheets */
 #scrim{position:absolute;inset:0;z-index:40;background:rgba(3,8,6,.5);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -250,13 +250,13 @@ mark{color:#ffc79c;background:linear-gradient(transparent 86%,#ff8f45 0);border-
 .cr{margin-top:12px;font-size:13px;line-height:1.45;color:var(--dim)}.cr summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.cr summary::-webkit-details-marker{display:none}.cr summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
 .vn{text-align:center;margin-top:12px}.ln.fr{display:block;margin:8px auto 0;min-height:44px}
 .ln.red{display:block;margin:14px auto 0;min-height:44px;color:var(--red)}
-.areas{margin-bottom:6px}
+.areas{margin-bottom:6px}.hero+.areas{margin-top:14px}
 /* a soft shade behind the corner numbers, so they read over rooftops as well as fairway */
-#hole::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 176px 190px at calc(100% - 34px) calc(var(--sat) + 88px),rgba(4,11,8,.66),rgba(4,11,8,.42) 45%,transparent),radial-gradient(ellipse 142px 186px at 34px calc(var(--sat) + 92px),rgba(4,11,8,.6),rgba(4,11,8,.36) 45%,transparent)}
+#hole::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 200px 218px at calc(100% - 40px) calc(var(--sat) + 100px),rgba(4,11,8,.66),rgba(4,11,8,.42) 45%,transparent),radial-gradient(ellipse 186px 262px at 40px calc(var(--sat) + 116px),rgba(4,11,8,.6),rgba(4,11,8,.36) 45%,transparent)}
 #ov,#hud{z-index:1}
 /* the hole's bottom stack: a panel when you need one, then one row, then the bar. Everything is 10px apart and nothing floats */
 #dock{position:absolute;left:14px;right:14px;bottom:calc(84px + var(--sab));display:flex;flex-direction:column;gap:12px;text-shadow:none}
-#clubs:empty,#ex:empty{display:none}#ex{display:flex;justify-content:flex-end;gap:8px}#hud{transition:transform .16s ease-out}
+#clubs:empty,#ex:empty,#un:empty{display:none}#ex{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .br{display:flex;align-items:center;gap:10px}#rt{display:flex;gap:8px;margin-left:auto}
 #dock .pill{height:48px;min-height:48px;border-radius:24px;padding:0 13px;white-space:nowrap}#dock .pill svg.i{width:20px;height:20px}#dock .pill b{font-weight:600}#dock .rp{color:var(--mint);font-size:14px;font-weight:600}
 #shot b:not(.num){color:#f0d089}
@@ -292,7 +292,7 @@ mark{color:#ffc79c;background:linear-gradient(transparent 86%,#ff8f45 0);border-
 /* strokes gained, and what tour pros do differently in the same card: the bars are the way around */
 .vsw{margin:16px 0 8px}.sgs{display:grid;gap:4px}.sgs .sg{width:100%}
 .sgs.pick{margin:0 -10px}.sgs.pick .sg{padding:0 10px;border-radius:15px;transition:background .2s,opacity .15s}.sgs.pick .sg span{color:#c3c9c6}.sgs.pick .sg.on{background:rgba(224,186,98,.13);box-shadow:inset 0 0 0 1px rgba(224,186,98,.5)}.sgs.pick .sg.on span{color:#f4dca4;font-weight:600}.sgs.pick .sg:active{opacity:.7}
-#tp{margin-top:14px;padding-top:16px;border-top:.5px solid var(--line)}#tp .lbl{margin:-4px 0 3px}#tp .th{font:600 19px/1.25 InterD,Inter;letter-spacing:-.02em;color:#f1f2f4;margin-bottom:7px}#tp .you b{color:var(--mint);font-weight:600}#tp .btn{min-height:46px;border-radius:23px;margin-top:4px}#tp+.cr{margin:8px 0 -8px}
+#view #tp{margin-top:14px;padding-top:16px;border-top:.5px solid var(--line)}#view #tp .lbl{margin:-4px 0 3px}#view #tp .th{font:600 19px/1.25 InterD,Inter;letter-spacing:-.02em;color:#f1f2f4;margin-bottom:7px}#view #tp .you b{color:var(--mint);font-weight:600}#view #tp .btn{min-height:46px;border-radius:23px;margin-top:4px}#view #tp+.cr{margin:8px 0 -8px}
 /* swipe a round away */
 .swp{position:relative;margin-bottom:14px}.swp .del{position:absolute;inset:0;border-radius:22px;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:24px;background:linear-gradient(#f5484d,#d01b21);color:#fff;opacity:0}.swp .del b{font-weight:600}.swp .del svg{transition:transform .18s}.swp.mv .del{opacity:1}.swp.far .del svg{transform:scale(1.25)}.swp #cont{position:relative;padding:12px 16px;touch-action:pan-y;transition:transform .3s cubic-bezier(.2,.9,.3,1);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swp #cont img{pointer-events:none}.swp.mv #cont{background:linear-gradient(#25463a,#1d382e)}
 /* the same swipe on a saved round. The red only fills the gap the row leaves behind */
@@ -316,7 +316,7 @@ ol.hd{list-style:none;margin:18px 0 0;padding:0}ol.hd li{margin-bottom:18px}ol.h
 .hd1 .ring{box-shadow:0 0 0 2px var(--gold),0 0 0 6px rgba(224,186,98,.16)}.hd1 .tg{position:relative;width:42px;height:26px;border-radius:13px;background:#34c759}.hd1 .tg::after{content:"";position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:11px;background:#fff}
 /* the scorecard button is a full-size target with room around it */
 #dock #sco{height:52px;min-width:84px;border-radius:26px;padding:0 17px;gap:9px;justify-content:center}#dock #sco .num{font-size:21px}#dock #sco svg.i{width:21px;height:21px;color:var(--gold)}
-@media(max-width:374px){.tl .len{font-size:0}.tl .len .num{font-size:18px}#dock .pill{padding:0 11px}#dock #sco{min-width:72px;padding:0 12px;gap:6px}#shot small{display:none}}
+@media(max-width:374px){.bar .m{font-size:15px;padding:0 3px}.tl .hole{gap:7px}.tl .hole>.num{font-size:44px}.tl .len{font-size:0}.tl .len .num{font-size:24px}.tl .par{font-size:16px}.tr .ctr{font-size:56px}.tr .fb{font-size:26px}.br{gap:7px}#rt{gap:7px}#dock .pill{padding:0 11px}#dock #sco{min-width:72px;padding:0 12px;gap:6px}#shot small{display:none}}
 /* home, in the one spot on a hole that nothing else needs */
 #hud .hm{position:absolute;left:50%;top:calc(var(--sat) + 7px);width:42px;height:42px;margin-left:-21px;border-radius:21px;display:grid;place-items:center;color:#eef1ef}#hud .hm::after{content:"";position:absolute;inset:-7px -10px}#hud .hm svg.i{width:21px;height:21px}
 /* range play can change the weather, and this puts it back */
@@ -338,3 +338,5 @@ ol.hd{list-style:none;margin:18px 0 0;padding:0}ol.hd li{margin-bottom:18px}ol.h
 .rvc{margin-top:12px}.rvc p+p{margin-top:5px}.rvc .btn{margin-top:12px;min-height:46px}.dots{display:flex;justify-content:center;gap:6px;margin:16px 0 4px}.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}.dots i.on{background:var(--gold);width:16px}.rvb .btn{min-height:50px;flex-direction:row}
 .qr{background:#f4f6f3;border-radius:22px;padding:10px;max-width:270px;margin:16px auto 10px}.qr svg{display:block;width:100%}
 .rvb1{text-align:left;padding:14px 16px}
+.grab{position:absolute;left:50%;top:-17px;width:150px;height:28px!important;margin-left:-75px;border-radius:14px!important;display:grid;place-items:center}.grab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.72);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.hpk{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:16px}.hpk button{height:64px;border-radius:18px;text-align:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line)}.hpk b{display:block;font-size:24px;line-height:1.1;color:#fff}.hpk small{font-size:13px;color:var(--dim)}.hpk .on{background:linear-gradient(#f0d089,#d5a94c);box-shadow:none}.hpk .on b,.hpk .on small{color:#1d1605}
