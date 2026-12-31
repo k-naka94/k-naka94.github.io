@@ -1,5 +1,5 @@
 // Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
-const VERSION = '1.3'; // the iPhone and Android projects carry the same number
+const VERSION = '1.3.1'; // the iPhone and Android projects carry the same number
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,6 +156,8 @@ const heart = g => { // on a green shaped like a boomerang the middle is off the
   for (let x = Math.min(...X); x < Math.max(...X); x++) for (let y = Math.min(...Y); y < Math.max(...Y); y++) { const p = [x, y]; if (!inside(p, g)) continue; const s = Math.min(6, ...g.map(q => Math.hypot(q[0] - x, q[1] - y))) - .5 * Math.hypot(x - m[0], y - m[1]); if (s > e) { e = s; best = p; } } return best;
 };
 const inside = (p, g) => { let r = false; g.forEach((a, i) => { const b = g[(i + 1) % g.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; }); return r; };
+const onG = (g, p) => inside(p, g.green) || g.green.some(q => yds(p, q) < (g.own ? 5 : 2)); // on the green, allowing for GPS being a step off
+const rests = (g, p) => onG(g, p) || yds(p, mid(g.green)) < 14; // close enough that the next one is as good as a putt
 function along(L, p) { // distance down the hole and how far off line (+ is right)
   let best = { d: 1e9 }, run = 0;
   for (let i = 1; i < L.length; i++) {

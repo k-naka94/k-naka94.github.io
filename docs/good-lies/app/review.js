@@ -1,7 +1,7 @@
 // Good Lies review: every marked shot weighed against a typical golfer from the same spot, then split into the choice and the swing
 /* ---------- where approaches finish against their target ---------- */
 const lying = (g, L, h, k) => { // what the ball was sitting on
-  const s = h.sh[k]; if (!k) return 'tee'; if (inside(s.p, g.green)) return 'green'; if (s.r === 'sand') return 'sand'; if (s.r === 'trees' || s.r === 'brush') return 'trees'; if (s.r === 'fw') return 'fw'; if (s.r) return 'rough';
+  const s = h.sh[k]; if (!k) return 'tee'; if (inside(s.p, g.green) || (h.sh[k + 1] || {}).pt) return 'green'; if (s.r === 'sand') return 'sand'; if (s.r === 'trees' || s.r === 'brush') return 'trees'; if (s.r === 'fw') return 'fw'; if (s.r) return 'rough';
   if (g.hz.some(z => !z.w && inside(s.p, z.p))) return 'sand'; return along(L, s.p).d < 18 ? 'fw' : 'rough';
 };
 const target = (g, s, from) => s.a || (yds(from, mid(g.green)) < 215 ? mid(g.green) : null);
