@@ -1,0 +1,22 @@
+name: Try Darkslide with a virtual USB camera
+on:
+  push:
+    paths: [".github/workflows/darkslide-usb.yml", "darkslide-android/test/usb.sh"]
+permissions:
+  contents: read
+jobs:
+  usb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get install -y -qq libpulse0 >/dev/null 2>&1 || true
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-34;default;x86_64" >/dev/null
+          Q=$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless
+          LD_LIBRARY_PATH=$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib $Q -device help 2>&1 | grep -iE 'usb|xhci|ehci' | head -40
+          strings -a $Q | grep -iE 'usb-mtp|usb-storage|nec-usb-xhci|qemu-xhci' | sort -u | head
