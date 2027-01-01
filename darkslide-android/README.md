@@ -7,5 +7,6 @@ It has no internet permission and no storage permission. Photos come in through 
 - `./build.sh` builds it. It needs a JDK and an Android SDK (platform 36 and build tools), and downloads nothing else.
 - `test/logic.sh` checks the rules that matter most, such as what may be deleted, against a pretend camera.
 - `PHOTOS=folder/of/jpegs test/device.sh` runs the app on an emulator with a pretend camera and a virtual card. Never run it on a phone you use.
+- `test/usb.sh` does the same over a virtual USB cable. It stops at deleting, because the virtual camera refuses. Deleting over USB and everything else still needs a try with a real camera.
 
 To install your own build, sign it with your own key: `KEY=key.p12 KEY_PASSWORD_FILE=password.txt ./build.sh`. Keys never belong in this folder.
