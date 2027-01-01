@@ -37,12 +37,32 @@ jobs:
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           mkdir -p photos && cp $(ls ../docs/photos/*.jpg | grep -v -- -1000) photos/
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t -k "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64" -d ${{ matrix.profile }}
-          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 >/tmp/emulator.txt 2>&1 &
-          timeout 300 adb wait-for-device
-          timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          sleep 15
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t -k "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64" -d ${{ matrix.profile }} >/dev/null
+          emulator -version | head -2; emulator -list-avds; ls -l /dev/kvm
+          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 >/tmp/emulator.txt 2>&1 &
+          timeout 90 adb wait-for-device || { cat /tmp/emulator.txt; ldd "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless | grep "not found"; exit 1; }
+          timeout 240 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emulator.txt; exit 1; }
+          sleep 12
           PHOTOS=photos test/device.sh
+      - name: Show the screens
+        if: always()
+        working-directory: darkslide-android
+        run: |
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("out/shots/*.png")):
+              im = Image.open(f).convert("RGB"); b = io.BytesIO(); im.save(b, "JPEG", quality=82)
+              s = base64.b64encode(b.getvalue()).decode()
+              print("SHOT", os.path.basename(f))
+              for i in range(0, len(s), 4000): print("B64", s[i:i + 4000])
+          f = "out/Darkslide-unsigned.apk"
+          if os.path.exists(f):
+              s = base64.b64encode(open(f, "rb").read()).decode(); print("SHOT unsigned.apk")
+              for i in range(0, len(s), 4000): print("B64", s[i:i + 4000])
+          P
+          tail -60 out/shots/errors.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
