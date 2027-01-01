@@ -199,7 +199,7 @@ public final class MainActivity extends Activity implements Engine.Watcher {
             .say("Fujifilm: in the camera's Network/USB settings, set Connection mode to USB card reader. If nothing happens, set USB power supply/comm to Power supply off/comm on.", Look.TEXT)
             .say("Other cameras: if there is a USB setting, choose PTP or MTP.", Look.TEXT)
             .say("When Android asks which app to open for the camera, choose Darkslide.", Look.TEXT)
-            .say("Memory card: put it in a USB-C reader, tap Open, then tap Use this folder. If your phone says it can't read the card, connect the camera instead.", Look.TEXT)
+            .say("Memory card: put it in a USB-C reader and tap Open. Your phone shows the card's DCIM folder. Tap Use this folder, then Allow. If your phone says it can't read the card, connect the camera instead.", Look.TEXT)
             .button("Close", Look.GLASS, null).show();
     }
 
@@ -210,7 +210,8 @@ public final class MainActivity extends Activity implements Engine.Watcher {
             String id = DocumentsContract.getTreeDocumentId(u.getUri());
             if (id.equalsIgnoreCase(v.getUuid() + ":") || id.equalsIgnoreCase(v.getUuid() + ":DCIM")) { e.openTree(u.getUri()); return; }
         }
-        choose(v.createOpenDocumentTreeIntent());
+        // Android does not let an app have a whole card, only folders on it. The photos are in DCIM.
+        choose(v.createOpenDocumentTreeIntent().putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(CardSource.STORAGE, v.getUuid() + ":DCIM")));
     }
 
     private void choose(Intent i) {

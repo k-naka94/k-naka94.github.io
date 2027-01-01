@@ -1,7 +1,7 @@
 name: Try Darkslide with a virtual USB camera
 on:
   push:
-    paths: [".github/workflows/darkslide-usb.yml", "darkslide-android/test/usb.sh"]
+    paths: [".github/workflows/darkslide-usb.yml", "darkslide-android/**"]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,27 @@ jobs:
           sudo apt-get install -y -qq libpulse0 >/dev/null 2>&1 || true
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-34;default;x86_64" >/dev/null
-          Q=$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless
-          LD_LIBRARY_PATH=$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib $Q -device help 2>&1 | grep -iE 'usb|xhci|ehci' | head -40
-          strings -a $Q | grep -iE 'usb-mtp|usb-storage|nec-usb-xhci|qemu-xhci' | sort -u | head
+          cd darkslide-android; ./build.sh; pip install -q pillow piexif
+          mkdir -p photos && cp $(ls ../docs/photos/*.jpg | grep -v -- -1000) photos/
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t -k "system-images;android-34;default;x86_64" -d pixel_6 >/dev/null
+          echo "card: usb"
+          PHOTOS=$PWD/photos test/usb.sh
+      - name: Show the screens
+        if: always()
+        working-directory: darkslide-android
+        run: |
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("out/shots/*.png")):
+              im = Image.open(f).convert("RGB"); b = io.BytesIO(); im.save(b, "JPEG", quality=82)
+              s = base64.b64encode(b.getvalue()).decode()
+              print("SHOT", os.path.basename(f))
+              for i in range(0, len(s), 4000): print("B64", s[i:i + 4000])
+          f = "out/Darkslide-unsigned.apk"
+          if os.path.exists(f):
+              s = base64.b64encode(open(f, "rb").read()).decode(); print("SHOT unsigned.apk")
+              for i in range(0, len(s), 4000): print("B64", s[i:i + 4000])
+          P
+          tail -60 out/shots/errors.txt || true
