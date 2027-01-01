@@ -152,7 +152,7 @@ class Site:
 <header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p></div></header>
 <section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
-<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for {self.systems()} that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
 <section class="part tachyon void"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">Drop in a file, a folder or a whole trip’s photos, and it goes straight to your other device. No cloud in between.</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/" class="globe" data-radius=".25" aria-label="Tachyon"></a></div></section>
 <section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
 <div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">A quiet golf app. Yardages while you play, and one habit to work on afterwards.</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
@@ -187,11 +187,17 @@ class Site:
         a = APP
         get = f'<a class="button" href="{a["download"]}" data-download>Download for Mac</a>'
         get += f'<a class="button second" href="{a["linux"]}" data-download="linux">Download for Linux</a>'
+        if a["android"]:
+            get += f'<a class="button second" href="{a["android"]}" data-download="android">Download for Android</a>'
         get = f'<p class="get">{get}</p>'
         body = (HERE / "src/darkslide.html").read_text().replace("{get}", get)
+        body = re.sub(r"<!--android-->(.*?)<!--/android-->", r"\1" if a["android"] else "", body, flags=re.S)  # with no address, the page doesn't mention Android
         for name, value in a.items():
             body = body.replace("{" + name + "}", value)
-        self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
+        self.write("darkslide/index.html", "Darkslide", f"A small app for {self.systems()} that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
+
+    def systems(self):
+        return "Mac, Linux and Android" if APP["android"] else "Mac and Linux"
 
     def tachyon(self):
         """Each download turns on once its address is in content/tachyon.json. Until then its button says coming soon, and its install steps stay out."""
