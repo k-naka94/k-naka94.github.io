@@ -327,7 +327,7 @@ public final class DeviceTest extends Instrumentation {
         log("ok   the imported ones are gone from the card, " + left + " left");
         runOnMainSync(() -> { e.report = null; e.shelf.picked.clear(); e.tell(); });
         press("Clear the card", true); SystemClock.sleep(1000);
-        press("Delete all ", true); SystemClock.sleep(700); press("Delete all ", true);
+        int every = e.shelf.fromCamera().size(); press("Delete all ", true); SystemClock.sleep(700); press("Delete all " + every, false);
         done(90); until("another look", 60, () -> e.state == Engine.READY);
         ok(e.shelf.photos.size() == 1 && e.shelf.photos.get(0).name.equals("PXL_1.jpg"), "the card is clear, and the phone's own photo is still on it");
         shot("14-card-clear");
