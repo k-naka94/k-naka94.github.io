@@ -51,8 +51,7 @@ public final class DeviceTest extends Instrumentation {
             e = ((App) getTargetContext().getApplicationContext()).engine();
             Intent i = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             screen = startActivitySync(i);
-            camera();
-            card();
+            if (args.getString("usb") != null) usb(); else { camera(); card(); }
             log("ALL PASSED");
         } catch (Throwable t) {
             StringWriter w = new StringWriter();
@@ -255,6 +254,47 @@ public final class DeviceTest extends Instrumentation {
         shot("10-clear-all");
         press("Keep them", false);
         ok(f.deleted.size() == safe, "Keep them keeps them");
+        runOnMainSync(() -> e.shut());
+    }
+
+    private void unpack(File card) throws Exception {
+        try (ZipInputStream z = new ZipInputStream(getContext().getAssets().open("card.zip"))) {
+            for (ZipEntry n; (n = z.getNextEntry()) != null; ) { File f = new File(card, n.getName()); if (n.isDirectory()) { f.mkdirs(); continue; } f.getParentFile().mkdirs(); Files.copy(z, f.toPath(), StandardCopyOption.REPLACE_EXISTING); f.setLastModified(1798000000000L); }
+        }
+    }
+
+    /** A virtual camera on a virtual USB cable: everything from Android's permission question to deleting goes the real way. */
+    private void usb() throws Exception {
+        File card = new File(getTargetContext().getFilesDir(), "card"); unpack(card);
+        until("a camera on USB", 30, () -> e.camera() != null);
+        log("     " + Engine.name(e.camera()));
+        runOnMainSync(() -> ((MainActivity) screen).changed());
+        shot("usb-1");
+        press("Open the ", true); SystemClock.sleep(1500);
+        shot("usb-2-permission"); log(words());
+        tap("OK", false, 10);
+        until("the camera to open", 90, () -> e.state == Engine.READY);
+        ok(e.source instanceof CameraSource && e.shelf.photos.size() == 46, "opened over USB: " + e.source.title() + " with " + e.shelf.photos.size() + " files, " + MainActivity.summary(e.shelf));
+        ok(photo("DSCF4210.JPG").day.equals("2026-12-27") && photo("DSCF4210.JPG").info.thumb != null, "dates and previews come over in parts");
+        SystemClock.sleep(4000); shot("usb-3-library");
+        runOnMainSync(() -> e.rawToo(true));
+        pick("DSCF4231.JPG", "DSCF4232.JPG", "DSCF4234.JPG", "DSCF4225.JPG", "DSCF4226.JPG", "DSCF4300.MOV");
+        List<Photo> going = e.shelf.toBring(true);
+        press("Import ", true); done(120);
+        ok(e.report.title.equals("Done."), "imported " + going.size());
+        Map<String, String[]> g = gallery(false);
+        for (Photo p : going) if (!sha(getTargetContext().getContentResolver().openInputStream(Uri.parse(g.get(p.name)[3]))).equals(sha(new FileInputStream(new File(card, p.folder + "/" + p.name))))) throw new AssertionError(p.name + " differs");
+        ok(true, "every copy is bit for bit the same");
+        shot("usb-4-done");
+        press("Clear the camera", true); SystemClock.sleep(1000); shot("usb-5-clear");
+        press("Delete the ", true); done(60); until("another look", 60, () -> e.state == Engine.READY);
+        ok(e.report.title.equals("The imported ones are gone.") && e.shelf.photos.size() == 46 - going.size(), "deleted over USB, " + e.shelf.photos.size() + " left");
+        for (Photo p : e.shelf.photos) for (Photo q : going) if (p.name.equals(q.name)) throw new AssertionError("still there: " + p.name);
+        runOnMainSync(() -> e.shut());
+        log("PULL THE CABLE");
+        SystemClock.sleep(1500);
+        runOnMainSync(() -> e.openCamera()); until("the camera to open again", 60, () -> e.state == Engine.READY);
+        ok(true, "opens again without asking");
         runOnMainSync(() -> e.shut());
     }
 
