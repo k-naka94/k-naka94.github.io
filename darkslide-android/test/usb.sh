@@ -1,5 +1,5 @@
 #!/bin/bash
-# No desc=, and readonly=on: trying this emulator's old QEMU, which refused deletes with the other combinations.
+# Known to stop at the delete step: this emulator's virtual camera refuses every delete, whatever readonly= or desc= say. The cause is not known, so deleting over USB still needs a real camera.
 # Like device.sh, but starts its own emulator (an AVD named t) with a virtual camera on a virtual USB cable.
 set -euo pipefail
 cd "$(dirname "$0")/.."
