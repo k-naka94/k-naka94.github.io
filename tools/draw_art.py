@@ -28,7 +28,7 @@ DEFS = f"""<linearGradient id="room" x1="0" y1="0" x2="0" y2="1">{stops((0, "#1d
 <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">{stops((0, "#fff", .75), (.25, "#e9e2d2", .3), (1, "#d9cfb8", .12))}</linearGradient>
 <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">{stops((0, "#d9a441", 1), (.5, "#8f6114", 1), (1, "#4a3006", 1))}</linearGradient>
 <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">{stops((0, "#efc777", 0), (.5, "#fff0cb", 1), (1, "#efc777", 0))}</linearGradient>
-<radialGradient id="glow">{stops((0, "#f0b648", .75), (.35, "#d79e2a", .26), (1, "#d79e2a", 0))}</radialGradient>
+<radialGradient id="glow">{stops((0, "#f0b648", .75), (.15, "#eab144", .6), (.35, "#dfa634", .32), (.55, "#d79e2a", .13), (.78, "#d79e2a", .03), (1, "#d79e2a", 0))}</radialGradient>
 <radialGradient id="pale">{stops((0, "#dfe3ea", .5), (.4, "#aeb4c2", .15), (1, "#aeb4c2", 0))}</radialGradient>"""
 
 
@@ -53,7 +53,13 @@ def ring(x, y, r, stroke="url(#gold)", w=1.5, more=""):
     return f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="none" stroke="{stroke}" stroke-width="{w}" {more}/>'
 
 
+LIGHTS = []         # the wide, faint light behind a scene. The page draws it (src/glass/light.js), at the screen's own pixels: inside a picture it would show rings
+
+
 def glow(x, y, r, kind="glow", a=1):
+    if r >= 150:
+        LIGHTS.append(f"{x},{y},{r},{kind}")
+        return ""
     return f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="url(#{kind})" opacity="{a}"/>'
 
 
@@ -358,5 +364,6 @@ out = CONTENT / "files/art"
 out.mkdir(parents=True, exist_ok=True)
 for post in (CONTENT / "posts").glob("*.json"):
     slug = json.loads(post.read_text())["slug"]
+    LIGHTS.clear()
     scene = SCENES.get(slug, plain)()
-    (out / f"{slug}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><defs>{DEFS}</defs><rect width="{W}" height="{H}" fill="url(#room)"/>{scene}</svg>\n')
+    (out / f"{slug}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" data-light="{";".join(LIGHTS)}"><defs>{DEFS}</defs>{scene}</svg>\n')

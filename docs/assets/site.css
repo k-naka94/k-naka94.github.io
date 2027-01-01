@@ -7,9 +7,9 @@
 :root{color-scheme:dark;--bg:#000;--pane:#101012;--rise:#17171a;--line:#ffffff1c;--text:#dedfe3;--dim:#9a9ca4;--bright:#f4f5f7;--tint:#c9ccd3;--glow:#aeb4c2;--wide:1120px}
 .blog{--tint:#dcb164;--glow:#d79e2a}
 .photos{--tint:#86aecb;--glow:#4f86ad}
-.darkslide{--tint:#fa5a5a;--glow:#e31e24;--warm:30%}
-
-.good-lies{--tint:#93d3a8;--glow:#2a8a59}
+.darkslide{--tint:#fa5a5a;--glow:#e31e24;--name:#a8151b}
+.tachyon{--tint:#b9a0f5;--glow:#6a3ad0;--name:#6c3fd0}
+.good-lies{--tint:#93d3a8;--glow:#2a8a59;--name:#2c9562}
 
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
@@ -23,39 +23,59 @@ ol,ul{list-style:none}
 .skip{position:fixed;top:-60px;left:12px;z-index:20;padding:8px 14px;background:var(--rise);border-radius:8px}
 .skip:focus{top:8px}
 
-/* The bar */
-.bar{position:sticky;top:0;z-index:10;background:#0a0a0bc7;-webkit-backdrop-filter:saturate(160%) blur(20px);backdrop-filter:saturate(160%) blur(20px)}
-.bar::after,.sub::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#ffffff10,color-mix(in srgb,var(--glow) 55%,transparent) 50%,#ffffff10)}
+/* The bar. At the top of a page it is only its words, on the page's own black. Once you scroll, a sheet of frosted glass slides in behind them.
+   The glass is a layer of its own, so the Apps menu can have glass of its own too */
+.bar{position:sticky;top:0;z-index:10;transition:translate .32s cubic-bezier(.3,.7,.2,1)}
+.bar::before{content:"";position:absolute;inset:0;z-index:-1;background:#0a0a0bcc;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border-bottom:1px solid #ffffff1f;opacity:0;transition:opacity .2s}
+.home .bar::before,.down .bar::before{opacity:1}
+.away .bar{translate:0 calc(-100% - 2px)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:52px}
-.bar a{display:flex;align-items:center;height:44px;font-size:14px;color:var(--dim);transition:color .15s}
-.bar a:hover,.bar a[aria-current]{color:var(--bright)}
-.bar li{position:relative}
-/* The page names are the same silver in the shade. Only the light under them has the page's color */
-.bar li a{color:#a9acb5;background:linear-gradient(112deg,#8d919b,#cfd2d9 34%,#8f939d 70%,#a9acb5);background:linear-gradient(112deg in oklab,#8d919b,#cfd2d9 34%,#8f939d 70%,#a9acb5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:filter .2s}
-.bar li a:hover,.bar li a[aria-current]{color:var(--bright);filter:brightness(1.24) drop-shadow(0 1px 7px color-mix(in srgb,var(--glow) 75%,transparent))}
-.bar li a::after{content:"";position:absolute;inset:auto -6px -4px;z-index:1;height:1px;background:linear-gradient(90deg,transparent,var(--tint),transparent);box-shadow:0 0 10px var(--glow);opacity:0;scale:.4 1;transition:opacity .2s,scale .2s}
-.bar li a:hover::after{opacity:.6;scale:1}
-.bar li a[aria-current]::after{opacity:1;scale:1}
+.bar .name{display:flex;align-items:center;height:44px}
 /* Polished silver, lit from the side: the light falls on the K, eases into shade and comes back at the end. It is drawn twice as wide as the name, so pointing at it moves the light along. Mixed in oklab, which keeps the steps between the greys even */
-.bar .name span{--shine:#c9ccd4,#fff 12%,#d3d6dd 23%,#8f939e 33%,#c4c7cf 43%,#eceef2 50%,#fff 60%,#d9dce2 74%,#a4a8b2 88%,#dcdfe5;font-size:16px;font-weight:680;letter-spacing:-.018em;line-height:1.5;background:linear-gradient(105deg,var(--shine)) 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:background-position .7s cubic-bezier(.3,.6,.2,1)}
+.bar .name span{--shine:#c9ccd4,#fff 12%,#d3d6dd 23%,#8f939e 33%,#c4c7cf 43%,#eceef2 50%,#fff 60%,#d9dce2 74%,#a4a8b2 88%,#dcdfe5;font-size:16px;font-weight:680;letter-spacing:-.018em;line-height:1.5;background:linear-gradient(105deg,var(--shine)) 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:background-position .7s cubic-bezier(.3,.6,.2,1);white-space:nowrap}
 @supports (background:linear-gradient(105deg in oklab,#000,#fff)){.bar .name span{background-image:linear-gradient(105deg in oklab,var(--shine))}}
 .bar .name:hover span{background-position:100%}
-.bar ul{display:flex;gap:clamp(12px,3.6vw,36px)}
 
-/* On the way down the top bar slides away, and the page's own bar takes its place. On the way up it is back */
-.bar,.sub{transition:translate .32s cubic-bezier(.3,.7,.2,1)}
-.away .bar{translate:0 calc(-100% - 16px)}
-.away .sub{translate:0 -52px}
+/* The menu. Its first item is drawn last: inside a page that is the page you are on, and the others open to its left */
+.menu{display:flex;flex-direction:row-reverse}
+.menu>li{position:relative}
+.menu>li>:is(a,button){position:relative;display:flex;align-items:center;height:44px;padding:0 clamp(9px,1.5vw,17px);border:0;background:none;font:500 15px/1 Inter,system-ui,sans-serif;letter-spacing:-.005em;color:#b4b7bf;cursor:pointer;white-space:nowrap;transition:color .15s}
+.menu>li:first-child>:is(a,button){margin-right:calc(-1*clamp(9px,1.5vw,17px))}
+.menu>li>:is(a,button):hover,.menu>li.here>:is(a,button),.menu>li.out>button{color:var(--bright)}
+.menu>li>:is(a,button)::after{content:"";position:absolute;inset:auto clamp(9px,1.5vw,17px) 7px;height:1.5px;border-radius:1px;background:var(--tint);opacity:0;scale:.3 1;transition:opacity .2s,scale .2s}
+.menu>li>:is(a,button):hover::after,.menu>li.here>:is(a,button)::after,.menu>li.out>button::after{opacity:1;scale:1}
+.fold{pointer-events:none}
+.fold>.here{pointer-events:auto}
+.fold>li:not(.here){visibility:hidden;opacity:0;translate:14px 0;transition:opacity .18s,translate .22s cubic-bezier(.2,.7,.2,1),visibility 0s .22s}
+.fold.out,.fold:has(:focus-visible){pointer-events:auto}
+.fold.out>li,.fold:has(:focus-visible)>li{visibility:visible;opacity:1;translate:none;transition-delay:0s}
+@media(hover:hover){.fold:hover{pointer-events:auto}.fold:hover>li{visibility:visible;opacity:1;translate:none;transition-delay:0s}.fold:hover>li:nth-child(3){transition-delay:.04s}}
+
+/* Apps opens downwards */
+.drop{position:absolute;top:100%;right:-8px;width:324px;padding-top:6px;visibility:hidden;opacity:0;translate:0 -6px;transition:opacity .16s,translate .2s cubic-bezier(.2,.7,.2,1),visibility 0s .2s}
+.apps.out .drop,.apps:focus-within:has(:focus-visible) .drop{visibility:visible;opacity:1;translate:none;transition-delay:0s}
+@media(hover:hover){.apps:hover .drop{visibility:visible;opacity:1;translate:none;transition-delay:0s}}
+.drop ul{padding:7px;border-radius:16px;background:#0d0d0ff5;-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);box-shadow:inset 0 0 0 1px #ffffff21,inset 0 1px #ffffff3d,0 12px 24px -16px #000}
+.drop a{display:flex;align-items:center;gap:13px;padding:10px 11px;border-radius:10px;transition:background-color .15s}
+.drop img{flex:none;width:40px;height:40px;border-radius:10px}
+.drop .darkslide img{scale:1.14}
+.drop b{display:block;font-size:15.5px;font-weight:620;line-height:1.3;letter-spacing:-.012em;color:var(--bright)}
+.drop small{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--dim)}
+.drop a:hover{background:color-mix(in srgb,var(--glow) 20%,#ffffff0a)}
+.drop a[aria-current]{background:#ffffff12}
+.drop a:hover b,.drop a[aria-current] b{color:var(--tint)}
+@media(max-width:560px){.menu>li.apps{position:static}.drop{left:12px;right:12px;width:auto}.drop a{padding-block:12px}}
 
 /* Words */
 .silver{color:var(--bright);background:linear-gradient(100deg,#fff 20%,#d6d9df 55%,#8d9099);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em;width:fit-content;max-width:100%}
+.solid{color:var(--name);width:fit-content}
 h1{font-size:clamp(40px,6.4vw,76px);line-height:1.04;letter-spacing:-.035em;font-weight:650;text-wrap:balance}
 h2{font-size:clamp(28px,3.6vw,42px);line-height:1.1;letter-spacing:-.028em;font-weight:620;text-wrap:balance}
 h3{font-size:19px;line-height:1.3;letter-spacing:-.012em;font-weight:600;color:var(--bright)}
 .lead{font-size:clamp(18px,2vw,22px);line-height:1.45;color:#b9bbc3;letter-spacing:-.01em;text-wrap:pretty}
 .open .silver{background-image:linear-gradient(100deg,#fff 20%,#d9dbe0 52%,color-mix(in srgb,var(--tint) var(--warm,72%),#8d9099))}
-.ink{color:color-mix(in srgb,var(--tint) 80%,#fff);padding-bottom:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 25%,transparent),var(--tint) 50%,color-mix(in srgb,var(--tint) 25%,transparent)) bottom/100% 1px no-repeat;transition:text-shadow .15s}
-.ink:hover{text-shadow:0 0 18px var(--glow)}
+.ink{color:color-mix(in srgb,var(--tint) 80%,#fff);padding-bottom:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 25%,transparent),var(--tint) 50%,color-mix(in srgb,var(--tint) 25%,transparent)) bottom/100% 1px no-repeat;transition:color .15s}
+.ink:hover{color:#fff}
 .dim{color:var(--dim)}
 .small{font-size:14px;line-height:1.5}
 .go{color:var(--tint);display:inline-flex;align-items:center;gap:.35em;min-height:44px}
@@ -91,27 +111,25 @@ h3{font-size:19px;line-height:1.3;letter-spacing:-.012em;font-weight:600;color:v
 .strip img{width:100%}
 .feature{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,5vw,72px);align-items:center}
 .feature .lead{margin:14px 0 8px}
-.shot{border-radius:10px;box-shadow:0 0 0 1px #ffffff26,0 30px 80px -20px color-mix(in srgb,var(--glow) 30%,transparent)}
+.shot{border-radius:10px;box-shadow:0 0 0 1px #ffffff26}
 
 /* Good Lies on the home page: two phones standing on a green, with its slopes drawn the way a yardage book does */
 .links{position:relative;isolation:isolate;overflow:hidden;margin-top:clamp(20px,3vw,40px);padding-bottom:0;border-top:1px solid;border-image:linear-gradient(90deg,transparent,color-mix(in srgb,var(--glow) 80%,transparent) 30%,color-mix(in srgb,var(--glow) 30%,transparent) 70%,transparent) 1}
-.links::before,.links::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(52% 78% at 33% 108%,color-mix(in srgb,var(--glow) 62%,transparent),transparent),linear-gradient(#000,#07130d)}
-.links::after{z-index:-1;background:url(contours.svg) 50%/max(100%,1500px) auto no-repeat;opacity:.5;-webkit-mask:radial-gradient(60% 84% at 35% 66%,#000 20%,transparent);mask:radial-gradient(60% 84% at 35% 66%,#000 20%,transparent)}
+.links::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(contours.svg) 50%/max(100%,1500px) auto no-repeat;opacity:.5;-webkit-mask:radial-gradient(60% 84% at 35% 66%,#000 20%,transparent);mask:radial-gradient(60% 84% at 35% 66%,#000 20%,transparent)}
 .links .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,72px);align-items:center}
 .stand{display:flex;justify-content:center;align-items:start;gap:clamp(16px,2.4vw,30px);height:clamp(430px,35vw,500px)}
 .stand .phone{display:block;flex:none;width:min(46%,272px);margin:0;padding:7px;transition:translate .35s cubic-bezier(.2,.7,.2,1)}
 .stand .phone:last-child{margin-top:clamp(54px,7vw,96px);filter:brightness(.88)}
 .stand:hover .phone{translate:0 -8px}.stand:hover .phone:last-child{translate:0 -14px}
-.links .ball{width:64px;border-radius:15px;margin-bottom:20px;box-shadow:0 0 0 1px #ffffff2e,0 16px 34px -14px var(--glow)}
+.links .ball{width:64px;border-radius:15px;margin-bottom:20px;box-shadow:0 0 0 1px #ffffff2e}
 .links .lead{margin-top:14px}
 .yards{display:flex;gap:clamp(26px,3vw,40px);margin:24px 0 14px}
 .yards dt{font-size:14px;color:color-mix(in srgb,var(--tint) 45%,#a9acb2)}
 .yards dd{margin:0;font-size:38px;font-weight:620;line-height:1.15;letter-spacing:-.03em;color:var(--bright);font-variant-numeric:tabular-nums}.yards small{margin-left:7px;font-size:14px;font-weight:400;letter-spacing:0;color:var(--dim)}
 .links+.foot,main:has(.links)+.foot{margin-top:0}
 
-/* Page openings, lit from above in the page's own color */
-.open{position:relative;padding-block:clamp(56px,9vw,112px) clamp(36px,5vw,60px);isolation:isolate}
-.open::before{content:"";pointer-events:none;position:absolute;inset:0 0 auto;height:420px;z-index:-1;background:radial-gradient(60% 100% at 50% 0,color-mix(in srgb,var(--glow) 17%,transparent),transparent)}
+/* Page openings, lit from above in the page's own color. They start behind the bar. The light itself is drawn by src/glass/light.js */
+.open{position:relative;margin-top:-52px;padding-block:calc(52px + clamp(56px,7vw,100px)) clamp(36px,5vw,60px);isolation:isolate}
 .open .lead{max-width:34em;margin-top:16px}
 
 /* Blog */
@@ -181,20 +199,15 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .viewer svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
 
 /* Darkslide */
-.sub{position:sticky;top:52px;z-index:9;background:#0a0a0bc7;-webkit-backdrop-filter:saturate(160%) blur(20px);backdrop-filter:saturate(160%) blur(20px)}
-.sub .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
-.sub strong{font-size:19px;font-weight:620;color:var(--bright);letter-spacing:-.015em}
-.sub div div{display:flex;align-items:center;gap:22px;font-size:14px}
-.sub .button{min-height:34px;padding:0 15px;font-size:14px;border-radius:8px}
-.darkslide .bar::after{background:var(--line)}
-.darkslide{scroll-padding-top:130px}
-.darkslide [id]{scroll-margin-top:60px}.darkslide :is(#first-open,#linux){scroll-margin-top:2px}
+.quick{position:absolute;top:66px;right:max(22px,(100% - var(--wide))/2);display:flex;align-items:center;gap:22px;font-size:14px}
+.quick a:not(.button){color:#b4b7bf;transition:color .15s}.quick a:not(.button):hover{color:var(--bright)}
+.quick .button{min-height:34px;padding:0 15px;font-size:14px;border-radius:9px}
 .lens{width:88px;height:88px;margin:0 auto 20px}
 .title{text-align:center;padding-bottom:0}
-.title .silver{margin-inline:auto}
+.title :is(.silver,.solid){margin-inline:auto}
 .title .lead{margin-inline:auto;max-width:29em}
 .title .small{margin-top:14px}
-.mac{position:relative;width:min(1120px,100% - 32px);margin:clamp(40px,6vw,72px) auto 0;padding:0 clamp(12px,5.5%,62px) clamp(12px,4.6%,52px);border-radius:16px 16px 14px 14px;background:linear-gradient(#26272c,#0f1013);box-shadow:0 0 0 1px #ffffff24,0 60px 140px -50px #e31e2466;overflow:hidden}
+.mac{position:relative;width:min(1120px,100% - 32px);margin:clamp(40px,6vw,72px) auto 0;padding:0 clamp(12px,5.5%,62px) clamp(12px,4.6%,52px);border-radius:16px 16px 14px 14px;background:linear-gradient(#26272c,#0f1013);box-shadow:0 0 0 1px #ffffff24;overflow:hidden}
 .mac>.shot{margin-top:clamp(118px,19%,196px);box-shadow:0 0 0 1px #ffffff22,0 24px 60px #000a;width:100%}
 .island{position:absolute;top:0;left:50%;z-index:2;width:404px;max-width:calc(100% - 24px);transform:translateX(-50%);padding:34px 20px 18px;background:linear-gradient(#000 60%,#0c0c0d);border-radius:0 0 26px 26px;box-shadow:0 1px 0 #ffffff30,0 18px 40px #0008;text-align:left;animation:drop .62s cubic-bezier(.2,.9,.25,1) .35s backwards}
 .island>div{display:flex;gap:14px;align-items:center}
@@ -237,14 +250,14 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 
 /* Good Lies */
 @media(prefers-reduced-motion:no-preference){html:has(.good-lies){scroll-behavior:smooth}}#curious{scroll-margin-top:44px}.good-lies .now{margin:-8px 0 14px;font-size:20px;color:var(--bright)}
-.good-lies .bar::after{background:var(--line)}
-.tee{width:88px;height:88px;margin:0 auto 20px;border-radius:21px;box-shadow:0 0 0 1px #ffffff26,0 18px 40px -12px var(--glow)}
+.tee{width:88px;height:88px;margin:0 auto 20px;border-radius:21px;box-shadow:0 0 0 1px #ffffff26}
 .button.soon{color:var(--tint);background:color-mix(in srgb,var(--glow) 16%,#111413);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 34%,transparent);cursor:default}
 .button.soon:hover{filter:none}
 .phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,4vw,56px)}
+.phones figure:nth-child(n+4){margin-top:clamp(12px,2vw,28px)}
 .phones figcaption{margin:20px auto 0;max-width:270px;text-align:center;color:var(--dim);font-size:16px}
 .phones figcaption h3{margin-bottom:4px}
-.phone{position:relative;width:min(100%,270px);margin-inline:auto;padding:2.6%;border-radius:15.5%/7.4%;background:linear-gradient(#5a5f5c,#2a2d2b 12%,#1c1e1d 88%,#474b49);box-shadow:0 0 0 1px #000,0 40px 90px -34px color-mix(in srgb,var(--glow) 60%,transparent)}
+.phone{position:relative;width:min(100%,270px);margin-inline:auto;padding:2.6%;border-radius:15.5%/7.4%;background:linear-gradient(#5a5f5c,#2a2d2b 12%,#1c1e1d 88%,#474b49);box-shadow:0 0 0 1px #000}
 .phones>.phone{padding:7px}.phones figure .phone{padding:7px}
 .phone img{width:100%;border-radius:13.4%/6.2%}
 .phone::after{content:"";position:absolute;top:2.6%;left:50%;width:28%;height:3.6%;margin-left:-14%;border-radius:99px;background:#000}
@@ -278,7 +291,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
   .wall{--gap:5px;width:calc(100% - 10px)}
   .wall a{flex-basis:calc(var(--r)*170px)}
   .body{font-size:17.5px}
-  .sub div div{gap:16px}
+  .quick{gap:16px}
   .lead3{width:100%;grid-template-columns:27% 46% 27%;overflow:hidden;padding-bottom:30px}
   .lead3 .phone{padding:5px!important}
   .lead3 .phone:not(:nth-child(2)){width:168%;max-width:none}
@@ -293,20 +306,14 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
   .mac>.shot{margin-top:166px}
   .viewer .stage{padding:8px 8px 0}
 }
-@media(max-width:350px){.bar li a{font-size:13px}.bar ul{gap:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-old(root),::view-transition-new(root){animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-/* "Good Lies" is a longer name, so the two bars tighten up on phones */
-.bar a,.sub strong,.sub .button,.sub .dim{white-space:nowrap}
-@media(max-width:430px){.good-lies .sub strong{font-size:17px}.good-lies .sub div div{gap:12px;font-size:13px}.good-lies .sub .button{padding:0 12px;font-size:13px}}
-@media(max-width:380px){.good-lies .sub .dim{display:none}.bar ul{gap:11px}.bar li a{font-size:13px}.bar .name span{font-size:15px}}
-@media(max-width:350px){.bar ul{gap:7px}.bar li a{font-size:11.5px}.bar .name span{font-size:13px}}
+@media(max-width:350px){.bar .name span{font-size:14px}.menu>li>:is(a,button){font-size:14px;padding-inline:8px}}
 
 /* Good Lies: one button for each phone, then the web app across the whole screen */
 .button.two{justify-content:start;gap:14px;min-width:196px;min-height:64px;padding:8px 24px 9px 20px;line-height:1.2;border-radius:14px;text-align:left}
 .button.two svg{flex:none;width:30px;height:30px}.button.two.soon .ready,.button.two:not(.soon) .later{display:none}.button.two small{display:block;font-size:12.5px;font-weight:500;letter-spacing:0;opacity:.72}.button.two b{font-size:22px;font-weight:640;letter-spacing:-.022em}
-.good-lies .title{padding-bottom:clamp(30px,4vw,46px)}.good-lies #get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:6px}
-.band{position:relative;display:block;margin-bottom:clamp(40px,6vw,76px);isolation:isolate;background:radial-gradient(60% 160% at 50% 0,color-mix(in srgb,var(--glow) 34%,transparent),transparent 75%),linear-gradient(#142019,#0a110d);box-shadow:inset 0 1px #ffffff2b,inset 0 -1px #ffffff14,0 30px 60px -40px var(--glow);transition:filter .2s}
-.band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sheen-low,none);pointer-events:none}
+.good-lies .title,.tachyon .title{padding-bottom:clamp(30px,4vw,46px)}#get{scroll-margin-top:200px}.good-lies #android{scroll-margin-top:6px}
+.band{position:relative;display:block;margin-bottom:clamp(40px,6vw,76px);isolation:isolate;background:#0c1610;box-shadow:inset 0 1px #ffffff2b,inset 0 -1px #ffffff14;transition:filter .2s}
 .band a.wrap{color:inherit}.band a.wrap::after{content:"";position:absolute;inset:0}.band a.wrap{display:flex;align-items:center;justify-content:center;gap:18px;padding-block:20px}
 .band svg{flex:none;width:34px;height:34px;fill:none;stroke:var(--tint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.band .to{width:9px;height:16px;stroke-width:2;opacity:.75;transition:translate .2s}
 .band b{display:block;text-wrap:balance;font-size:19px;font-weight:620;line-height:1.3;letter-spacing:-.015em;color:var(--bright)}.band a>span>span{color:color-mix(in srgb,var(--tint) 45%,#a9acb2);font-size:15px;line-height:1.4;display:block;margin-top:2px}
@@ -321,3 +328,12 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .letter{width:min(440px,100% - 36px);padding:28px 24px 20px}.letter h2{margin-bottom:18px}.letter textarea{display:block;width:100%;resize:vertical;min-height:140px;padding:14px 16px;border:0;border-radius:14px;font-family:inherit;font-size:17px;line-height:1.45;color:var(--bright);background:#0000004d;box-shadow:inset 0 0 0 1px #ffffff26}.letter textarea::placeholder{color:#8b9390}.letter textarea:focus{outline:0;box-shadow:inset 0 0 0 1.5px var(--tint)}
 .letter .button{width:100%;margin-top:14px;border:0;cursor:pointer;font-family:inherit}.letter .button:disabled{opacity:.6;cursor:default}.letter p{margin-top:12px}.letter.sent textarea,.letter.sent .button{display:none}
 @media(max-width:560px){.under{justify-content:flex-start;padding-left:36px}}
+
+/* Tachyon. The globe is drawn by globe.js */
+.globe{display:block;position:relative;aspect-ratio:3/2}
+.globe{-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%}
+.globe.stage{width:min(1120px,100%);aspect-ratio:2/1;margin-inline:auto;margin-top:-20px}
+.tachyon .get{max-width:860px;margin-inline:auto}.tachyon .button.two{min-width:178px;padding-right:18px}
+@media(min-width:821px){.tachyon.void .feature{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.globe.stage{aspect-ratio:1/1}.tachyon .title .get{display:grid;grid-template-columns:1fr 1fr}.tachyon .button.two{min-width:0;padding-right:8px}.title{padding-top:132px}}
