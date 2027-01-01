@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tachyon test</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="Tachyon test"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src 'self'; manifest-src 'self'">
+<style>body{margin:0;background:#0a0a0c;color:#f2eefa;font:17px/1.5 -apple-system,system-ui,sans-serif;padding:32px 20px}main{max-width:520px;margin:auto}h1{font-size:30px;margin:0 0 6px}p{color:#c9c1d9;margin:0 0 20px}button{font:600 17px/1 inherit;font-family:inherit;min-height:50px;width:100%;border-radius:13px;border:1px solid #fff;background:#ece8f3;color:#141118;margin-bottom:10px}button:disabled{opacity:.45}dl{margin:16px 0}div.r{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #ffffff22}dd{margin:0;text-align:right;color:#cdbcf7}</style></head><body><main>
+<h1>Tachyon test</h1><p id="say">Sends made-up data between this device and your computer. Takes about a minute. Keep this page open.</p>
+<button id="go">Start the test</button><button id="save" hidden>Save the test file</button><button id="end" hidden>Finish</button><dl id="out"></dl>
+</main><script>
+const solo=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const part=location.hash.slice(1).split('/'),place=part.length===4&&/^[\d.]+$/.test(part[0])&&/^\d+$/.test(part[1])&&/^[0-9a-f]+$/.test(part[2])&&/^[0-9a-f]{64}$/.test(part[3])?{url:`https://${part[0]}:${part[1]}/${part[2]}`,hash:new Uint8Array(part[3].match(/../g).map(x=>parseInt(x,16)))}:null;
+const $=i=>document.getElementById(i),say=t=>$('say').textContent=t,lines=[],MB=1e6;
+function add(k,v){lines.push(k+': '+v);const d=document.createElement('div');d.className='r';const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);$('out').append(d)}
+const byte=i=>(Math.imul(i,31)^(i>>8))&255,enc=new TextEncoder();
+let wt,kept;
+async function ask(line){const s=await wt.createBidirectionalStream(),w=s.writable.getWriter();await w.write(enc.encode(line+'\n'));return{r:s.readable.getReader(),w}}
+async function down(n,sink){const{r,w}=await ask('down '+n);w.close().catch(()=>{});let at=0,good=true,pend=[],size=0;const t=performance.now();
+  for(;;){const{done,value}=await r.read();if(done)break;if(value[0]!==byte(at%65536)||value[value.length-1]!==byte((at+value.length-1)%65536))good=false;at+=value.length;
+    if(sink){pend.push(value);size+=value.length;if(size>4*MB){await sink.write(new Blob(pend));pend=[];size=0}}}
+  if(sink&&size)await sink.write(new Blob(pend));
+  if(at!==n||!good)throw Error('data was damaged');return n/MB/((performance.now()-t)/1000)}
+async function up(n){const{r,w}=await ask('up '+n),b=new Uint8Array(65536).map((_,i)=>byte(i));const t=performance.now();
+  for(let at=0;at<n;){const k=Math.min(65536,n-at);await w.ready;await w.write(b.subarray(0,k));at+=k}await w.close();
+  const{value}=await r.read();if(new TextDecoder().decode(value)!=='ok')throw Error('data was damaged');return n/MB/((performance.now()-t)/1000)}
+const sized=async f=>{let v=await f(20*MB);return v<5?v:f(Math.min(400,Math.max(60,v*6))*MB|0)},mbs=v=>v.toFixed(1)+' MB per second';
+const step=async(k,f)=>{say(k);try{add(k,await f())}catch(e){add(k,'failed, '+(e.message||e.name||e))}};
+if(!place){$('go').disabled=true;say(solo?'This opened from the home screen, but without the address of your computer. That is a useful result: tell Claude "home screen lost the address".':'Scan the code on your computer to open this test.')}
+$('go').onclick=async()=>{$('go').disabled=true;
+  add('Opened from',solo?'the home screen':'Safari');add('Browser',(navigator.userAgent.match(/Version\/[\d.]+|Chrome\/[\d.]+/)||['unknown'])[0]+', '+(navigator.userAgent.match(/(iPhone|CPU) OS [\d_]+/)||[''])[0]);
+  if(!window.WebTransport){add('Direct connection','not in this browser');say('This browser is too old for a direct connection. It needs iOS 26.4 or newer. Send a screenshot of this page to Claude.');return}
+  let ok=false;
+  await step('Direct connection',async()=>{const t=performance.now();wt=new WebTransport(place.url,{serverCertificateHashes:[{algorithm:'sha-256',value:place.hash}]});wt.closed.catch(()=>{});
+    await Promise.race([wt.ready,new Promise((_,n)=>setTimeout(()=>n(Error('no answer in 10 seconds')),10000))]);ok=true;return'works, '+Math.round(performance.now()-t)+' ms'});
+  if(!ok){say('It could not connect. Send a screenshot of this page to Claude.');$('go').disabled=false;return}
+  await step('Receiving',async()=>mbs(await sized(down)));
+  await step('Sending',async()=>mbs(await sized(up)));
+  await step('10 small files',async()=>{const t=performance.now();for(let i=0;i<10;i++)await down(4*MB);return((performance.now()-t)/1000).toFixed(2)+' s'});
+  await step('Receiving 300 MB into storage',async()=>{const d=await navigator.storage.getDirectory(),h=await d.getFileHandle('tachyon-test.bin',{create:true}),s=await h.createWritable(),v=await down(300*MB,s);await s.close();kept=await h.getFile();if(kept.size!==300*MB)throw Error('wrong size');return mbs(v)});
+  if(kept&&navigator.canShare&&navigator.canShare({files:[new File([kept],'Tachyon test.bin')]})){$('save').hidden=false;say('One more step: tap Save the test file and choose Save to Files. You can delete it afterwards. Then tap Finish.')}
+  else{add('Share sheet','not offered');say('All measured. Tap Finish.')}
+  $('end').hidden=false};
+$('save').onclick=async()=>{try{await navigator.share({files:[new File([kept],'Tachyon test.bin',{type:'application/octet-stream'})]});add('Saving 300 MB to Files','worked')}catch(e){add('Saving 300 MB to Files',e.name==='AbortError'?'closed without saving':'failed, '+e.message)}};
+$('end').onclick=async()=>{$('end').disabled=true;try{try{await(await navigator.storage.getDirectory()).removeEntry('tachyon-test.bin')}catch{}
+  const b=enc.encode(lines.join('\n')),{r,w}=await ask('report '+b.length);await w.write(b);await r.read();say(solo?'Done. Both results are on your computer. You can delete this from your home screen.':'Done. Now the second half: tap Share, then Add to Home Screen, then Add. Open Tachyon test from your home screen and run the test again there.')}catch(e){say('The computer did not get the results. Send a screenshot of this page to Claude.')}};
+</script></body></html>
