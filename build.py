@@ -19,12 +19,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = "https://k-naka94.github.io"
 NAME = "Kyle Nelson"
-INTRO = "Just an ape taking photos, discovering our world, and maybe solving a problem every once in a while."
+INTRO = "Explore my world of ideas and projects. Maybe enjoy a picture or two along the way."
 FLICKR = "https://www.flickr.com/photos/202084889@N02/"
 FLICKR_ABOUT = "https://www.flickr.com/people/202084889@N02/"
 SUBSTACK = "https://nelsonoftheshire.substack.com/"
 NOTE = "No cookies, no tracking. Use anything here as you like, just never to harm, harass or dox anyone."
-GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/glass.js" defer></script>\n'
+GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/glass.js" defer></script>\n<script src="/assets/light.js" defer></script>\n'
+APPS = (("darkslide", "Darkslide", "Camera photos, sorted by day", "/assets/darkslide.svg"), ("tachyon", "Tachyon", "Files straight to your own devices", "/tachyon/icon.png"), ("good-lies", "Good Lies", "A quiet golf app", "/good-lies/icon.png"))
 APP = json.loads((HERE / "content/darkslide.json").read_text())
 
 e = html.escape
@@ -63,8 +64,7 @@ class Site:
             if self.preview and (to.endswith("/") or not to):
                 to += "index.html"
             return f'{m[1]}="{("../" * depth + to) or "./"}{mark}{tail}"'
-        nav = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if path.startswith(to) else ""}>{word}</a></li>'
-                      for to, word in (("blog", "Blog"), ("photos", "Photos"), ("darkslide", "Darkslide"), ("good-lies", "Good Lies")))
+        nav = self.menu(path)
         text = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -84,7 +84,7 @@ class Site:
 {GLASS if self.glass else ""}{head}</head>
 <body class="{kind}">
 <a class="skip" href="#main">Skip to the page</a>
-<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="/"{" aria-current=page" if path == "index.html" else ""}><span>{NAME}</span></a><ul>{nav}</ul></div></nav>
+<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="/"{" aria-current=page" if path == "index.html" else ""}><span>{NAME}</span></a>{nav}</div></nav>
 {body}
 <footer class="foot"><div class="wrap"><p>{NAME}</p><p class="note">{NOTE}</p><ul><li><a href="{SUBSTACK}">Substack</a></li><li><a href="{FLICKR_ABOUT}">Flickr</a></li></ul></div></footer>
 </body>
@@ -96,6 +96,17 @@ class Site:
         file = self.out / path
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text)
+
+    def menu(self, path):
+        """Blog, Photos and Apps. Inside one of them the other two fold away behind it until you point at it (site.js, for touch).
+        The page you are on comes first here and is drawn last, so it stays put while the others open beside it."""
+        on = lambda to: path.startswith(to + "/")
+        apps = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}><img src="{icon}" width="40" height="40" alt=""><span><b>{word}</b><small>{about}</small></span></a></li>' for to, word, about, icon in APPS)
+        items = [(on(to), f'<li class="{to}{" here" if on(to) else ""}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}>{word}</a></li>') for to, word in (("blog", "Blog"), ("photos", "Photos"))]
+        mine = any(on(to) for to, *_ in APPS)
+        items.append((mine, f'<li class="apps{" here" if mine else ""}"><button type="button" aria-expanded="false" aria-controls="apps">Apps</button><div class="drop" id="apps"><ul>{apps}</ul></div></li>'))
+        fold = any(here for here, _ in items)
+        return f'<ul class="menu{" fold" if fold else ""}">' + "".join(li for _, li in sorted(reversed(items), key=lambda i: not i[0])) + "</ul>"
 
     # Pictures
 
@@ -115,7 +126,8 @@ class Site:
 
     def art(self, post, lazy=True):
         """The drawing made for a post by tools/draw_art.py."""
-        return f'<span class="art"><img src="/art/{post["slug"]}.svg" width="600" height="400" alt=""{" loading=lazy" if lazy else ""} decoding="async"></span>'
+        light = re.search(r'data-light="([^"]*)"', (HERE / "content/files/art" / f"{post['slug']}.svg").read_text())[1]
+        return f'<span class="art" data-light="{light}"><img src="/art/{post["slug"]}.svg" width="600" height="400" alt=""{" loading=lazy" if lazy else ""} decoding="async"></span>'
 
     # Pages
 
@@ -141,9 +153,10 @@ class Site:
 <section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
 <section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for Mac and Linux that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+<section class="part tachyon void"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">Drop in a file, a folder or a whole trip’s photos, and it goes straight to your other device. No cloud in between.</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/" class="globe" data-radius=".25" aria-label="Tachyon"></a></div></section>
 <section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
 <div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">A quiet golf app. Yardages while you play, and one habit to work on afterwards.</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
-</main>""", "home", "home/banner-1920.jpg")
+</main>""", "home", "home/banner-1920.jpg", '<script src="/assets/globe.js" defer></script>\n')
 
     def blog(self):
         first, rest = self.posts[0], self.posts[1:]
@@ -175,11 +188,29 @@ class Site:
         get = f'<a class="button" href="{a["download"]}" data-download>Download for Mac</a>'
         get += f'<a class="button second" href="{a["linux"]}" data-download="linux">Download for Linux</a>'
         get = f'<p class="get">{get}</p>'
-        button = '<a class="button" href="#get">Download</a>'
-        body = (HERE / "src/darkslide.html").read_text().replace("{get}", get).replace("{button}", button)
+        body = (HERE / "src/darkslide.html").read_text().replace("{get}", get)
         for name, value in a.items():
             body = body.replace("{" + name + "}", value)
         self.write("darkslide/index.html", "Darkslide", "A small app for Mac and Linux that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
+
+    def tachyon(self):
+        """Each download turns on once its address is in content/tachyon.json. Until then its button says coming soon, and its install steps stay out."""
+        a = json.loads((HERE / "content/tachyon.json").read_text())
+        body = (HERE / "src/tachyon.html").read_text()
+        icons = self.icons()
+        get = ""
+        for key, word in (("mac", "Mac"), ("linux", "Linux"), ("iphone", "iPhone"), ("android", "Android")):
+            label = f"{icons}<span><small>{'Download for' if a[key] else 'Coming soon for'}</small><b>{word}</b></span>"
+            get += f'<a class="button two" data-download="{key}" href="{e(a[key])}">{label}</a>' if a[key] else f'<span class="button two soon">{label}</span>'
+            body = re.sub(rf"<!--{key}-->(.*?)<!--/{key}-->", r"\1" if a[key] else "", body, flags=re.S)
+        sums = "<br>".join(f"<code>SHA-256 for {word}<br>{a[key + '_sha256']}</code>" for key, word in (("mac", "Mac"), ("linux", "Linux"), ("android", "Android")) if a[key])
+        runs = [words for key, words in (("mac", "Macs with macOS 14 or later, Apple silicon and Intel"), ("linux", "64-bit Linux from about 2022 or later"), ("iphone", "iPhones with iOS 26.4 or later, to and from a Mac or Linux computer"), ("android", "Android 10 or later")) if a[key]]
+        source = f'<dt>Source code</dt><dd><a href="{e(a["source"])}">Everything it is made from</a>, under the {e(a["license"])}.</dd>' if a["source"] else ""
+        body = body.replace("{get}", get).replace("{runs}", f"<dt>Runs on</dt><dd>{'<br>'.join(runs)}</dd>" if runs else "").replace("{source}", source).replace("{sums}", f"<dt>Check the file</dt><dd>{sums}</dd>" if sums else "").replace("{version}", f"Free. Version {a['version']}." if a["version"] else "Free, when it’s ready.")
+        self.write("tachyon/index.html", "Tachyon", "Send files of any size straight between your own devices.", body, "tachyon", None, '<script src="/assets/globe.js" defer></script>\n')
+
+    def icons(self):
+        return "".join((HERE / f"src/icons/{name}.svg").read_text().strip() for name in ("download", "soon"))  # site.css shows the one that fits
 
     def good_lies(self):
         """The page about the golf app. Android's button turns on by itself (site.js) once a GitHub release holds the file;
@@ -189,7 +220,7 @@ class Site:
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
-        icons = "".join((HERE / f"src/icons/{name}.svg").read_text().strip() for name in ("download", "soon"))  # site.css shows the one that fits
+        icons = self.icons()
         for key, word, mark in (("android", "Android", ' id="apk" data-download="android"'), ("iphone", "iPhone", "")):  # the phone's name does the talking: Apple doesn't allow its logo here
             label = f"{icons}<span><small>{'Download for' if get[key] else 'Coming soon for'}</small><b>{word}</b></span>"
             body = body.replace("{" + key + "}", f'<a class="button two"{mark} href="{e(get[key])}">{label}</a>' if get[key] else f'<span class="button two soon"{mark}>{label}</span>')
@@ -228,13 +259,14 @@ class Site:
         shutil.copytree(HERE / "src/assets", self.out / "assets")
         if self.glass:
             shutil.copytree(HERE / "src/glass", self.out / "assets", dirs_exist_ok=True)
-        for name in ("home", "photos", "art", "darkslide", "good-lies") if self.preview else ("home", "photos", "art", "blog", "darkslide", "good-lies"):
+        for name in ("home", "photos", "art", "darkslide", "tachyon", "good-lies") if self.preview else ("home", "photos", "art", "blog", "darkslide", "tachyon", "good-lies"):
             if (HERE / "content/files" / name).is_dir():
                 shutil.copytree(HERE / "content/files" / name, self.out / name)
         self.home()
         self.blog()
         self.gallery()
         self.darkslide()
+        self.tachyon()
         self.good_lies()
         if not self.preview:
             (self.out / ".nojekyll").touch()

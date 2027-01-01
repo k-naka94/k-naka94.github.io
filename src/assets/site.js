@@ -1,3 +1,23 @@
+// The menu opens by itself under a mouse pointer (site.css). This is for fingers and for the keyboard.
+const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out,.apps.out')) el.classList.remove('out'); document.querySelector('.apps>button').setAttribute('aria-expanded', 'false'); };
+{
+  const menu = document.querySelector('.menu'), apps = menu.querySelector('.apps'), button = apps.querySelector('button'), folds = menu.classList.contains('fold');
+  let mouse = false;
+  menu.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; });
+  menu.addEventListener('keydown', e => { mouse = false; if (e.key === 'Escape') { closeMenus(); document.activeElement.blur(); } });
+  menu.addEventListener('click', e => {
+    if (mouse) return;
+    const here = e.target.closest('.here>a');
+    if (here && folds && e.detail && !menu.classList.contains('out')) { e.preventDefault(); menu.classList.add('out'); }   // the first tap shows the others, the next one goes there
+    if (e.target.closest('button') !== button) return;
+    const on = !apps.classList.contains('out');
+    if (folds && apps.classList.contains('here')) menu.classList.toggle('out', on);
+    apps.classList.toggle('out', on); button.setAttribute('aria-expanded', on);
+  });
+  for (const [kind, on] of [['pointerenter', true], ['pointerleave', false]]) apps.addEventListener(kind, e => { if (e.pointerType === 'mouse') button.setAttribute('aria-expanded', on); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) closeMenus(); });
+}
+
 // The top bar slides away once you are on your way down the page, and comes back as soon as you scroll up.
 {
   const page = document.documentElement, bar = document.querySelector('.bar');
@@ -6,9 +26,12 @@
     const y = Math.min(Math.max(scrollY, 0), page.scrollHeight - innerHeight);   // a phone's bounce at either end doesn't count
     if ((y > last) !== (last > turn)) turn = last;
     last = y;
+    page.classList.toggle('down', y > 8);
+    if (Math.abs(y - turn) > 24) closeMenus();
     if (y < 160 || turn - y > 24) page.classList.remove('away');
     else if (y - turn > 24) page.classList.add('away');
   }, {passive: true});
+  page.classList.toggle('down', scrollY > 8);
   bar.addEventListener('focusin', () => page.classList.remove('away'));   // moving through the links with the Tab key
 }
 
