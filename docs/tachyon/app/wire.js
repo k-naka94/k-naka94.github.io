@@ -95,8 +95,15 @@ export function myKey() {
 /** What a scanned code says: where the computer is, a word that works once, and its fingerprint. */
 export function readInvite(hash) {
   const p = hash.replace(/^.*#/, '').split('/');
-  return p.length === 4 && /^[\d.]{7,15}$|^\[?[0-9a-fA-F:]+\]?$/.test(p[0]) && /^\d{1,5}$/.test(p[1]) && /^[0-9a-f]{32}$/.test(p[2]) && /^[0-9a-f]{64}$/.test(p[3])
-    ? { at: p[0], port: +p[1], token: p[2], certs: [p[3]] } : null;
+  if (p.length !== 4 || !/^[\d.]{7,15}$|^\[?[0-9a-fA-F:]+\]?$/.test(p[0]) || !/^\d{1,5}$/.test(p[1])) return null;
+  const token = long(p[2], 16), print = long(p[3], 32);
+  return token && print ? { at: p[0], port: +p[1], token, certs: [print] } : null;
+}
+/** Codes carry bytes in the short base64url form. Everywhere else they are hex. */
+function long(short, bytes) {
+  if (short.length === bytes * 2 && /^[0-9a-f]+$/.test(short)) return short;
+  if (!/^[\w-]+$/.test(short) || short.length !== Math.ceil(bytes * 4 / 3)) return null;
+  return Array.from(atob(short.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 }
 
 export class NotPaired extends Error {}
