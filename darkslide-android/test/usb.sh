@@ -1,5 +1,5 @@
 #!/bin/bash
-# In this emulator "readonly=on" is what makes the virtual camera writable: an old slip in QEMU.
+# No desc= here: this QEMU only makes the store writable when it has to name it itself (usb_mtp_realize).
 # Like device.sh, but starts its own emulator (an AVD named t) with a virtual camera on a virtual USB cable.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ d8 --min-api 29 --lib "$JAR" --classpath out/work/classes --output $W/dex $(find
 keytool -genkeypair -keystore $W/key -storepass testing -alias t -keyalg RSA -validity 30 -dname CN=test 2>/dev/null
 for a in $W/test.apk out/Darkslide-unsigned.apk; do zipalign -f 4 $a $W/a.apk; apksigner sign --ks $W/key --ks-pass pass:testing --out $W/signed-$(basename $a) $W/a.apk; done
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -writable-system -gpu swiftshader_indirect -memory 3072 \
-  -qemu -device qemu-xhci,id=cable -device "usb-mtp,bus=cable.0,x-root=$W/card,desc=X100VI,readonly=${READONLY:-on}" >/tmp/emulator.txt 2>&1 &
+  -qemu -device qemu-xhci,id=cable -device "usb-mtp,bus=cable.0,x-root=$W/card,readonly=off" >/tmp/emulator.txt 2>&1 &
 up() { timeout 100 adb wait-for-device && timeout 200 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emulator.txt; exit 1; }; }
 up; sleep 8
 adb root; adb wait-for-device; adb shell avbctl disable-verification || true; adb disable-verity || true; adb reboot; sleep 5; up; adb root; sleep 2; adb wait-for-device; adb remount || true
