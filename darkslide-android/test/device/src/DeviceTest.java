@@ -191,7 +191,8 @@ public final class DeviceTest extends Instrumentation {
         sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); SystemClock.sleep(800);
         ok(find(ui.getRootInActiveWindow(), "Fujifilm X100VI", false) != null && !screen.isFinishing(), "Back returns to the photos");
         pick("DSCF4231.JPG", "DSCF4232.JPG", "DSCF4234.JPG", "DSCF4225.JPG", "DSCF4226.JPG");
-        if (!e.rawToo()) press("RAW too", true);
+        SystemClock.sleep(800); for (int i = 0; i < 4 && !e.rawToo(); i++) press("RAW too", true);
+        ok(e.rawToo(), "RAW comes along");
         shot("6-picked");
         int count = e.shelf.toBring(true).size();
         List<Photo> going = e.shelf.toBring(true);
