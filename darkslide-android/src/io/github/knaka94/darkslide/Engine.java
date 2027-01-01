@@ -39,7 +39,7 @@ final class Engine {
     }
     /** What clearing would do, counted before asking. */
     static final class ClearFacts {
-        int total, safe, fresh, moved, others;
+        int total, safe, fresh, moved, others, session;
         List<Photo> all;
     }
 
@@ -72,6 +72,7 @@ final class Engine {
         settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         importer = new Importer(context);
         ASK = context.getPackageName() + ".USB";
+        CameraSource.tidy(context.getCacheDir());
         BroadcastReceiver hear = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { heard(i); }
         };
@@ -356,6 +357,7 @@ final class Engine {
         int mine = session;
         run(() -> {
             ClearFacts f = new ClearFacts();
+            f.session = mine;
             f.all = s.fromCamera();
             f.total = f.all.size();
             f.others = s.photos.size() - f.total;
@@ -369,7 +371,7 @@ final class Engine {
 
     /** Deletes what is on the camera or card: everything that was counted, or only what was imported and still has its copy here. The screen has asked first. */
     void clear(ClearFacts f, boolean imported) {
-        if (busy() || state != READY || source.whyNotClear() != null) return;
+        if (busy() || state != READY || f.session != session || source.whyNotClear() != null) return;      // another card since it was counted
         Source src = source;
         begin(false, imported ? f.safe : f.total);
         Pictures pics = pictures;

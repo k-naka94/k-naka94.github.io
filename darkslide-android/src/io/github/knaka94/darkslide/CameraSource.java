@@ -56,16 +56,27 @@ final class CameraSource implements Source {
     CameraSource(Port port, String title, File cache) {
         this.port = port;
         this.title = title;
-        keep = new File(cache, "camera");
-        empty(keep);
+        keep = new File(cache, FOLDER + System.nanoTime());     // its own, so closing one camera never touches what the next one brought over
         keep.mkdirs();
         limit = Math.max(512L << 20, Math.min(6L << 30, keep.getUsableSpace() / 4));
     }
 
-    static void empty(File dir) {
+    private static final String FOLDER = "camera-";
+
+    /** What an app that was ended in the middle left behind. Only before any camera is open. */
+    static void tidy(File cache) {
+        File[] old = cache.listFiles((d, n) -> n.startsWith(FOLDER));
+        if (old != null) for (File f : old) empty(f);
+    }
+
+    private static void empty(File dir) {
         File[] old = dir.listFiles();
         if (old != null) for (File f : old) f.delete();
+        dir.delete();
     }
+
+    /** The camera's own number for it. The place in our list changes when the list is read again. */
+    private static int key(Photo p) { return ((At) p.ref).handle; }
 
     public String title() { return title; }
     public boolean isCamera() { return true; }
@@ -141,14 +152,20 @@ final class CameraSource implements Source {
     }
 
     private synchronized File here(Photo p) {
-        File f = kept.get(p.id);
-        if (f != null) reading.merge(p.id, 1, Integer::sum);
+        File f = kept.get(key(p));
+        if (f != null) reading.merge(key(p), 1, Integer::sum);
         return f;
     }
     private synchronized void done(Photo p) {
-        reading.merge(p.id, -1, Integer::sum);
-        if (reading.get(p.id) <= 0) reading.remove(p.id);
+        reading.merge(key(p), -1, Integer::sum);
+        if (reading.get(key(p)) <= 0) reading.remove(key(p));
         trim();
+    }
+    /** An imported photo is on the phone twice for a moment. This lets go of the first one, so an import never needs twice the room. */
+    private synchronized void drop(Photo p) {
+        if (reading.containsKey(key(p))) return;
+        File f = kept.remove(key(p));
+        if (f != null) { held -= f.length(); f.delete(); }
     }
     private void trim() {
         java.util.Iterator<Map.Entry<Integer, File>> i = kept.entrySet().iterator();
@@ -171,7 +188,7 @@ final class CameraSource implements Source {
             if (f != null) return f;
             check();
             if (!wanted.yes()) throw new Dropped();
-            File to = new File(keep, p.id + "." + p.ext);
+            File to = new File(keep, Integer.toHexString(key(p)) + "." + p.ext);
             boolean good = port.fetch(((At) p.ref).handle, to);
             if (!good || to.length() != p.size && p.size < 0xFFFFFFFFL) {       // cameras cannot tell the size of a file over 4 GB
                 long size = to.length();
@@ -180,9 +197,9 @@ final class CameraSource implements Source {
                 throw new IOException(p.name + " came over incomplete (" + size + " of " + p.size + " bytes).");
             }
             synchronized (this) {
-                kept.put(p.id, to);
+                kept.put(key(p), to);
                 held += to.length();
-                reading.merge(p.id, 1, Integer::sum);
+                reading.merge(key(p), 1, Integer::sum);
                 trim();
             }
             return to;
@@ -199,7 +216,7 @@ final class CameraSource implements Source {
         try {
             return new FileInputStream(f) {
                 boolean shut;
-                @Override public void close() throws IOException { super.close(); if (!shut) { shut = true; done(p); } }
+                @Override public void close() throws IOException { super.close(); if (!shut) { shut = true; done(p); drop(p); } }
             };
         } catch (IOException e) { done(p); throw e; }
     }

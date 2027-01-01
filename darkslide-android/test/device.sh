@@ -25,7 +25,7 @@ if [ -n "$DISK" ]; then
   adb push $W/card/DCIM "/mnt/media_rw/$U/" | tail -1; adb shell ls "/mnt/media_rw/$U/DCIM"
 fi
 adb shell logcat -c || true
-adb shell am instrument -w io.github.knaka94.darkslide.test/io.github.knaka94.darkslide.DeviceTest | tee out/device.txt
+timeout 420 adb shell am instrument -w io.github.knaka94.darkslide.test/io.github.knaka94.darkslide.DeviceTest | tee out/device.txt || true
 mkdir -p out/shots; adb pull /sdcard/Android/data/io.github.knaka94.darkslide/files/shots/. out/shots/ || true
 adb shell logcat -d -b crash,main '*:E' > out/shots/errors.txt || true
 grep -q "ALL PASSED" out/device.txt

@@ -73,7 +73,15 @@ public final class LogicTest {
         f.refuse = false; c.delete(B);
         ok(!f.all.containsKey(b) && f.all.containsKey(a) && f.all.containsKey(r) && f.all.containsKey(own), "only that one is gone");
         ok(refused(() -> c.delete(B)).contains("could not be found"), "twice");
+        // after clearing, the list is read again and every place in it changes: a photo must still be itself
+        int b1 = f.file(fuji, "DSCF0003.JPG", 200000), b2 = f.file(fuji, "DSCF0004.JPG", 200000);
+        List<Photo> l3 = c.list(n -> { }); new Shelf(l3, new HashSet<>());
+        for (Photo p : l3) c.load(p, 0, () -> true);
+        f.all.remove(b1); List<Photo> l4 = c.list(n -> { }); new Shelf(l4, new HashSet<>());
+        for (Photo p : l4) for (Map.Entry<Integer, Fake.Node> n : f.all.entrySet()) if (n.getValue().name.equals(p.name)) ok(Arrays.equals(c.load(p, 0, () -> true), n.getValue().data), p.name + " is itself after a second look");
+        f.all.remove(b2); new Shelf(l, new HashSet<>());
         // broken transfers
+        try (InputStream in = c.open(R, () -> true)) { in.read(); }         // what was imported is not kept twice
         f.cut = true;
         ok(refused(() -> c.open(R, () -> true)).contains("incomplete"), "half a file is refused");
         f.cut = false;
