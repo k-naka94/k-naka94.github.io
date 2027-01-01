@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="view">#0c0c0d</color>
+    <color name="red">#e31e24</color>
+    <style name="Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/view</item>
+        <item name="android:colorBackground">@color/view</item>
+        <item name="android:colorPrimary">@color/view</item>
+        <item name="android:colorAccent">#d3d6dc</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

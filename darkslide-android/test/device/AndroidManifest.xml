@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.knaka94.darkslide.test" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+    <application android:label="Darkslide test" />
+    <instrumentation android:name="io.github.knaka94.darkslide.DeviceTest" android:targetPackage="io.github.knaka94.darkslide" />
+</manifest>
