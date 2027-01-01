@@ -1,0 +1,352 @@
+import { Computer, NotPaired, inbox, readInvite } from './wire.js';
+import { Stage } from './stage.js';
+import { Globe } from './globe.js';
+import { Hum } from './hum.js';
+
+const $ = s => document.querySelector(s), make = (tag, name, words) => { const e = document.createElement(tag); if (name) e.className = name; if (words !== undefined) e.textContent = words; return e; };
+const stage = new Stage(), hum = new Hum(), space = $('#space');
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const solo = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+stage.calm = still.matches; still.addEventListener('change', () => { stage.calm = still.matches; });
+
+const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${(n / 1e9).toFixed(1)} GB`;
+const date = ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const phone = apple ? (/iPad|Mac/.test(navigator.userAgent) ? 'iPad' : 'iPhone') : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Web browser';
+
+// What is paired
+
+let computers = [], target = null, job = null, lastWord = null, coming = null, parcel = null, offers = [], awakeLock = null;
+const keep = () => localStorage.setItem('computers', JSON.stringify(computers.map(c => c.saved)));
+const showing = () => document.hidden ? new Promise(go => document.addEventListener('visibilitychange', function seen() { if (!document.hidden) { document.removeEventListener('visibilitychange', seen); go(); } })) : Promise.resolve();
+
+function remember(saved) {
+  const same = computers.find(c => c.saved.certs.some(x => saved.certs.includes(x)));
+  if (same) { same.leave(); computers = computers.filter(c => c !== same); }
+  const c = new Computer(saved, told); computers.push(c); target = c; keep(); c.run(showing); show();
+  return c;
+}
+function forget(c) { c.leave(); computers = computers.filter(x => x !== c); if (target === c) target = computers[0] ?? null; keep(); show(); }
+
+/** What a computer reports. An offer's answer goes back as a promise. */
+function told(what, a, b) {
+  if (what === 'changed') { keep(); show(); }
+  else if (what === 'forgotten') { forget(a); say(`${a.name} no longer has this ${phone} paired`, 'Scan a new code on it to pair again.'); }
+  else if (what === 'offer') return new Promise(answer => { offers.push({ t: a, answer }); stage.calling = true; hum.play('offer'); ask(); });
+  else if (what === 'withdrawn') { offers = offers.filter(o => o.t !== a); ask(); say(`${a.from} took it back`); }
+  else if (what === 'no_room') say('Not enough space', `${a.from} wanted to send ${size(a.plan.bytes)}.`);
+  else if (what === 'receiving') { coming = a; coming.pace ||= pace(); stage.lost = false; stage.calling = true; stage.progress = a.plan.bytes ? a.got / a.plan.bytes : 1; coming.pace.moved(a.got, a.plan.bytes); stay(true); show(); }
+  else if (what === 'interrupted') {
+    if (coming === a && b === 'lost') { stage.lost = true; hum.play('back'); show(); return; }
+    coming = null; rest(); hum.play('back');
+    say(b === 'full' ? 'This device ran out of space' : 'The files changed while they were being sent', 'Nothing was kept.');
+  } else if (what === 'received') {
+    coming = null; rest(); hum.play('done'); took(a, b);
+  }
+}
+function rest() { stage.calling = offers.length > 0; stage.lost = false; stage.progress = -1; stay(false); show(); }
+
+/** Keeps the screen on, because a phone that sleeps drops the connection. */
+async function stay(on) {
+  if (on && !awakeLock && !document.hidden) { awakeLock = 'asking'; try { awakeLock = await navigator.wakeLock.request('screen'); awakeLock.addEventListener('release', () => { awakeLock = null; }); } catch { awakeLock = null; } }
+  else if (!on && awakeLock?.release) awakeLock.release().catch(() => {});
+}
+
+// How fast it goes, and how the sound builds towards the end, as in the other versions
+
+function pace() {
+  let start, from, last, total = 0, done = 0, rate = 0;
+  return {
+    moved(d, t) { done = d; total = t; last = performance.now(); start ??= last; from ??= [last, d]; },
+    beat() {
+      const now = performance.now(); if (start === undefined) return {};
+      const span = (now - from[0]) / 1000;
+      if (span >= 0.25) { rate += ((done - from[1]) / span - rate) * (rate > 0 ? 1 - Math.exp(-span / 1.5) : 1); from = [now, done]; }
+      if (rate < 1) return {};
+      const left = Math.max(0, total - done) / rate, whole = (now - start) / 1000 + left, clip = v => Math.min(1, Math.max(0, v));
+      const room = clip((whole - 2.5) / 3), near = clip(1 - left / 6), rise = near * near * (3 - 2 * near);
+      return { rate, left, level: room * (0.2 + 0.12 * done / Math.max(1, total) + 0.68 * rise), rise };
+    },
+    stalled: () => last !== undefined && done < total && performance.now() - last > 4000,
+    reset() { start = from = last = undefined; rate = 0; },
+  };
+}
+const clock = s => s < 60 ? `${Math.max(1, Math.round(s))} s left` : `${Math.round(s / 60)} min left`;
+
+// Adding things
+
+const PHOTO = /\.(jpe?g|png|gif|webp|heic|heif|avif|tiff?|bmp|svg)$/i, VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
+function item(file, words) {
+  const ext = (file.name.match(/\.([^.]{1,8})$/)?.[1] ?? 'file').toUpperCase();
+  const group = words !== undefined ? 'text' : file.type.startsWith('image/') || PHOTO.test(file.name) ? 'photo' : file.type.startsWith('video/') || VIDEO.test(file.name) ? 'video' : ext === 'FILE' ? 'other' : ext;
+  return { file, name: file.name, group, ext, words, url: group === 'photo' ? URL.createObjectURL(file) : null };
+}
+const loose = i => { if (i.url) URL.revokeObjectURL(i.url); };
+function take(items) {
+  if (!items.length) return;
+  const have = new Set(stage.tiles.map(t => `${t.item.name}|${t.item.file.size}|${t.item.file.lastModified}`));
+  items = items.filter(i => i.words !== undefined || !have.has(`${i.name}|${i.file.size}|${i.file.lastModified}`));
+  if (parcel) tidy();
+  lastWord = null; stage.add(items); show();
+}
+const note = words => item(new File([words], 'Note.txt', { type: 'text/plain', lastModified: Date.now() }), words);
+$('#files').addEventListener('change', e => { take([...e.target.files].map(f => item(f))); e.target.value = ''; });
+$('#add').onclick = () => $('#files').click();
+async function fromClipboard(data) {
+  const out = [...data.files].map(f => item(f));
+  if (!out.length) { const words = data.getData('text/plain'); if (words.trim()) out.push(note(words)); }
+  return out;
+}
+addEventListener('paste', async e => { if (e.target.matches?.('input')) return; e.preventDefault(); take(await fromClipboard(e.clipboardData)); });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => { e.preventDefault(); take(await fromClipboard(e.dataTransfer)); });
+$('#paste').onclick = async () => {
+  try {
+    const out = [];
+    for (const c of await navigator.clipboard.read()) {
+      const picture = c.types.find(t => t.startsWith('image/'));
+      if (picture) out.push(item(new File([await c.getType(picture)], `Pasted picture.${picture.split('/')[1].replace('jpeg', 'jpg')}`, { type: picture, lastModified: Date.now() })));
+      else if (c.types.includes('text/plain')) { const words = await (await c.getType('text/plain')).text(); if (words.trim()) out.push(note(words)); }
+    }
+    if (out.length) take(out); else say('There is nothing to paste', 'Copy a photo or some text first.');
+  } catch { say("Couldn't paste", 'Copy a photo or some text, then tap Paste again and allow it.'); }
+};
+
+// Sending
+
+$('#send').onclick = async () => {
+  if (!target) return welcome();
+  if (!stage.count || job) return;
+  const to = target, files = stage.tiles.map(t => ({ name: t.item.name, file: t.item.file })), my = pace();
+  hum.play('send'); stage.send(); stay(true);
+  job = to.send(files, (what, done, total) => {
+    job.what = what;
+    if (what === 'sending') { if (stage.answer === 'none') stage.reply(true); stage.lost = false; stage.progress = total ? done / total : 1; my.moved(done, total); }
+    if (what === 'reconnecting' && !stage.lost) { stage.lost = true; my.reset(); hum.play('back'); }
+    show();
+  });
+  job.pace = my; job.to = to; job.what = 'starting'; show();
+  const end = await job.end; job = null;
+  stage.lost = false; stage.progress = -1; stay(false);
+  if (end === 'sent') {
+    stage.tiles.forEach(t => loose(t.item));
+    stage.clear(); hum.play('done'); say(`It's all on ${to.name}`);
+  } else {
+    stage.reply(false); hum.play('back');
+    say(...{
+      declined: [`${to.name} declined`, 'Everything is back.'], no_answer: [`${to.name} didn't answer`, 'Everything is back.'], cancelled: ['Cancelled', 'Everything is back.'],
+      no_space: [`${to.name} doesn't have enough space`, 'Everything is back.'], changed: ["Couldn't read one of the files", 'Remove it, add it again, and try once more.'],
+      lost: [`Couldn't get back to ${to.name}`, 'Send it again to carry on from there.'],
+    }[end] ?? [`Couldn't reach ${to.name}`, 'Check that Tachyon is open there and both are on the same network.']);
+  }
+  show();
+};
+$('#stop').onclick = () => { if (job) job.stop(); else if (coming) { const t = coming; t.cut?.(); computers.forEach(c => { if (c.transfers.get(t.id) === t) c.drop(t); }); coming = null; rest(); say('Cancelled', 'Nothing was kept.'); } };
+
+// Receiving
+
+function ask() {
+  const d = $('#offer'), o = offers[0];
+  if (!o) { if (d.open) d.close(); stage.calling = !!coming; show(); return; }
+  const tops = [...new Set(o.t.entries.map(e => e.path[0]))], n = o.t.entries.filter(e => !e.folder).length;
+  d.querySelector('h2').textContent = `${o.t.from} wants to send you ${n === 1 ? 'a file' : `${n} files`}`;
+  d.querySelector('.what').textContent = tops.slice(0, 3).join(', ') + (tops.length > 3 ? ` and ${tops.length - 3} more` : '');
+  d.querySelector('.soft').textContent = size(o.t.plan.bytes);
+  if (!d.open) d.showModal();
+}
+const answer = yes => { const o = offers.shift(); if (!o) return; if (yes && parcel) tidy(); o.answer(yes); ask(); };
+$('#offer .yes').onclick = () => answer(true);
+$('#offer .no').onclick = () => answer(false);
+$('#offer').addEventListener('cancel', e => { e.preventDefault(); answer(false); });
+
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', zip: 'application/zip', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', json: 'application/json', csv: 'text/csv' };
+async function took(t, items) {
+  const files = [];
+  for (const i of items) {
+    const raw = await i.handle.getFile(), type = TYPES[i.name.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
+    files.push(new File([raw], i.name, { type, lastModified: i.modified * 1000 }));
+  }
+  if (parcel) { files.unshift(...parcel.files); items.unshift(...parcel.items); parcel.shown.forEach(loose); }
+  const shown = await Promise.all(files.map(async f => f.name === 'Note.txt' && f.size < 20000 ? item(f, await f.text()) : item(f)));
+  parcel = { from: t.from, files, items, shown, words: shown.length === 1 && shown[0].words !== undefined ? shown[0].words : null };
+  stage.arrive(shown); lastWord = null; show();
+}
+async function tidy() {
+  const p = parcel; if (!p) return;
+  parcel = null; stage.forget(); p.shown.forEach(loose); show();
+  const dir = await inbox(); for (const i of p.items) dir.removeEntry(i.kept).catch(() => {});
+}
+$('#tidy').onclick = () => { if (!parcel.saved && parcel.words === null && !confirm('These files are only in Tachyon so far. Remove them without saving?')) return; tidy(); };
+$('#save').onclick = async () => {
+  const p = parcel; if (!p) return;
+  if (p.words !== null) { try { await navigator.clipboard.writeText(p.words); p.saved = true; say('Copied'); } catch { say("Couldn't copy it"); } return; }
+  if (navigator.canShare?.({ files: p.files })) {
+    try { await navigator.share({ files: p.files }); p.saved = true; say('Saved or shared', 'Tap Done to clear them from Tachyon.'); } catch (e) { if (e.name !== 'AbortError') say("Couldn't open the share sheet", 'Try saving fewer files at once.'); }
+    return;
+  }
+  for (const f of p.files) { const a = make('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  p.saved = true;
+};
+
+// Looking at one thing
+
+let looking = null;
+async function look(i, tile) {
+  const d = $('#view'), box = d.querySelector('.picture'); looking = tile; stage.reading = true;
+  d.querySelector('h2').textContent = i.words !== undefined ? 'Note' : i.name;
+  const facts = [i.ext === 'FILE' ? 'File' : i.ext, size(i.file.size), date(i.file.lastModified)], tell = () => { d.querySelector('.soft').textContent = facts.join(' · '); };
+  box.replaceChildren(); d.querySelector('.row').hidden = !tile; tell();
+  if (i.group === 'photo') { const m = make('img'); m.alt = ''; m.onload = () => { facts.splice(1, 0, `${m.naturalWidth} × ${m.naturalHeight}`); tell(); }; m.onerror = () => box.replaceChildren(make('b', '', i.ext)); m.src = i.url; box.append(m); }
+  else if (i.group === 'video') { const v = make('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = URL.createObjectURL(i.file); v.onerror = () => box.replaceChildren(make('b', '', i.ext)); box.append(v); }
+  else if (i.words !== undefined || (i.file.size < 2e6 && /^(TXT|MD|JSON|CSV|LOG|XML|HTML|CSS|JS|TS|PY|RS|SH|YAML|YML|TOML|INI)$/.test(i.ext))) box.append(make('pre', '', i.words ?? (await i.file.slice(0, 60000).text())));
+  else box.append(make('b', '', i.ext === 'FILE' ? 'File' : i.ext));
+  if (!d.open) d.showModal();
+}
+$('#view').addEventListener('close', () => { stage.reading = false; const v = $('#view video'); if (v) { v.pause(); URL.revokeObjectURL(v.src); } $('#view .picture').replaceChildren(); });
+$('#view .away').onclick = () => { if (looking) { stage.remove(looking); loose(looking.item); } $('#view').close(); show(); };
+$('#view .swap').onclick = () => { const one = $('#one'); one.accept = looking?.item.group === 'photo' ? 'image/*' : ''; one.click(); };
+$('#one').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !looking) return; const old = looking.item, now = item(f); if (stage.swap(looking, now)) { loose(old); look(now, looking); show(); } });
+for (const b of document.querySelectorAll('dialog .close')) b.onclick = () => b.closest('dialog').close();
+for (const d of document.querySelectorAll('#view,#devices')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+
+// Computers
+
+function list() {
+  const box = $('#devices .list'); box.replaceChildren();
+  for (const c of computers) {
+    const row = make('div'), pick = make('button', 'pick', c.name), drop = make('button', 'drop', 'Forget'); pick.append(make('small', '', c.near ? 'Ready' : 'Not in reach'));
+    pick.onclick = () => { target = c; $('#devices').close(); show(); };
+    drop.onclick = () => { if (confirm(`Forget ${c.name}? You would need to scan a new code to use it again.`)) { forget(c); if (computers.length) list(); else { $('#devices').close(); welcome(); } } };
+    row.append(pick, drop); box.append(row);
+  }
+}
+$('#who').onclick = () => { list(); $('#devices').showModal(); };
+$('#join').onclick = async () => { const invite = readInvite($('#link').value.trim()); if (!invite) return say("That isn't a link from Tachyon"); $('#link').value = ''; $('#devices').close(); await pair(invite); };
+
+function panel(title, words, steps, buttons) {
+  const d = $('#welcome'); d.querySelector('h2').textContent = title; d.querySelector('.say').textContent = words;
+  d.querySelector('ol').replaceChildren(...steps.map(s => make('li', '', s)));
+  d.querySelector('.column').replaceChildren(...buttons.map(([name, go, main]) => { const b = make('button', main ? 'main' : '', name); b.onclick = go; return b; }));
+  if (!d.open) d.showModal();
+}
+$('#welcome').addEventListener('cancel', e => e.preventDefault());
+
+const SCAN = ['Open Tachyon on your computer.', 'Choose Pair a device, then iPhone.', "Point this device's camera at the code and open it in Safari."];
+function welcome() {
+  if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
+  const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
+  const fresh = invite && !used.includes(invite.token) ? invite : null;
+  if (fresh && apple && !solo) {
+    return panel('Add Tachyon to your Home Screen', 'It opens like any other app there, and it remembers your computer.',
+      ['Tap Share in Safari.', 'Choose Add to Home Screen, then Add.', 'Open Tachyon from your Home Screen.'],
+      [['Copy link for another computer', async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copied. Paste it in Tachyon.'; } catch { b.textContent = "Couldn't copy it"; } }], ['Use it here in Safari instead', () => pair(fresh)]]);
+  }
+  if (fresh) return panel('Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], ...(computers.length ? [['Not now', () => $('#welcome').close()]] : [])]);
+  if (!computers.length) panel('Pair with your computer', 'You only do this once.', SCAN, solo ? [['Paste a copied link', async () => { try { const i = readInvite(await navigator.clipboard.readText()); if (i) return pair(i); } catch { /* Not allowed. */ } $('#welcome .say').textContent = "The clipboard doesn't hold a link from Tachyon."; }]] : []);
+}
+async function pair(invite) {
+  panel('Pairing', 'If this device asks about your local network, choose Allow.', [], []);
+  try {
+    const saved = await Computer.pair(invite, phone);
+    localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
+    remember(saved); $('#welcome').close(); say(`Paired with ${saved.name}`, 'Add something and send it.');
+  } catch (e) {
+    const buttons = [...(e instanceof NotPaired ? [] : [['Try again', () => pair(invite), true]]), ...(computers.length ? [['Not now', () => $('#welcome').close()]] : [])];
+    if (e instanceof NotPaired) panel('That code has been used or has expired', 'Show a new one on the computer and scan it with the camera. In Safari, tap Copy link, then paste it here.', [], [['Paste a copied link', async () => { try { const i = readInvite(await navigator.clipboard.readText()); if (i) pair(i); } catch { /* Not allowed. */ } }], ...buttons]);
+    else panel("Couldn't reach your computer", 'Check that the code is still showing, and that both are on the same network. If this device asked about your local network, it has to be allowed in Settings. The computer\'s firewall has to allow UDP port 47810.', [], buttons);
+  }
+}
+
+// What the words say
+
+function say(title, detail = '') { lastWord = { title, detail, until: Date.now() + 6000 }; show(); }
+function show() {
+  const busy = !!(job || coming), got = !busy && !!parcel;
+  let title = '', detail = '';
+  if (job) {
+    const b = job.pace.beat();
+    title = stage.lost ? `Lost the connection to ${job.to.name}` : job.what === 'waiting' ? `Waiting for ${job.to.name}` : job.what === 'sending' ? `Sending to ${job.to.name}` : `Reaching ${job.to.name}`;
+    detail = stage.lost ? 'It carries on by itself when it is back.' : job.what === 'waiting' ? 'Accept it there.' : b.rate ? `${size(b.rate)} per second, ${clock(b.left)}` : '';
+  } else if (coming) {
+    const b = coming.pace.beat();
+    title = stage.lost ? `Lost the connection to ${coming.from}` : `Receiving from ${coming.from}`; detail = stage.lost ? 'It carries on by itself when it is back.' : b.rate ? `${size(b.rate)} per second, ${clock(b.left)}` : '';
+  } else if (lastWord && lastWord.until > Date.now()) ({ title, detail } = lastWord);
+  else if (got) title = `From ${parcel.from}`;
+  else if (!stage.count) title = target ? 'Ready when you are' : '';
+  const put = (e, words) => { if (e.textContent !== words) e.textContent = words; };
+  put($('#title'), title); put($('#detail'), detail);
+  $('#ready').hidden = busy || got; $('#busy').hidden = !busy; $('#got').hidden = !got;
+  put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !target.near ? `Looking for ${target.name}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
+  put($('#send'), target ? `Send to ${target.name}` : 'Pair a computer'); $('#send').disabled = !!target && (!stage.count || !target.near || stage.phase !== 'hold');
+  put($('#save'), parcel?.words !== null && parcel ? 'Copy' : 'Save'); $('#who').hidden = !computers.length;
+}
+
+const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>', speaker = () => { const s = $('#sound'); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER}${hum.on ? '<path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`; s.setAttribute('aria-pressed', hum.on); s.setAttribute('aria-label', hum.on ? 'Turn sound off' : 'Turn sound on'); };
+$('#sound').onclick = () => { hum.toggle(); speaker(); };
+for (const kind of ['pointerup', 'keydown']) addEventListener(kind, () => hum.wake());
+
+// Touch
+
+let down = null;
+space.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; space.setPointerCapture(e.pointerId); });
+space.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !down) { if (stage.open !== null) stage.slide(e.clientX, e.clientY); return; } if (down && (down.moved ||= Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8)) stage.slide(e.clientX, e.clientY); });
+space.addEventListener('pointerup', e => { const d = down; down = null; stage.finger = null; if (!d || d.moved) return; const a = stage.arrivalAt(e.clientX, e.clientY); if (a) return look(a.item, null); const t = stage.tap(e.clientX, e.clientY); if (t) look(t.item, t); });
+for (const kind of ['pointercancel', 'pointerleave']) space.addEventListener(kind, () => { down = null; stage.finger = null; });
+
+// Drawing
+
+const cards = new Map(), tags = new Map(), sparks = stage.lights.map(() => space.appendChild(make('div', 'spark')));
+function card(t) {
+  let c = cards.get(t);
+  if (c?.item === t.item) return c;
+  c?.e.remove();
+  const i = t.item, e = make('div', `card${i.words !== undefined ? ' text' : ''}`); c = { e, item: i, w: 94, h: 114 };
+  const fit = (w, h) => { c.w = w; c.h = h; e.style.width = `${w}px`; e.style.height = `${h}px`; };
+  const plain = () => { fit(94, 114); e.replaceChildren(make('b', i.ext.length > 4 ? 'long' : '', i.ext), make('span', '', i.name)); };
+  if (i.words !== undefined) { fit(132, 92); e.append(make('span', '', i.words.slice(0, 200))); }
+  else { plain(); if (i.url) { const m = make('img'); m.alt = ''; m.decoding = 'async'; m.onload = () => { const a = m.naturalWidth / m.naturalHeight || 1; a >= 1 ? fit(128, Math.max(56, 128 / a)) : fit(Math.max(56, 128 * a), 128); e.replaceChildren(m); }; m.src = i.url; } }
+  space.append(e); cards.set(t, c);
+  return c;
+}
+function place(e, p, w, h) { e.style.transform = `translate3d(${(p.x - w / 2).toFixed(2)}px,${(p.y - h / 2).toFixed(2)}px,0) rotate(${p.turn.toFixed(2)}deg) scale(${(p.size * p.stretch).toFixed(4)},${(p.size / p.stretch).toFixed(4)})`; e.style.opacity = p.opacity.toFixed(3); e.style.zIndex = Math.round(p.depth); }
+function paint() {
+  const seen = new Set();
+  for (const t of [...stage.tiles, ...stage.landed]) { if (!t.shown || t.pose.opacity < 0.01) continue; seen.add(t); const c = card(t); c.e.style.display = ''; c.e.classList.toggle('chosen', t === stage.focused); place(c.e, t.pose, c.w, c.h); }
+  const all = new Set([...stage.tiles, ...stage.landed]);
+  for (const [t, c] of cards) if (!all.has(t)) { c.e.remove(); cards.delete(t); } else if (!seen.has(t)) c.e.style.display = 'none';
+  const now = new Set([...stage.piles, ...stage.arrivals].map(p => p.tag && p));
+  for (const [p, e] of tags) if (!now.has(p)) { e.remove(); tags.delete(p); }
+  for (const p of now) { let e = tags.get(p); if (!e) { e = space.appendChild(make('div', 'tag', p.label)); tags.set(p, e); } place(e, p.tag, e.offsetWidth, e.offsetHeight); }
+  stage.lights.forEach((l, i) => { sparks[i].style.transform = `translate3d(${l.x}px,${l.y}px,0)`; sparks[i].style.opacity = l.opacity; sparks[i].style.zIndex = 310; });
+}
+
+let globe, before = 0, odd = false, words = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  odd = !odd; if (odd && stage.resting && before) return; // At rest it turns so slowly that half the frames are enough.
+  const gap = now - before; stage.step(before ? Math.min(0.05, Math.max(0.001, gap / 1000)) : 1 / 60); if (before && gap < 200) globe?.pace(stage.resting ? gap / 2 : gap); before = now;
+  globe?.draw(stage); paint();
+  const p = job?.pace ?? coming?.pace;
+  if (now - words > 250) {
+    words = now;
+    if (p?.stalled() && !stage.lost) { stage.lost = true; p.reset(); hum.play('back'); }
+    const b = p && !stage.lost ? p.beat() : {};
+    hum.set({ weight: stage.count || stage.arrivals.length ? 1 : 0, level: b.level ?? 0, rise: b.rise ?? 0 });
+    show();
+  }
+}
+function fit() { stage.width = Math.max(200, innerWidth); stage.height = Math.max(200, innerHeight - ($('footer').offsetHeight || 0)); globe?.fit(innerWidth, innerHeight); }
+addEventListener('resize', fit);
+document.addEventListener('visibilitychange', () => { before = 0; hum.hush(document.hidden); if (!document.hidden) { computers.forEach(c => c.check()); if (job || coming) stay(true); } });
+addEventListener('beforeunload', e => { if (job || coming || (parcel && !parcel.saved && parcel.words === null)) e.preventDefault(); });
+addEventListener('hashchange', welcome);
+
+/** Things left from a time the app was closed before they were saved can't be shown again, so their space is freed. */
+async function sweep() { try { const dir = await inbox(); for await (const name of dir.keys()) dir.removeEntry(name).catch(() => {}); } catch { /* Nothing there. */ } }
+
+speaker(); fit(); show();
+computers = JSON.parse(localStorage.getItem('computers') ?? '[]').map(s => new Computer(s, told)); target = computers[0] ?? null;
+globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); fit(); requestAnimationFrame(frame);
+if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing)); }
+welcome(); show();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
