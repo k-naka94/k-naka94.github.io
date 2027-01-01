@@ -1,5 +1,5 @@
 <main id="main">
-<header class="open title"><div class="wrap"><p class="quick"><a href="#first-open">First open</a><a class="button" href="#get">Download</a></p><img class="lens" src="/assets/darkslide.svg" width="88" height="88" alt=""><h1 class="solid">Darkslide</h1><p class="lead" id="get">Blazing fast photo import, review, and organization.</p>{get}<p class="small dim">Free. Version {version}. For macOS 12 or later, {size}. For Linux on Intel and AMD computers, {linux_size}.</p></div></header>
+<header class="open title"><div class="wrap"><p class="quick"><a href="#first-open">First open</a><a class="button" href="#get">Download</a></p><img class="lens" src="/assets/darkslide.svg" width="88" height="88" alt=""><h1 class="solid">Darkslide</h1><p class="lead" id="get">Blazing fast photo import, review, and organization.</p>{get}<p class="small dim">Free. Version {version}. For macOS 12 or later, {size}. For Linux on Intel and AMD computers, {linux_size}.<!--android--> For Android 10 or later, version {android_version}.<!--/android--></p></div></header>
 <div class="mac"><div class="island" aria-hidden="true"><div><i></i><p><b class="silver">Your camera is ready!</b><span>Fujifilm X100VI</span></p></div><ul><li>Begin reviewing</li><li>Not now</li><li>Never for this one</li></ul></div><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="The Darkslide window: days in a list on the left, photos grouped under each day on the right"></div>
 
 <section class="part wrap"><div class="trio">
@@ -13,6 +13,13 @@
 <figure><img class="shot" src="/darkslide/list.jpg" width="2400" height="1500" alt="RAW photos in a list with columns for shutter speed, aperture and ISO" loading="lazy"><figcaption><h3>Or as a list</h3>Sort by time, ISO, aperture and more. Show only JPG or only RAW.</figcaption></figure>
 </div></section>
 
+<!--android-->
+<section class="part wrap"><div class="head"><h2 class="silver">On your phone</h2></div><div class="phones">
+<figure><div class="phone"><img src="/darkslide/phone-days.webp" width="786" height="1747" alt="Darkslide on Android: a camera’s photos grouped by the day they were taken" loading="lazy"></div><figcaption><h3>The same days</h3>Connect your camera with a USB-C cable, or put its card in a reader.</figcaption></figure>
+<figure><div class="phone"><img src="/darkslide/phone-photo.webp" width="786" height="1747" alt="One photo filling the phone, with its shutter speed, aperture, ISO and film simulation" loading="lazy"></div><figcaption><h3>Up close</h3>Swipe through, zoom in, and see how each photo was taken.</figcaption></figure>
+<figure><div class="phone"><img src="/darkslide/phone-picks.webp" width="786" height="1747" alt="Five photos picked, with their RAW files coming along, ready to import" loading="lazy"></div><figcaption><h3>Keep what you like</h3>Your picks land in your gallery, by year and month. Every copy is read back to be sure.</figcaption></figure>
+</div></section>
+<!--/android-->
 <section class="part wrap" id="first-open"><div class="head"><h2 class="silver">Opening it on a Mac</h2></div>
 <p class="lead" style="max-width:36em;margin-bottom:34px">Your Mac will stop Darkslide once, because it isn’t registered with Apple. That is expected. You allow it like this:</p>
 <ol class="steps">
@@ -32,15 +39,26 @@
 </ol>
 </section>
 
+<!--android-->
+<section class="wrap" id="android" style="padding-bottom:clamp(36px,4.6vw,64px)"><div class="head"><h2 class="silver">Opening it on Android</h2></div>
+<p class="lead" style="max-width:36em;margin-bottom:28px">Darkslide isn’t in the Play Store, so your phone checks with you first. This is an early version, tested so far only on simulated phones and cameras.</p>
+<ol class="steps">
+<li><h3>Install it</h3><p>Tap <b>Download for Android</b> on your phone and open the file. If your phone asks, turn on <b>Allow from this source</b>, go back, and tap <b>Install</b>.</p></li>
+<li><h3>Set up your camera</h3><p>On a Fujifilm, set <b>Connection mode</b> to <b>USB card reader</b>. On other cameras, choose PTP or MTP if there is a choice.</p></li>
+<li><h3>Connect it</h3><p>Use a USB-C cable, switch the camera on, and choose Darkslide when Android asks. With a card in a reader, tap <b>Open</b>.</p></li>
+</ol>
+<div class="notes"><p><b>Back up before you clear.</b> Darkslide can delete photos from your camera or card, and that can’t be undone. Make sure you have a second copy first.</p><p><b>Card not showing?</b> Some phones can’t read exFAT, the usual format for cards over 32 GB. Connect the camera with a cable instead.</p></div>
+</section>
+<!--/android-->
 <section class="wrap"><div class="head"><h2 class="silver">Good to know</h2></div>
 <dl class="spec">
-<dt>Privacy</dt><dd>No account, and it never uses the internet. Your photos stay on your computer.</dd>
+<dt>Privacy</dt><dd>No account, and it never uses the internet. Your photos stay on your computer<!--android--> or phone<!--/android-->.</dd>
 <dt>Works with</dt><dd>Cameras over USB, and memory cards</dd>
 <dt>Photos</dt><dd>JPG, HEIC and RAW, such as RAF, CR3, NEF, ARW, ORF, RW2 and DNG. A RAW file shows the preview your camera saved inside it, and is copied whole.</dd>
-<dt>Runs on</dt><dd>Apple silicon and Intel Macs with macOS 12 or later. 64-bit Intel and AMD computers with a Linux from about 2020 or later.</dd>
-<dt>Starts</dt><dd>On a Mac, by itself when you log in, until you turn that off from its menu bar icon. On Linux, only once you turn it on.</dd>
-<dt>Source code</dt><dd>For <a href="{source}">Mac</a> and for <a href="{linux_source}">Linux</a>. Take it, change it, share it, under the GNU General Public License 3.</dd>
+<dt>Runs on</dt><dd>Apple silicon and Intel Macs with macOS 12 or later. 64-bit Intel and AMD computers with a Linux from about 2020 or later.<!--android--> Phones and tablets with Android 10 or later and USB-C that can power a camera or card reader.<!--/android--></dd>
+<dt>Starts</dt><dd>On a Mac, by itself when you log in, until you turn that off from its menu bar icon. On Linux, only once you turn it on.<!--android--> On Android, when you connect a camera and choose it.<!--/android--></dd>
+<dt>Source code</dt><dd>For <a href="{source}">Mac</a>, for <a href="{linux_source}">Linux</a><!--android--> and for <a href="{android_source}">Android</a><!--/android-->. Take it, change it, share it, under the GNU General Public License 3.</dd>
 <dt>Fine print</dt><dd>Offered as it is, without warranty. Not connected with Apple, Fujifilm or any other camera maker.</dd>
-<dt>Check the file</dt><dd><code>SHA-256 for Mac<br>{sha256}</code><br><code>SHA-256 for Linux<br>{linux_sha256}</code></dd>
+<dt>Check the file</dt><dd><code>SHA-256 for Mac<br>{sha256}</code><br><code>SHA-256 for Linux<br>{linux_sha256}</code><!--android--><br><code>SHA-256 for Android<br>{android_sha256}</code><!--/android--></dd>
 </dl></section>
 </main>

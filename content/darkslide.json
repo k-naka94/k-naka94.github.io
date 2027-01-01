@@ -9,5 +9,10 @@
   "linux_size": "56 MB",
   "linux_source": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-1.2/Darkslide-1.2-linux-source.zip",
   "linux_sha256": "f2ab41fa5a7462a373ec248e20f7b307e5b1dc40171831ffbdfc3c43ab862ac7",
-  "linux_source_sha256": "e92cc31324e422498534ac50dd66a86978e9dba39460581a2d27637cf966ea28"
+  "linux_source_sha256": "e92cc31324e422498534ac50dd66a86978e9dba39460581a2d27637cf966ea28",
+  "android": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-android-1.0/Darkslide-1.0-android.apk",
+  "android_version": "1.0",
+  "android_size": "0.1 MB",
+  "android_source": "https://github.com/k-naka94/k-naka94.github.io/releases/download/darkslide-android-1.0/Darkslide-1.0-android-source.zip",
+  "android_sha256": "0bff079d62ad7656279b40e81e233e777b4e593b1adb6681a7640771672d70f9"
 }

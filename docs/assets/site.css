@@ -331,6 +331,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 
 /* Tachyon. The globe is drawn by globe.js */
 .globe{display:block;position:relative;aspect-ratio:3/2}
+.globe{-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%}
 .globe.stage{width:min(1120px,100%);aspect-ratio:2/1;margin-inline:auto;margin-top:-20px}
 .tachyon .get{max-width:860px;margin-inline:auto}.tachyon .button.two{min-width:178px;padding-right:18px}
