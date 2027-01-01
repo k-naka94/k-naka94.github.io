@@ -229,31 +229,48 @@ function panel(title, words, steps, buttons) {
   d.querySelector('.column').replaceChildren(...buttons.map(([name, go, main]) => { const b = make('button', main ? 'main' : '', name); b.onclick = go; return b; }));
   if (!d.open) d.showModal();
 }
-$('#welcome').addEventListener('cancel', e => e.preventDefault());
+$('#welcome').addEventListener('cancel', e => { if (pairing) e.preventDefault(); });
 
-const SCAN = ['Open Tachyon on your computer.', 'Choose Devices, then Pair an iPhone.', "Point this device's camera at the code and open it in Safari."];
+// Every way of arriving here gets its own next step, and every card can be put away.
+const later = ['Not now', () => $('#welcome').close()];
+const paste = ['Paste the link', async () => {
+  try { const i = readInvite(await navigator.clipboard.readText()); if (i) return pair(i); } catch { /* Not allowed. */ }
+  $('#welcome .say').textContent = "There's no Tachyon link to paste yet. Scan the code with the camera first, then tap Copy link in Safari.";
+}];
 function welcome() {
   if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
   const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
   const fresh = invite && !used.includes(invite.token) ? invite : null;
+  // Scanned in Safari: the code is already here, so the next step is the Home Screen.
   if (fresh && apple && !solo) {
-    return panel('Add Tachyon to your Home Screen', 'It opens like any other app there, and it remembers your computer.',
-      ['Tap Share in Safari.', 'Choose Add to Home Screen, then Add.', 'Open Tachyon from your Home Screen.'],
-      [['Copy link for another computer', async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copied. Paste it in Tachyon.'; } catch { b.textContent = "Couldn't copy it"; } }], ['Use it here in Safari instead', () => pair(fresh)]]);
+    return panel('Add Tachyon to your Home Screen', 'The code worked. Your computer pairs when you open Tachyon from there.',
+      ["Tap Share in Safari. If you don't see it, tap ••• first.", 'Choose Add to Home Screen, then tap Add.', 'Open Tachyon from your Home Screen and tap Pair.'],
+      [['Use it here in Safari instead', () => pair(fresh)], ['Tachyon is already on my Home Screen', again], later]);
   }
-  if (fresh) return panel('Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], ...(computers.length ? [['Not now', () => $('#welcome').close()]] : [])]);
-  if (!computers.length) panel('Pair with your computer', 'You only do this once.', SCAN, solo ? [['Paste a copied link', async () => { try { const i = readInvite(await navigator.clipboard.readText()); if (i) return pair(i); } catch { /* Not allowed. */ } $('#welcome .say').textContent = "The clipboard doesn't hold a link from Tachyon."; }]] : []);
+  if (fresh) return panel('Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], later]);
+  if (computers.length) return;
+  if (location.hash.length > 1 && !invite) return panel("This code can't be read", 'Tachyon here may be older than on your computer. Try again to get the newest version.', [], [['Try again', () => location.reload(), true], later]);
+  if (solo) return panel('Pair with your computer', 'You only do this once.', ['In Tachyon on your computer, choose Devices, then Pair an iPhone.', "Scan the code with this device's camera and open it in Safari.", 'There, tap Tachyon is already on my Home Screen, then Copy link.', 'Come back here and tap Paste the link.'], [[...paste, true], later]);
+  panel('Start on your computer', 'Tachyon on your computer shows a code that opens this page ready to pair.', ['In Tachyon on your computer, choose Devices, then Pair an iPhone.', "Scan the code with this device's camera."], [later]);
 }
+/** For a second computer: the app on the Home Screen can't see what Safari scanned, so the link is carried over by hand. */
+function again() {
+  panel('Pair it in the app', 'Your Home Screen app needs the link from this code.', ['Tap Copy link.', 'Open Tachyon from your Home Screen.', 'Tap Paste the link. If a computer is already paired there, tap ▾ first, then Add another computer.'],
+    [['Copy link', async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copied'; } catch { b.textContent = "Couldn't copy it"; } }, true], ['Back', welcome]]);
+}
+let pairing = false;
 async function pair(invite) {
+  pairing = true;
   panel('Pairing', 'If this device asks about your local network, choose Allow.', [], []);
   try {
     const saved = await Computer.pair(invite, phone);
     localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
     remember(saved); $('#welcome').close(); say(`Paired with ${saved.name}`, 'Add something and send it.');
   } catch (e) {
-    const buttons = [...(e instanceof NotPaired ? [] : [['Try again', () => pair(invite), true]]), ...(computers.length ? [['Not now', () => $('#welcome').close()]] : [])];
-    if (e instanceof NotPaired) panel('That code has been used or has expired', 'Show a new one on the computer and scan it with the camera. In Safari, tap Copy link, then paste it here.', [], [['Paste a copied link', async () => { try { const i = readInvite(await navigator.clipboard.readText()); if (i) pair(i); } catch { /* Not allowed. */ } }], ...buttons]);
-    else panel("Couldn't reach your computer", 'Check that the code is still showing, and that both are on the same network. If this device asked about your local network, it has to be allowed in Settings. The computer\'s firewall has to allow UDP port 47810.', [], buttons);
+    if (e instanceof NotPaired) panel('That code has been used or has expired', 'On your computer, choose Devices, then Pair an iPhone to show a new one. Scan it with the camera.', [], [...(solo ? [paste] : []), later]);
+    else panel("Couldn't reach your computer", "Check that the code is still showing, and that both are on the same network. If this device asked about your local network, it has to be allowed in Settings. The computer's firewall has to allow UDP port 47810.", [], [['Try again', () => pair(invite), true], later]);
+  } finally {
+    pairing = false;
   }
 }
 
@@ -349,4 +366,13 @@ computers = JSON.parse(localStorage.getItem('computers') ?? '[]').map(s => new C
 globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); fit(); requestAnimationFrame(frame);
 if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing)); }
 welcome(); show();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// The app opens from its own copy. When a newer one has arrived, it switches over as soon as nothing would be lost.
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker; let newer = false, kept = !!sw.controller;
+  const swap = () => { if (newer && !job && !coming && !parcel && !offers.length && !stage.count && !pairing) { newer = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { newer = kept; kept = true; swap(); });
+  setInterval(swap, 2000);
+  const check = r => { if (!document.hidden) r.update().catch(() => {}); };
+  sw.register('sw.js').then(r => { check(r); document.addEventListener('visibilitychange', () => check(r)); }).catch(() => {});
+}
