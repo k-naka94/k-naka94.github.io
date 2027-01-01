@@ -1,0 +1,54 @@
+# Builds Darkslide for Android and tries it on emulators, with a pretend camera and a virtual memory card. It releases nothing and has no signing key.
+name: Test Darkslide for Android
+on:
+  push:
+    paths: ["darkslide-android/**", ".github/workflows/darkslide-android.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 29, target: default, profile: pixel_2 }
+          - { api: 34, target: default, profile: pixel_6 }
+          - { api: 36, target: google_apis, profile: pixel_7 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        working-directory: darkslide-android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64" >/dev/null
+          ./build.sh
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar" test/logic.sh
+          pip install -q pillow piexif
+      - name: Try it
+        working-directory: darkslide-android
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          mkdir -p photos && cp $(ls ../docs/photos/*.jpg | grep -v -- -1000) photos/
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t -k "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64" -d ${{ matrix.profile }}
+          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 >/tmp/emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15
+          PHOTOS=photos test/device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ matrix.api }}
+          path: |
+            darkslide-android/out/shots
+            darkslide-android/out/device.txt
+            darkslide-android/out/Darkslide-unsigned.apk
+          retention-days: 5
