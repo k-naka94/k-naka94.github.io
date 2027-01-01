@@ -231,7 +231,7 @@ function panel(title, words, steps, buttons) {
 }
 $('#welcome').addEventListener('cancel', e => e.preventDefault());
 
-const SCAN = ['Open Tachyon on your computer.', 'Choose Pair a device, then iPhone.', "Point this device's camera at the code and open it in Safari."];
+const SCAN = ['Open Tachyon on your computer.', 'Choose Devices, then Pair an iPhone.', "Point this device's camera at the code and open it in Safari."];
 function welcome() {
   if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
   const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
