@@ -116,7 +116,7 @@ public final class MainActivity extends Activity implements Engine.Watcher {
         waitBox.setOrientation(LinearLayout.VERTICAL);
         waitBox.setGravity(Gravity.CENTER);
         lens = new Lens(this);
-        waitBox.addView(lens, Look.at(dp(300), dp(300), 0));
+        waitBox.addView(lens, Look.at(dp(340), dp(340), 0));
         waitTitle = Look.silver(this, "", 23);
         waitTitle.setGravity(Gravity.CENTER);
         waitTitle.setAccessibilityHeading(true);
@@ -482,7 +482,7 @@ public final class MainActivity extends Activity implements Engine.Watcher {
         LinearLayout l = line();
         int n = s.picked.size();
         if (n == 0) {
-            l.addView(Look.words(this, "Tap a mark to pick a photo, or hold it.", 14, Look.DIM), Look.at(0, -2, 1));
+            l.addView(Look.words(this, "Tap a mark to pick a photo.", 14, Look.DIM), Look.at(0, -2, 1));
             if (!s.photos.isEmpty() && e.whyNotClear() == null) l.addView(Look.button(this, clearWords(), Look.DANGER, v -> askClear()), Look.at(-2, -2, 0));
             return;
         }
@@ -552,20 +552,25 @@ public final class MainActivity extends Activity implements Engine.Watcher {
         viewer.addView(pager, new FrameLayout.LayoutParams(-1, -1));
         viewTop = new LinearLayout(this);
         viewTop.setGravity(Gravity.CENTER_VERTICAL);
-        viewTop.setBackground(Look.pane(this, 0xb3000000, 0x00000000, 0, 0));
-        viewTop.addView(Look.button(this, "Back", Look.BARE, v -> shutViewer()), Look.at(-2, -2, 0));
+        viewTop.setBackground(Look.pane(this, 0xd9000000, 0x00000000, 0, 0));
+        TextView out = Look.button(this, "Back", Look.BARE, v -> shutViewer());
+        out.setTextColor(Look.BRIGHT);
+        out.setShadowLayer(dp(5), 0, 0, 0xe6000000);
+        viewTop.addView(out, Look.at(-2, -2, 0));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setGravity(Gravity.END);
         viewName = Look.oneLine(Look.medium(Look.words(this, "", 15, Look.TEXT)));
         viewName.setGravity(Gravity.END);
+        viewName.setShadowLayer(dp(5), 0, 0, 0xe6000000);
         names.addView(viewName, Look.at(-1, -2, 0));
         viewTop.addView(names, Look.at(0, -2, 1));
         viewer.addView(viewTop, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         viewFoot = new LinearLayout(this);
         viewFoot.setGravity(Gravity.CENTER_VERTICAL);
         viewFoot.setBackground(Look.pane(this, 0x00000000, 0xcc000000, 0, 0));
-        viewFacts = Look.words(this, "", 13.5f, Look.DIM);
+        viewFacts = Look.words(this, "", 13.5f, Look.SILVER);
+        viewFacts.setShadowLayer(dp(5), 0, 0, 0xe6000000);
         viewFoot.addView(viewFacts, Look.at(0, -2, 1));
         viewPick = Look.button(this, "", Look.GLASS, v -> { Photo p = pager.photo(); if (p != null) toggle(p); });
         LinearLayout.LayoutParams q = Look.at(-2, -2, 0);

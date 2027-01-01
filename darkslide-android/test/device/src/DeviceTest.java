@@ -78,7 +78,7 @@ public final class DeviceTest extends Instrumentation {
         throw new AssertionError("waited too long for: " + what + " (state " + e.state + " " + e.trouble + " " + (e.report == null ? "" : e.report.title + " " + e.report.text) + ")");
     }
     private void shot(String name) throws Exception {
-        waitForIdleSync(); SystemClock.sleep(700);
+        waitForIdleSync(); SystemClock.sleep(1500);
         Bitmap b = ui.takeScreenshot();
         if (b == null) { log("no screenshot " + name); return; }
         try (FileOutputStream o = new FileOutputStream(new File(shots, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
@@ -206,7 +206,8 @@ public final class DeviceTest extends Instrumentation {
             String[] c = g.get(p.name);
             ok(c != null && c[0].equals("Pictures/Darkslide/2026/December/"), p.name + " is in " + (c == null ? null : c[0] + " " + c[2]));
             ok(sha(getTargetContext().getContentResolver().openInputStream(Uri.parse(c[3]))).equals(sha(new FileInputStream(new File(card, p.folder + "/" + p.name)))), "bit for bit the same");
-            ok(Math.abs(Long.parseLong(c[4] == null ? "0" : c[4]) - p.taken.getTime()) < 24 * 3600 * 1000L, "with its date");
+            File at = null; try (Cursor q = getTargetContext().getContentResolver().query(Uri.parse(c[3]), new String[] {"_data", "date_modified"}, null, null, null)) { q.moveToFirst(); at = new File(q.getString(0)); log("     dated " + c[4] + ", file " + q.getLong(1) + ", photo " + p.taken.getTime()); ok(Math.abs(q.getLong(1) * 1000 - p.taken.getTime()) < 3000, "with its date"); }
+            if (p.kind == Photo.JPG) ok(c[4] != null && Math.abs(Long.parseLong(c[4]) - p.taken.getTime()) < 3000, "and a gallery sorts it there");
         }
         ok(gallery(true).isEmpty(), "nothing half finished");
         // once more: no second copies

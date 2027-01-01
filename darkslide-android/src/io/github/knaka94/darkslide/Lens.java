@@ -29,7 +29,7 @@ final class Lens extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         float x = w / 2f, y = h / 2f, r = Math.min(w, h) / 2f, d = getResources().getDisplayMetrics().density;
-        glow.setShader(new RadialGradient(x, y, Math.max(1, r), new int[] {0x66a8141a, 0x337a0d12, 0x12500a0d, 0}, new float[] {0, .35f, .68f, 1}, Shader.TileMode.CLAMP));
+        glow.setShader(new RadialGradient(x, y, Math.max(1, r), new int[] {0xa6b0151b, 0x668a0f14, 0x2e5a0a0e, 0}, new float[] {0, .35f, .68f, 1}, Shader.TileMode.CLAMP));
         ring.setShader(new LinearGradient(0, y - r * .36f, 0, y + r * .36f, new int[] {0xffffffff, 0xffd6d9df, 0xff83868f}, null, Shader.TileMode.CLAMP));
         glass.setShader(new LinearGradient(0, y - r * .26f, 0, y + r * .26f, 0xff2c2d31, 0xff0a0a0b, Shader.TileMode.CLAMP));
         halo.setShader(new RadialGradient(x, y, Math.max(1, r * .2f), 0x99e31e24, 0x00e31e24, Shader.TileMode.CLAMP));

@@ -85,6 +85,7 @@ final class Importer {
             }
             if (size != p.size && p.size < 0xFFFFFFFFL) throw new IOException(p.name + " came over incomplete (" + size + " of " + p.size + " bytes).");
             String print = hex(look.digest());
+            date(to, p);
             if (!print.equals(read(to, stop))) throw new IOException(p.name + " did not read back the way it was written.");
             Uri twin = twin(shelf, p, size, print, to, stop);
             if (twin != null) return new Result(new History.Copy(twin.toString(), size, print), false);      // and the new copy goes
@@ -99,6 +100,20 @@ final class Importer {
         } finally {
             if (!good && to != null) try { media.delete(to, null, null); } catch (RuntimeException ignored) { }
         }
+    }
+
+    /**
+     * Gives the copy the date of the photo. Galleries sort by it, and Android only believes the date inside a photo when the date of the file agrees.
+     * The copy is good without it, so nothing here may stop an import.
+     */
+    private void date(Uri to, Photo p) {
+        long when = p.taken.getTime();
+        try (ParcelFileDescriptor f = media.openFileDescriptor(to, "rw")) {
+            if (new java.io.File("/proc/self/fd/" + f.getFd()).setLastModified(when)) return;
+        } catch (IOException | RuntimeException e) { }
+        try (Cursor c = media.query(to, new String[] {"_data"}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) new java.io.File(c.getString(0)).setLastModified(when);
+        } catch (RuntimeException e) { }
     }
 
     /** The same photo, if Darkslide put it there before. */
