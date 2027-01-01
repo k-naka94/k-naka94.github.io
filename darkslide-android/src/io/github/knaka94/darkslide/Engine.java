@@ -198,9 +198,7 @@ final class Engine {
         for (Photo p : read) pool.execute(() -> {
             if (mine != session || !src.there()) return;
             try {
-                int w = p.info.width, h = p.info.height;
                 Pictures.know(src, p, Source.DATES);
-                if (p.info.width == 0) { p.info.width = w; p.info.height = h; }
                 if (p.info.taken != null) p.date(p.info.taken);
             } catch (IOException | RuntimeException e) { }      // then the date of the file has to do
             int k = n.incrementAndGet();

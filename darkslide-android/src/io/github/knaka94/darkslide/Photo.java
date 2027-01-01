@@ -27,8 +27,9 @@ final class Photo {
     final long size, modified;
     final int kind;
     final Object ref;                           // how its source finds it again
+    volatile boolean read;                      // its first bytes were looked at
     boolean locked;                             // protected in the camera
-    Exif info = new Exif();
+    volatile Exif info = new Exif();
     Date taken;
     String day;
 

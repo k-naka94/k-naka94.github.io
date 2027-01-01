@@ -115,9 +115,24 @@ final class Pictures {
 
     /** What the first bytes of the photo say, if they were not read yet. */
     static void know(Source source, Photo p, int rank) throws IOException {
-        if (p.info.make != "" || p.info.thumb != null || p.info.previews.size() > 0) return;
-        p.info = Exif.parse(source.part(p, 0, Exif.HEAD, rank));
-        if (p.info.more != null) p.info.heifExif(source.part(p, p.info.more[0], (int) p.info.more[1], rank));
+        if (p.read) return;
+        byte[] head = source.part(p, 0, Exif.HEAD, rank);
+        if (head.length == 0) { p.read = true; return; }        // a camera that only gives whole files: see learn()
+        Exif e = Exif.parse(head);
+        if (e.more != null) e.heifExif(source.part(p, e.more[0], (int) e.more[1], rank));
+        take(p, e);
+    }
+
+    private static void take(Photo p, Exif e) {
+        if (e.width <= 0 || e.height <= 0) { e.width = p.info.width; e.height = p.info.height; }
+        p.info = e;
+        p.read = true;
+    }
+
+    /** The same from a whole photo, when the camera would not give its first bytes alone. */
+    private byte[] learn(Photo p, byte[] all) {
+        if (p.kind != Photo.HEIC && p.info.make.isEmpty() && p.info.thumb == null) take(p, Exif.parse(all.length > Exif.HEAD ? java.util.Arrays.copyOf(all, Exif.HEAD) : all));
+        return all;
     }
 
     private Bitmap tiny(Photo p) throws IOException {
@@ -135,7 +150,8 @@ final class Pictures {
         }
         if (p.kind == Photo.RAW) return raw(p, true, edge, Source.TILE);
         if (sparing && source.isCamera()) throw new Source.Dropped();
-        return decode(source.load(p, Source.TILE, wanted), edge, p.info.turn);
+        byte[] all = learn(p, source.load(p, Source.TILE, wanted));
+        return decode(all, edge, p.info.turn);
     }
 
     private Bitmap raw(Photo p, boolean small, int box, int rank) throws IOException {
@@ -153,7 +169,7 @@ final class Pictures {
     /** The JPEG or HEIF to show full size, for a close look. */
     byte[] whole(Photo p, Source.Ask wanted) throws IOException {
         know(source, p, Source.FOCUS);
-        return p.kind == Photo.RAW ? rawBytes(p, false, Source.FOCUS) : source.load(p, Source.FOCUS, wanted);
+        return p.kind == Photo.RAW ? rawBytes(p, false, Source.FOCUS) : learn(p, source.load(p, Source.FOCUS, wanted));
     }
 
     private Bitmap view(Photo p, Source.Ask wanted) throws IOException {

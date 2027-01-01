@@ -205,7 +205,7 @@ public final class DeviceTest extends Instrumentation {
         for (Photo p : going) {
             String[] c = g.get(p.name);
             ok(c != null && c[0].equals("Pictures/Darkslide/2026/December/"), p.name + " is in " + (c == null ? null : c[0] + " " + c[2]));
-            ok(sha(getTargetContext().getContentResolver().openInputStream(Uri.parse(c[3]))).equals(sha(new FileInputStream(new File(card, p.folder + "/" + p.name)))), "bit for bit the same");
+            if (!sha(getTargetContext().getContentResolver().openInputStream(Uri.parse(c[3]))).equals(sha(new FileInputStream(new File(card, p.folder + "/" + p.name)))) ) throw new AssertionError(p.name + " differs");
             File at = null; try (Cursor q = getTargetContext().getContentResolver().query(Uri.parse(c[3]), new String[] {"_data", "date_modified"}, null, null, null)) { q.moveToFirst(); at = new File(q.getString(0)); log("     dated " + c[4] + ", file " + q.getLong(1) + ", photo " + p.taken.getTime()); ok(Math.abs(q.getLong(1) * 1000 - p.taken.getTime()) < 3000, "with its date"); }
             if (p.kind == Photo.JPG) ok(c[4] != null && Math.abs(Long.parseLong(c[4]) - p.taken.getTime()) < 3000, "and a gallery sorts it there");
         }
@@ -249,7 +249,7 @@ public final class DeviceTest extends Instrumentation {
         done(60); until("another look", 60, () -> e.state == Engine.READY);
         ok(f.deleted.size() == safe && !f.deleted.contains("DSCF4231.JPG") && (lost == 1 || !f.deleted.contains("DSCF4232.JPG")), "deleted only the " + safe + " whose copy is on the phone");
         ok(e.shelf.photos.size() == before - safe && new File(card, "DCIM/Camera/PXL_1.jpg").exists(), "the rest is still there");
-        runOnMainSync(() -> { e.report = null; e.tell(); });
+        runOnMainSync(() -> { e.report = null; e.shelf.picked.clear(); e.tell(); });
         press("Clear the camera", true); SystemClock.sleep(1000);
         press("Delete all ", true); SystemClock.sleep(500);
         shot("10-clear-all");
@@ -278,13 +278,13 @@ public final class DeviceTest extends Instrumentation {
         pick("DSCF4214.JPG", "DSCF4214.RAF");
         runOnMainSync(() -> e.bring()); done(60);
         ok(e.report.title.equals("Done."), "imported from the card");
-        runOnMainSync(() -> { e.report = null; e.tell(); });
+        runOnMainSync(() -> { e.report = null; e.shelf.picked.clear(); e.tell(); });
         press("Clear the card", true); SystemClock.sleep(1000);
         press("Delete the ", true); done(60); until("another look", 60, () -> e.state == Engine.READY);
         int left = e.shelf.photos.size();
         for (Photo p : e.shelf.photos) if (p.name.startsWith("DSCF4214")) throw new AssertionError("still on the card");
         log("ok   the imported ones are gone from the card, " + left + " left");
-        runOnMainSync(() -> { e.report = null; e.tell(); });
+        runOnMainSync(() -> { e.report = null; e.shelf.picked.clear(); e.tell(); });
         press("Clear the card", true); SystemClock.sleep(1000);
         press("Delete all ", true); SystemClock.sleep(700); press("Delete all ", true);
         done(90); until("another look", 60, () -> e.state == Engine.READY);
