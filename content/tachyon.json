@@ -1,15 +1,15 @@
 {
-  "version": "1.0",
-  "linux": "https://github.com/k-naka94/tachyon/releases/download/v1.0.0/Tachyon-x86_64.AppImage",
-  "linux_size": "46 MB",
-  "linux_sha256": "f72bc2109df27ea6743ae65f5631f5e923bf4edc5af625fa5929bb93f865a7c6",
-  "mac": "https://github.com/k-naka94/tachyon/releases/download/v1.0.0/Tachyon.dmg",
-  "mac_size": "11 MB",
-  "mac_sha256": "0bf5276cf915a9e27a98448ddf4a385e68ec8ad3afbeaff1ae734a7b3054cdca",
+  "version": "1.1.1",
+  "linux": "https://github.com/k-naka94/tachyon/releases/download/v1.1.1/Tachyon-x86_64.AppImage",
+  "linux_size": "47 MB",
+  "linux_sha256": "99467707cd18b3a8d02f74d2569188a0535622ca10b8ece03361cba52b7220c8",
+  "mac": "https://github.com/k-naka94/tachyon/releases/download/v1.1.1/Tachyon.dmg",
+  "mac_size": "13 MB",
+  "mac_sha256": "9f4d525cfff26ea128e75c306413e53cd78c2833aaaa109e9f46515a7b7b201e",
   "android": "",
   "android_size": "",
   "android_sha256": "",
-  "iphone": "",
+  "iphone": "/tachyon/app/",
   "source": "https://github.com/k-naka94/tachyon",
   "license": "GNU General Public License 3"
 }
