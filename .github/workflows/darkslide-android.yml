@@ -63,12 +63,3 @@ jobs:
               for i in range(0, len(s), 4000): print("B64", s[i:i + 4000])
           P
           tail -60 out/shots/errors.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: android-${{ matrix.api }}
-          path: |
-            darkslide-android/out/shots
-            darkslide-android/out/device.txt
-            darkslide-android/out/Darkslide-unsigned.apk
-          retention-days: 5
