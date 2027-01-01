@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-title" content="Tachyon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Tachyon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="globe" aria-hidden="true"></canvas>
+<div id="space" aria-label="Files waiting to be sent"></div>
+<header><div id="head" aria-live="polite"><h1 id="title"></h1><p id="detail"></p></div><button id="sound" class="round" aria-label="Sound"></button></header>
+<footer>
+  <p id="line"></p>
+  <div class="row" id="ready"><button id="add" class="round" aria-label="Add photos or files">+</button><button id="paste">Paste</button><button id="send" class="main"></button><button id="who" class="round" aria-label="Choose a computer" hidden>▾</button></div>
+  <div class="row" id="busy" hidden><button id="stop">Cancel</button></div>
+  <div class="row" id="got" hidden><button id="tidy">Done</button><button id="save" class="main">Save</button></div>
+</footer>
+<input type="file" id="files" multiple hidden><input type="file" id="one" hidden>
+<dialog id="offer"><h2></h2><p class="what"></p><p class="soft"></p><div class="row"><button class="no">Decline</button><button class="main yes">Accept</button></div></dialog>
+<dialog id="view"><div class="top"><h2></h2><button class="round close" aria-label="Close">✕</button></div><div class="picture"></div><p class="soft"></p><div class="row"><button class="away">Remove</button><button class="swap">Swap</button></div></dialog>
+<dialog id="devices"><div class="top"><h2>Your computers</h2><button class="round close" aria-label="Close">✕</button></div><div class="list"></div><details><summary>Add another computer</summary><p class="soft">On the computer, open Tachyon, choose Pair, then iPhone, and scan the code with your camera. In Safari, tap Copy link, then paste it here.</p><div class="row"><input id="link" placeholder="Paste the link" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join">Pair</button></div></details></dialog>
+<dialog id="welcome"><img src="icon-192.png" alt="" width="84" height="84"><h2></h2><p class="say"></p><ol></ol><div class="column"></div></dialog>
+</body>
+</html>

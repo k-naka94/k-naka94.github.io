@@ -274,6 +274,7 @@ class Site:
             pages = sorted(str(p.relative_to(self.out).parent) for p in self.out.rglob("index.html"))
             (self.out / "sitemap.txt").write_text("".join(f"{SITE}/{'' if p == '.' else p + '/'}\n" for p in pages))
             shutil.copy(HERE / "src/robots.txt", self.out / "robots.txt")
+            shutil.copytree(HERE / "src/tachyon-app", self.out / "tachyon/app")  # Tachyon for iPhone, served exactly as it is: its service worker lists its files by name
             self.gimme()
             self.web_app()  # after the sitemap: people should find the page, not the app behind it
             shutil.copy(HERE / "src/gimme-sw.js", self.out / "gimme/sw.js")
