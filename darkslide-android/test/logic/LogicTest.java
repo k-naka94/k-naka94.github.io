@@ -24,6 +24,8 @@ public final class LogicTest {
         public byte[] part(int h, long o, int size) { biggest = Math.max(biggest, size); byte[] d = all.get(h).data; return o >= d.length ? null : Arrays.copyOfRange(d, (int) o, (int) Math.min(d.length, o + Math.min(size, 50000))); }
         public byte[] thumb(int h) { return null; }
         public boolean fetch(int h, File to) { try { byte[] d = all.get(h).data; Files.write(to.toPath(), cut ? Arrays.copyOf(d, d.length / 2) : d); return true; } catch (IOException e) { return false; } }
+        boolean unable;
+        public boolean canDelete() { return !unable; }
         public boolean delete(int h) { return !refuse && all.remove(h) != null; }
         public void close() { closed = true; }
     }
@@ -89,6 +91,10 @@ public final class LogicTest {
         c.unplugged();
         ok(!c.there() && refused(() -> c.delete(A)).contains("disconnected"), "pulled out");
         c.close(); ok(f.closed, "let go of");
+        // a camera without deleting
+        Fake u = new Fake(); u.unable = true; int ud = u.dir(-1, "DCIM"), uf = u.dir(ud, "102_FUJI"), uh = u.file(uf, "A.JPG", 500);
+        CameraSource us = new CameraSource(u, "Old", tmp); Photo up = us.list(n -> { }).get(0);
+        ok(!us.canDelete() && refused(() -> us.delete(up)).contains("no way to delete") && u.all.containsKey(uh), "a camera that has no delete is not asked to");
         // a camera that only gives a flat list
         Fake g = new Fake(); g.flat = true; int d2 = g.dir(0, "DCIM"), g2 = g.dir(d2, "100CANON"); g.file(g2, "IMG_1.JPG", 500);
         List<Photo> l2 = new CameraSource(g, "Canon", tmp).list(n -> { });

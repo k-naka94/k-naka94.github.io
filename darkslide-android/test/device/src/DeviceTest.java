@@ -143,6 +143,7 @@ public final class DeviceTest extends Instrumentation {
             if (cutAfter >= 0 && fetched >= cutAfter) { owner.unplugged(); return false; }
             try { Files.copy(all.get(h).toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING); fetched++; return true; } catch (IOException x) { return false; }
         }
+        public boolean canDelete() { return true; }
         public boolean delete(int h) { deleted.add(all.get(h).getName()); return all.get(h).delete(); }
         public void close() { }
     }
@@ -287,10 +288,18 @@ public final class DeviceTest extends Instrumentation {
         for (Photo p : going) if (!sha(getTargetContext().getContentResolver().openInputStream(Uri.parse(g.get(p.name)[3]))).equals(sha(new FileInputStream(new File(card, p.folder + "/" + p.name))))) throw new AssertionError(p.name + " differs");
         ok(true, "every copy is bit for bit the same");
         shot("usb-4-done");
+        boolean can = ((CameraSource) e.source).canDelete();
+        log("     the virtual camera " + (can ? "says it can delete" : "says it can not delete"));
+        if (!can) {
+            press("Clear the camera", true); SystemClock.sleep(1000); shot("usb-5-clear");
+            press("Close", false);
+            ok(e.shelf.photos.size() == 46, "says so and deletes nothing");
+        } else {
         press("Clear the camera", true); SystemClock.sleep(1000); shot("usb-5-clear");
         press("Delete the ", true); done(60); until("another look", 60, () -> e.state == Engine.READY);
         ok(e.report.title.equals("The imported ones are gone.") && e.shelf.photos.size() == 46 - going.size(), "deleted over USB, " + e.shelf.photos.size() + " left");
         for (Photo p : e.shelf.photos) for (Photo q : going) if (p.name.equals(q.name)) throw new AssertionError("still there: " + p.name);
+        }
         runOnMainSync(() -> e.shut());
         log("PULL THE CABLE");
         SystemClock.sleep(1500);

@@ -7,6 +7,7 @@ import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbManager;
 import android.mtp.MtpConstants;
 import android.mtp.MtpDevice;
+import android.mtp.MtpDeviceInfo;
 import android.mtp.MtpObjectInfo;
 import android.os.ParcelFileDescriptor;
 import java.io.File;
@@ -68,6 +69,14 @@ final class MtpPort implements CameraSource.Port {
         try (ParcelFileDescriptor out = ParcelFileDescriptor.open(to, ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE | ParcelFileDescriptor.MODE_READ_WRITE)) {
             return mtp.importFile(handle, out);
         } catch (IOException e) { return false; }
+    }
+
+    public boolean canDelete() {
+        MtpDeviceInfo about = mtp.getDeviceInfo();
+        int[] can = about == null ? null : about.getOperationsSupported();
+        if (can == null || can.length == 0) return true;        // it did not say
+        for (int c : can) if (c == MtpConstants.OPERATION_DELETE_OBJECT) return true;
+        return false;
     }
 
     public boolean delete(int handle) { return mtp.deleteObject(handle); }

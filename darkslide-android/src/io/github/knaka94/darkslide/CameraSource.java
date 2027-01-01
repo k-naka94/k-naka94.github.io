@@ -25,6 +25,8 @@ final class CameraSource implements Source {
         byte[] part(int handle, long offset, int size);
         byte[] thumb(int handle);
         boolean fetch(int handle, File to);
+        /** False when the camera says it has no way to delete over USB. */
+        boolean canDelete();
         boolean delete(int handle);
         void close();
     }
@@ -99,6 +101,7 @@ final class CameraSource implements Source {
         List<Photo> out = new ArrayList<>();
         int[] storages = call(port::storages);
         if (storages == null || storages.length == 0) throw new IOException("The camera did not show its card. Check that there is a card in it. If it is a phone, unlock it and allow access to photos.");
+        deletes = call(port::canDelete);
         for (int s : storages) {
             int before = out.size();
             Set<Integer> seen = new HashSet<>();
@@ -248,6 +251,10 @@ final class CameraSource implements Source {
         try { return gone ? null : port.thumb(((At) p.ref).handle); } finally { turns.give(); }
     }
 
+    /** Asked while opening, so the screen never has to wait for the camera. */
+    private volatile boolean deletes = true;
+    boolean canDelete() { return deletes; }
+
     public String whyNotClear() { return null; }
 
     /** Deletes one photo, after making sure the camera still means the same photo by this number. */
@@ -261,6 +268,7 @@ final class CameraSource implements Source {
             if (now == null) { check(); throw new Refused(p.name + " could not be found again.", false); }
             if (now.folder || now.storage != at.storage || now.size != p.size || !p.name.equals(now.name)) throw new Refused(p.name + " is not the photo that was shown.", false);
             if (now.locked) throw new Refused(p.name + " is protected in the camera.", false);
+            if (!deletes) throw new Refused("This camera has no way to delete over USB.", true);
             if (!port.delete(at.handle)) { check(); throw new Refused("The camera did not allow it. You can format the card in the camera instead.", false); }
         } finally { turns.give(); }
     }

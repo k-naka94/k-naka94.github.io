@@ -523,6 +523,10 @@ public final class MainActivity extends Activity implements Engine.Watcher {
     private void askClear() {
         boolean camera = e.source.isCamera();
         String on = camera ? "the camera" : "the card";
+        if (camera && !((CameraSource) e.source).canDelete()) {
+            new Look.Sheet(this, "This camera can't be cleared from here", "It has no way to delete photos over USB. Once you are sure you have them all, format the card in the camera, or put the card in a USB-C reader.").button("Close", Look.GLASS, null).show();
+            return;
+        }
         e.clearFacts(f -> {
             if (isFinishing() || isDestroyed()) return;
             if (f.total == 0) { new Look.Sheet(this, "Nothing to clear", "There are no photos in a camera folder on it. Anything else is left alone.").button("Close", Look.GLASS, null).show(); return; }
