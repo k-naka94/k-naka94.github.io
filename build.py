@@ -206,8 +206,9 @@ class Site:
         icons = self.icons()
         get = ""
         for key, word in (("mac", "Mac"), ("linux", "Linux"), ("iphone", "iPhone"), ("android", "Android")):
-            label = f"{icons}<span><small>{'Download for' if a[key] else 'Coming soon for'}</small><b>{word}</b></span>"
-            get += f'<a class="button two" data-download="{key}" href="{e(a[key])}">{label}</a>' if a[key] else f'<span class="button two soon">{label}</span>'
+            label = f"{icons}<span><small>{('Set up on' if key == 'iphone' else 'Download for') if a[key] else 'Coming soon for'}</small><b>{word}</b></span>"
+            # the iPhone has nothing to download: it starts from a code on the computer, so its button leads to the steps
+            get += f'<a class="button two" href="#iphone">{label}</a>' if a[key] and key == "iphone" else f'<a class="button two" data-download="{key}" href="{e(a[key])}">{label}</a>' if a[key] else f'<span class="button two soon">{label}</span>'
             body = re.sub(rf"<!--{key}-->(.*?)<!--/{key}-->", r"\1" if a[key] else "", body, flags=re.S)
         sums = "<br>".join(f"<code>SHA-256 for {word}<br>{a[key + '_sha256']}</code>" for key, word in (("mac", "Mac"), ("linux", "Linux"), ("android", "Android")) if a[key])
         runs = [words for key, words in (("mac", "Macs with macOS 14 or later, Apple silicon and Intel"), ("linux", "64-bit Linux from about 2022 or later"), ("iphone", "iPhones with iOS 26.4 or later, to and from a Mac or Linux computer"), ("android", "Android 10 or later")) if a[key]]
