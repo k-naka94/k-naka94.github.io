@@ -23,7 +23,7 @@ if [ -n "$DISK" ]; then
   adb shell sm partition "$DISK" public; sleep 8
   adb shell sm list-volumes all
   U=$(adb shell sm list-volumes public | tr -d '\r' | grep ' mounted ' | head -1 | awk '{print $3}'); echo "card: $U"
-  adb push $W/card/DCIM /data/local/tmp/card/ | tail -1; adb shell "mkdir -p /mnt/media_rw/$U/DCIM; cp -r /data/local/tmp/card/* /mnt/media_rw/$U/DCIM/"; adb shell "ls /mnt/media_rw/$U/DCIM; ls /mnt/media_rw/$U/DCIM/* | wc -l"
+  adb push $W/card/DCIM /data/local/tmp/card/ | tail -1; adb shell "cp -r /data/local/tmp/card/DCIM /mnt/media_rw/$U/"; adb shell "ls /mnt/media_rw/$U/DCIM; ls /mnt/media_rw/$U/DCIM/* | wc -l"
 fi
 adb shell logcat -c || true
 timeout 420 adb shell am instrument -w io.github.knaka94.darkslide.test/io.github.knaka94.darkslide.DeviceTest | tee out/device.txt || true

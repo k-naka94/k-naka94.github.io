@@ -534,7 +534,7 @@ public final class MainActivity extends Activity implements Engine.Watcher {
             if (f.others > 0) s.say(Engine.number(f.others) + (f.others == 1 ? " other file is" : " other files are") + " not in a camera folder and will be left alone.", Look.DIM);
             if (f.safe > 0) s.button(risky == 0 ? "Delete all " + Engine.number(f.total) : "Delete the " + Engine.number(f.safe) + " imported", Look.DANGER, () -> e.clear(f, true));
             if (risky > 0) s.button("Delete all " + Engine.number(f.total) + "…", f.safe > 0 ? Look.BARE : Look.DANGER, () ->
-                new Look.Sheet(this, "Delete all " + Engine.number(f.total) + "?", Engine.number(risky) + " of them " + (risky == 1 ? "has" : "have") + " no copy from Darkslide on this phone. If you have no other copy, " + (risky == 1 ? "it is" : "they are") + " gone for good.")
+                new Look.Sheet(this, "Delete all " + Engine.number(f.total) + "?", (f.total == 1 ? "It has no" : risky == f.total ? "None of them has a" : Engine.number(risky) + " of them " + (risky == 1 ? "has" : "have") + " no") + " copy from Darkslide on this phone. If you have no other copy, " + (risky == 1 ? "it is" : "they are") + " gone for good.")
                     .button("Keep them", Look.GLASS, null).button("Delete all " + Engine.number(f.total), Look.DANGER, () -> e.clear(f, false)).show());
             s.button("Cancel", Look.GLASS, null).show();
         });

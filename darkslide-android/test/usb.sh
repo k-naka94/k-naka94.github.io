@@ -19,7 +19,7 @@ up; sleep 8
 adb root; adb wait-for-device; adb shell avbctl disable-verification || true; adb disable-verity || true; adb reboot; sleep 5; up; adb root; sleep 2; adb wait-for-device; adb remount || true
 echo '<permissions><feature name="android.hardware.usb.host"/></permissions>' > $W/host.xml
 adb push $W/host.xml /system/etc/permissions/android.hardware.usb.host.xml; adb reboot; sleep 5; up; sleep 10; adb root; sleep 2; adb wait-for-device
-adb shell pm list features | grep usb || true; adb shell 'ls -lR /dev/bus/usb | head; for d in /sys/bus/usb/devices/*; do cat $d/product $d/bInterfaceClass 2>/dev/null; done'; adb shell dumpsys usb | head -60
+adb shell pm list features | grep usb || true; adb shell 'for d in /sys/bus/usb/devices/*; do cat $d/product $d/bInterfaceClass 2>/dev/null; done' || true; adb shell dumpsys usb > /tmp/usb.txt || true; grep -iE 'product_name|manufacturer' /tmp/usb.txt | head -5 || true
 adb install -r $W/signed-Darkslide-unsigned.apk; adb install -r $W/signed-test.apk
 adb logcat -c || true
 timeout 300 adb shell am instrument -w -e usb 1 io.github.knaka94.darkslide.test/io.github.knaka94.darkslide.DeviceTest | tee out/device.txt || true
