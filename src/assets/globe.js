@@ -1,5 +1,6 @@
 // Tachyon's globe, drawn by the app's own code (apps/linux/globe.frag), once for every pixel of the screen.
 // It moves only where the page asks for it (data-live), only while you can see it, and holds still on computers that would struggle.
+// It also rests while the page scrolls: a browser with transparent, blurred windows can flicker when both change at once.
 {
   const CODE = `#version 300 es
 precision highp float;
@@ -86,10 +87,13 @@ void main(){
  k.rgb=k.rgb/(1.+max(max(k.r,k.g),k.b)*.12);
  k.rgb=pow(max(k.rgb,0.),vec3(.92))+grain(floor(p*ratio))*1.2/255.*grainy;
  k.a=clamp(max(k.a,max(k.r,max(k.g,k.b))),0.,1.);
- fragColor=vec4(clamp(k.rgb,0.,1.),1.);}`;
+ float m=1.-clamp((length(s/size*2.)-.62)/.38,0.,1.); /* fades out towards the edges */
+ fragColor=vec4(clamp(k.rgb,0.,1.)*m,m);}`;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let rest = 0;
+  addEventListener('scroll', () => { rest = performance.now() + 180; }, { passive: true });
   for (const box of document.querySelectorAll('.globe')) {
-    const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl) continue;
     const part = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; }, app = gl.createProgram();
     gl.attachShader(app, part(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.),0.,1.);}'));
@@ -99,10 +103,11 @@ void main(){
     const at = n => gl.getUniformLocation(app, n), set = (n, v) => gl.uniform1f(at(n), v), clock = at('t');
     for (const [n, v] of Object.entries({ flow: 0, lit: 1, lens: .6, hawk: .6, progress: -1, grainy: 1 })) set(n, v);
     gl.uniform4f(at('tint'), 0, 0, 0, 1); gl.uniform4f(at('purple'), 90 / 255, 47 / 255, 176 / 255, 1);
-    let shown = false, live = 'live' in box.dataset && !calm, time = 6, last = 0, slow = 0, count = 0, next = 0;
+    let shown = false, live = 'live' in box.dataset && !calm, time = 6, last = 0, slow = 0, count = 0, next = 0, drawn = 0;
     const draw = () => { gl.uniform1f(clock, time); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const step = now => {
-      next = 0; const d = last ? (now - last) / 1000 : 0; last = now;
+      next = 0; if (now < rest && drawn === canvas.width) { last = 0; next = requestAnimationFrame(step); return; }
+      drawn = canvas.width; const d = last ? (now - last) / 1000 : 0; last = now;
       if (d < .25) { time += d; count++; slow += d; if (count === 40) { if (slow / count > .034) live = false; count = slow = 0; } } else if (d) slow = count = 0, live = ++box.slow < 4;
       draw(); if (live && shown) next = requestAnimationFrame(step);
     };
