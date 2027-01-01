@@ -6,9 +6,9 @@
   "mac": "https://github.com/k-naka94/tachyon/releases/download/v1.1.1/Tachyon.dmg",
   "mac_size": "13 MB",
   "mac_sha256": "9f4d525cfff26ea128e75c306413e53cd78c2833aaaa109e9f46515a7b7b201e",
-  "android": "",
-  "android_size": "",
-  "android_sha256": "",
+  "android": "https://github.com/k-naka94/tachyon/releases/download/v1.1.1/Tachyon-Android.zip",
+  "android_size": "12 MB",
+  "android_sha256": "633b07e414ee7a3cb4fc816c4493860c3a7d08ac133c23433595dd81de7d0f1f",
   "iphone": "/tachyon/app/",
   "source": "https://github.com/k-naka94/tachyon",
   "license": "GNU General Public License 3"
