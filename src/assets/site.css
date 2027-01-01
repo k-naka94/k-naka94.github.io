@@ -64,7 +64,7 @@ ol,ul{list-style:none}
 .drop a:hover{background:color-mix(in srgb,var(--glow) 20%,#ffffff0a)}
 .drop a[aria-current]{background:#ffffff12}
 .drop a:hover b,.drop a[aria-current] b{color:var(--tint)}
-@media(max-width:560px){.menu>li.apps{position:static}.drop{left:12px;right:12px;width:auto}.drop a{padding-block:12px}}
+@media(max-width:560px){.menu>li.apps{position:static;translate:none!important}.drop{left:12px;right:12px;width:auto}.drop a{padding-block:12px}}
 
 /* Words */
 .silver{color:var(--bright);background:linear-gradient(100deg,#fff 20%,#d6d9df 55%,#8d9099);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em;width:fit-content;max-width:100%}
