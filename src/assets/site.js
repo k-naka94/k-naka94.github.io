@@ -15,6 +15,12 @@ const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out
     apps.classList.toggle('out', on); button.setAttribute('aria-expanded', on);
   });
   for (const [kind, on] of [['pointerenter', true], ['pointerleave', false]]) apps.addEventListener(kind, e => { if (e.pointerType === 'mouse') button.setAttribute('aria-expanded', on); });
+  if (folds && !apps.classList.contains('here')) { // the menu opens under the pointer, often with Apps right beneath it: its list waits for the pointer to move
+    let since = 0; const settled = () => menu.classList.remove('settling');
+    menu.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { since = performance.now(); menu.classList.add('settling'); } });
+    menu.addEventListener('pointermove', () => { if (performance.now() - since > 320) settled(); });
+    menu.addEventListener('pointerleave', settled); menu.addEventListener('pointerdown', settled);
+  }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) closeMenus(); });
 }
 

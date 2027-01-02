@@ -36,20 +36,24 @@ ol,ul{list-style:none}
 @supports (background:linear-gradient(105deg in oklab,#000,#fff)){.bar .name span{background-image:linear-gradient(105deg in oklab,var(--shine))}}
 .bar .name:hover span{background-position:100%}
 
-/* The menu. Its first item is drawn last: inside a page that is the page you are on, and the others open to its left */
-.menu{display:flex;flex-direction:row-reverse}
+/* The menu: always Blog, Photos, Apps. Folded, the page you are on waits at the right edge, moved there by the width of the words after it (37 and 49 px) and the space around them. It slides home when the others open */
+.menu{--p:clamp(9px,1.5vw,17px);display:flex}
 .menu>li{position:relative}
-.menu>li>:is(a,button){position:relative;display:flex;align-items:center;height:44px;padding:0 clamp(9px,1.5vw,17px);border:0;background:none;font:500 15px/1 Inter,system-ui,sans-serif;letter-spacing:-.005em;color:#b4b7bf;cursor:pointer;white-space:nowrap;transition:color .15s}
-.menu>li:first-child>:is(a,button){margin-right:calc(-1*clamp(9px,1.5vw,17px))}
+.menu>li>:is(a,button){position:relative;display:flex;align-items:center;height:44px;padding:0 var(--p);border:0;background:none;font:500 15px/1 Inter,system-ui,sans-serif;letter-spacing:-.005em;color:#b4b7bf;cursor:pointer;white-space:nowrap;transition:color .15s}
+.menu>li:last-child>:is(a,button){margin-right:calc(-1*var(--p))}
 .menu>li>:is(a,button):hover,.menu>li.here>:is(a,button),.menu>li.out>button{color:var(--bright)}
-.menu>li>:is(a,button)::after{content:"";position:absolute;inset:auto clamp(9px,1.5vw,17px) 7px;height:1.5px;border-radius:1px;background:var(--tint);opacity:0;scale:.3 1;transition:opacity .2s,scale .2s}
+.menu>li>:is(a,button)::after{content:"";position:absolute;inset:auto var(--p) 7px;height:1.5px;border-radius:1px;background:var(--tint);opacity:0;scale:.3 1;transition:opacity .2s,scale .2s}
 .menu>li>:is(a,button):hover::after,.menu>li.here>:is(a,button)::after,.menu>li.out>button::after{opacity:1;scale:1}
 .fold{pointer-events:none}
-.fold>.here{pointer-events:auto}
+.fold>.here{pointer-events:auto;transition:translate .26s cubic-bezier(.2,.7,.2,1)}
+.fold>.photos.here{translate:calc(37px + 2*var(--p)) 0}
+.fold>.blog.here{translate:calc(86px + 4*var(--p)) 0}
 .fold>li:not(.here){visibility:hidden;opacity:0;translate:14px 0;transition:opacity .18s,translate .22s cubic-bezier(.2,.7,.2,1),visibility 0s .22s}
+.fold>.apps:not(.here){translate:none}  /* even hidden, moving it right would let narrow pages slide sideways */
 .fold.out,.fold:has(:focus-visible){pointer-events:auto}
-.fold.out>li,.fold:has(:focus-visible)>li{visibility:visible;opacity:1;translate:none;transition-delay:0s}
-@media(hover:hover){.fold:hover{pointer-events:auto}.fold:hover>li{visibility:visible;opacity:1;translate:none;transition-delay:0s}.fold:hover>li:nth-child(3){transition-delay:.04s}}
+.fold.out>li,.fold:has(:focus-visible)>li{visibility:visible;opacity:1;translate:none!important;transition-delay:0s}
+@media(hover:hover){.fold:hover{pointer-events:auto}.fold:hover>li{visibility:visible;opacity:1;translate:none!important;transition-delay:0s}}
+.settling .drop{visibility:hidden!important;opacity:0!important}  /* Apps can open right under the pointer. Its list waits until the pointer moves (site.js) */
 
 /* Apps opens downwards */
 .drop{position:absolute;top:100%;right:-8px;width:324px;padding-top:6px;visibility:hidden;opacity:0;translate:0 -6px;transition:opacity .16s,translate .2s cubic-bezier(.2,.7,.2,1),visibility 0s .2s}
@@ -98,6 +102,8 @@ h3{font-size:19px;line-height:1.3;letter-spacing:-.012em;font-weight:600;color:v
 .hero>picture img{width:100%;height:100%;object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0000 32%,#0000001a 44%,#0006 60%,#000000d9 84%,#000)}
 .hero .wrap{padding-bottom:clamp(40px,7vw,84px)}
+.quote{margin:20px 0 0;padding-left:18px;max-width:31em;border-left:1px solid #ffffff59;font-size:clamp(15.5px,1.25vw,18px);line-height:1.5;font-weight:400;letter-spacing:-.008em;color:#d3d5db;text-wrap:balance}
+.quote p::before{content:"“";margin-left:-.45em}.quote p::after{content:"”"}
 .hero .say{font-size:clamp(26px,3.3vw,42px);line-height:1.18;letter-spacing:-.028em;font-weight:600;max-width:19em;text-wrap:balance}
 .latest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
 .latest a{display:flex;flex-direction:column;gap:7px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--glow) 55%,transparent)}
@@ -240,6 +246,9 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .set{width:100%;max-width:290px;border-radius:12px;background:#1f2024;box-shadow:0 0 0 1px #ffffff22,0 18px 40px #0009;overflow:hidden}
 .set>strong{padding:9px 14px;border-bottom:1px solid var(--line)}
 .set>div{padding:13px 14px;display:grid;gap:10px;justify-items:start}
+.walk{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.2vw,30px)}
+.walk li>img{display:block;width:calc(100% - 40px);height:auto;margin-bottom:18px;border-radius:12px;box-shadow:0 0 0 1px #ffffff2b}
+@media(max-width:1000px){.walk{grid-template-columns:1fr 1fr}}@media(max-width:560px){.walk{grid-template-columns:minmax(0,1fr);gap:40px}}
 .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px clamp(24px,4vw,52px);margin-top:36px;color:var(--dim);font-size:16px}
 .notes b{color:var(--text);font-weight:600}
 .notes a,.spec a{color:var(--tint)}
@@ -335,5 +344,4 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%}
 .globe.stage{width:min(1120px,100%);aspect-ratio:2/1;margin-inline:auto;margin-top:-20px}
 .tachyon .get{max-width:860px;margin-inline:auto}.tachyon .button.two{min-width:178px;padding-right:18px}
-@media(min-width:821px){.tachyon.void .feature{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:560px){.globe.stage{aspect-ratio:1/1}.tachyon .title .get{display:grid;grid-template-columns:1fr 1fr}.tachyon .button.two{min-width:0;padding-right:8px}.title{padding-top:132px}}
