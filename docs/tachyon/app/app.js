@@ -29,6 +29,9 @@ const spend = invite => localStorage.setItem('used', JSON.stringify([...spent().
 /** The code for this computer's party that the page was opened with. */
 const party = c => { const i = readInvite(location.hash); return i?.party && !pairing && c.saved.certs.includes(i.certs[0]) && !spent().includes(i.token) ? i : null; };
 
+/** Computers whose party this phone has been to. Their next one doesn't ask for a name again. */
+const been = () => JSON.parse(localStorage.getItem('been') ?? '[]');
+
 let computers = [], chosen = new Set(), job = null, lastWord = null, coming = null, parcel = null, parked = null, offers = [], awakeLock = null;
 const targets = () => computers.filter(c => chosen.has(c));
 const called = list => list.length === 1 ? list[0].name : list.length === computers.length && list.length > 2 ? `all ${list.length} computers` : `${list.length} computers`;
@@ -395,8 +398,11 @@ function welcome() {
   const fresh = invite && !used.includes(invite.token) ? invite : null;
   // A party is for one evening, so it needs nothing on the Home Screen and works right here.
   if (invite?.party) {
-    if (computers.some(c => c.saved.certs.includes(invite.certs[0]))) return;
-    return fresh ? joinParty(fresh) : computers.length ? undefined : panel('This party is over', "To join another one, point your camera at its code.", [], [['OK', () => $('#welcome').close(), true]]);
+    const host = computers.find(c => c.saved.certs.includes(invite.certs[0]));
+    // Another code than the one this phone came in with is most likely for the computer's next party.
+    if (host?.saved.guest && fresh && host.saved.token !== fresh.token && !pairing) return void pair(fresh, host);
+    if (host) return;
+    return fresh ? been().includes(invite.certs[0]) ? void pair(fresh) : joinParty(fresh) : computers.length ? undefined : panel('This party is over', "To join another one, point your camera at its code.", [], [['OK', () => $('#welcome').close(), true]]);
   }
   // In a browser on an iPhone: the app is the better way, and the browser works too.
   if (fresh && apple && !solo && !computers.length) {
@@ -415,8 +421,9 @@ function welcome() {
   panel('Scan the code on your computer', 'In Tachyon there, choose Devices, then Pair an iPhone.', [], [camera, later]);
 }
 let pairing = false;
-async function pair(invite) {
-  pairing = true;
+/** `before` is this phone's place at a party, which it keeps if the code turns out to be an old one. */
+async function pair(invite, before = null) {
+  pairing = true; before?.leave();
   panel(invite.party ? 'Joining the party' : 'Pairing with your computer', 'If a question about your local network comes up, tap Allow.', [], []);
   try {
     // The first try can fail while that question is still open, so it gets a little time.
@@ -424,15 +431,17 @@ async function pair(invite) {
     while (!saved) {
       try { saved = await Computer.pair(invite, { ...me(), name: myName() || phone }); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
     }
+    if (saved.guest) { saved.token = invite.token; localStorage.setItem('been', JSON.stringify([...been().filter(c => !saved.certs.includes(c)).slice(-19), ...saved.certs])); }
     if (!invite.party) spend(invite); // The one for a party brings someone back who was away, until it is over.
     // The code this app was added with is done too, even if another one was scanned.
     const first = readInvite(location.hash); if (first && !first.party) spend(first);
     remember(saved); $('#welcome').close(); const where = saved.guest ? `You're at ${saved.name}'s party.` : `Paired with ${saved.name}.`, next = saved.known ? 'Your Tachyon app works there too.' : saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.';
     say(saved.color ? `You're ${saved.known ? 'still ' : ''}${saved.color}` : where.slice(0, -1), saved.color ? `${where} ${next}` : next);
   } catch (e) {
-    if (e instanceof NotPaired && invite.party) panel("This code doesn't work any more", 'Ask for the code again and point your camera at it.', [], [['OK', () => $('#welcome').close(), true]]);
+    if (before && e instanceof NotPaired) { spend(invite); pairing = false; $('#welcome').close(); remember(before.saved); }
+    else if (e instanceof NotPaired && invite.party) panel("This code doesn't work any more", 'Ask for the code again and point your camera at it.', [], [['OK', () => $('#welcome').close(), true]]);
     else if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
-    else panel("Couldn't reach your computer", `Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or ${browser || 'Safari'} has to be on.`, [], [['Try again', () => pair(invite), true], later]);
+    else panel("Couldn't reach your computer", `Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or ${browser || 'Safari'} has to be on.`, [], [['Try again', () => pair(invite, before), true], later]);
   } finally {
     pairing = false;
   }
@@ -543,7 +552,9 @@ function frame(now) {
     show();
   }
 }
-function fit() { stage.width = Math.max(200, innerWidth); stage.height = Math.max(200, innerHeight - ($('footer').offsetHeight || 0)); globe?.fit(innerWidth, innerHeight); }
+/** True when iOS left a strip below the app, so the home indicator is already out of the way of the buttons. */
+const cutShort = () => { const gone = screen.height - innerHeight, top = parseFloat(getComputedStyle($('.corner')).top) - 12; return solo && apple && innerHeight > innerWidth && top > 20 && gone > 20 && gone <= top + 12; };
+function fit() { document.documentElement.classList.toggle('solo', solo); document.documentElement.classList.toggle('cut', cutShort()); stage.width = Math.max(200, innerWidth); stage.height = Math.max(200, innerHeight - ($('footer').offsetHeight || 0)); globe?.fit(innerWidth, innerHeight); }
 addEventListener('resize', fit);
 document.addEventListener('visibilitychange', () => { before = 0; hum.hush(document.hidden); if (!document.hidden) { computers.forEach(c => c.check()); if (job || coming) stay(true); } });
 // Closing the page leaves the party. Locking the phone doesn't, at least for a while.
@@ -558,7 +569,9 @@ speaker(); fit(); show();
 // A party nobody said goodbye at is over by the next day.
 computers = JSON.parse(localStorage.getItem('computers') ?? '[]').filter(s => !s.guest || Date.now() - s.since < 12 * 3600e3).map(s => new Computer(s, told)); chosen = new Set(computers.slice(0, 1));
 globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); globe.color(worn); fit(); requestAnimationFrame(frame);
-if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing, me)); }
+// A guest who comes with another code tries that one first, before hearing that the last party is over.
+const next = readInvite(location.hash), changing = c => c.saved.guest && next?.party && c.saved.certs.includes(next.certs[0]) && c.saved.token !== next.token && !spent().includes(next.token);
+if (window.WebTransport) { await sweep(); computers.filter(c => !changing(c)).forEach(c => c.run(showing, me)); }
 show();
 
 // The app opens from its own copy. A newer one takes over as soon as nothing would be lost, and
