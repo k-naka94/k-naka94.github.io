@@ -170,7 +170,7 @@ class Site:
 <section class="part tachyon"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">{LINES["tachyon"]}</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/"><img class="shot" src="/tachyon/window.webp" width="2000" height="1480" alt="The Tachyon window on Linux: photos and files gathered around the globe, ready to send to a MacBook" loading="lazy"></a></div></section>
 <section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/home.webp" width="786" height="1704" alt="A hole over water seen from above, with yardages, wind and how far uphill the green is" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
 <div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">{LINES["good-lies"]}</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
-</main>""", "home", "home/banner-1920.jpg")
+</main>""", "home", "home/banner-1920.jpg", '<script src="/assets/aurora.js" defer></script>\n')
 
     def blog(self):
         first, rest = self.posts[0], self.posts[1:]
