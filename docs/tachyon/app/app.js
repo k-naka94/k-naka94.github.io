@@ -35,7 +35,9 @@ function forget(c) { c.leave(); computers = computers.filter(x => x !== c); chos
 /** What a computer reports. An offer's answer goes back as a promise. */
 function told(what, a, b) {
   if (what === 'changed') { keep(); show(); }
+  else if (what === 'forgotten' && a.saved.guest) told('party over', a);
   else if (what === 'forgotten') { forget(a); say(`${a.name} no longer has this ${phone} paired`, 'Scan a new code on it to pair again.'); }
+  else if (what === 'party over') { forget(a); if ($('#party').open) $('#party').close(); if (!computers.length) goodbye(a.name); else say(`${a.name}'s party is over`); }
   else if (what === 'offer') return new Promise(answer => { offers.push({ t: a, answer }); stage.calling = true; hum.play('offer'); ask(); });
   else if (what === 'withdrawn') { offers = offers.filter(o => o.t !== a); ask(); say(`${a.from} took it back`); }
   else if (what === 'no_room') say('Not enough space', `${a.from} wanted to send ${size(a.plan.bytes)}.`);
@@ -288,6 +290,54 @@ function panel(title, words, steps, buttons) {
 }
 $('#welcome').addEventListener('cancel', e => { if (pairing) e.preventDefault(); });
 
+// A party: everyone who joins connects straight to the computer that gives it, whoever invited them.
+
+const goodbye = name => panel('The party is over', parcel && !parcel.saved ? 'What you got is still here. Save it before you close this page.' : `${name} no longer has this ${phone} connected.`, [], [['OK', () => $('#welcome').close(), true]]);
+function joinParty(invite) {
+  panel('Join the party', 'What should the others call you?', [], [['Join', go, true]]);
+  const field = make('input'); field.type = 'text'; field.maxLength = 40; field.value = myName(); field.placeholder = 'Your name'; field.autocomplete = 'given-name'; field.setAttribute('aria-label', 'Your name');
+  field.onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#welcome .column').prepend(field);
+  function go() { const name = field.value.trim(); if (!name) return field.focus(); localStorage.setItem('name', name); pair(invite); }
+}
+let inviting = 0;
+$('#invite').onclick = async () => {
+  const host = computers.find(c => c.party), d = $('#party'), mine = ++inviting; if (!host) return;
+  const words = d.querySelector('.soft'), pen = d.querySelector('canvas'); pen.hidden = true;
+  words.textContent = 'One moment.'; d.showModal();
+  // The computer changes the code now and then, so this asks again while it is on screen.
+  while (d.open && mine === inviting) {
+    const code = await host.code().catch(() => null);
+    if (!d.open || mine !== inviting) return;
+    pen.hidden = !code; if (code) drawCode(pen, code.rows);
+    words.textContent = code ? `They point their camera at this to join ${host.name}'s party. They need to be on the same Wi-Fi.` : `${host.name} isn't letting guests invite right now.`;
+    await new Promise(go => setTimeout(go, code ? 60000 : 5000));
+  }
+};
+/** The same code around a black hole as on the computer. Squares that touch are read more reliably than round dots. */
+function drawCode(canvas, rows) {
+  const c = canvas.getContext('2d'), n = rows.length, side = canvas.width, d = side / (n + 7), edge = d * 3.5, mid = side / 2, hole = d * 5.6, full = 2 * Math.PI;
+  c.fillStyle = '#f4effd'; c.fillRect(0, 0, side, side);
+  const ink = c.createRadialGradient(mid, mid, hole, mid, mid, side * 0.62);
+  ink.addColorStop(0, '#6a35cf'); ink.addColorStop(0.45, '#43208c'); ink.addColorStop(1, '#1d0d45'); c.fillStyle = ink;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (rows[y][x] !== '1' || (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)) continue;
+    const px = edge + (x + 0.5) * d, py = edge + (y + 0.5) * d;
+    if (Math.hypot(px - mid, py - mid) >= hole) { c.beginPath(); c.roundRect(px - d * 0.51, py - d * 0.51, d * 1.02, d * 1.02, d * 0.2); c.fill(); }
+  }
+  for (const [x, y] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+    const px = edge + x * d, py = edge + y * d;
+    c.strokeStyle = '#34176f'; c.lineWidth = d; c.beginPath(); c.roundRect(px + d / 2, py + d / 2, d * 6, d * 6, d * 1.5); c.stroke();
+    c.fillStyle = '#12072e'; c.beginPath(); c.roundRect(px + d * 2, py + d * 2, d * 3, d * 3, d * 1.2); c.fill();
+  }
+  const r = d * 3.2, ring = (wide, line, shade, from, to) => { c.strokeStyle = shade; c.lineWidth = d * line; c.beginPath(); c.ellipse(0, 0, r * wide, r * wide * 0.36, 0, from, to); c.stroke(); };
+  c.save(); c.translate(mid, mid); c.rotate(-0.18);
+  ring(1.62, 0.5, '#c9b3f6', 0, full); ring(1.5, 0.34, '#9468e6', 0, full); ring(1.36, 0.3, '#6a35cf', 0, full);
+  c.fillStyle = '#07030f'; c.strokeStyle = '#8a58e6'; c.lineWidth = d * 0.55; c.beginPath(); c.arc(0, 0, r, 0, full); c.fill(); c.stroke();
+  ring(1.62, 0.5, '#c9b3f6', 0, Math.PI); ring(1.5, 0.34, '#a57df0', 0, Math.PI); ring(1.36, 0.3, '#7a45dd', 0, Math.PI);
+  c.restore();
+}
+
 // Every way of arriving here gets only its own next step.
 const later = ['Not now', () => $('#welcome').close()];
 const camera = ['Scan', scan, true];
@@ -312,6 +362,11 @@ function welcome() {
   if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
   const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
   const fresh = invite && !used.includes(invite.token) ? invite : null;
+  // A party is for one evening, so it needs nothing on the Home Screen and works right here.
+  if (invite?.party) {
+    if (computers.some(c => c.saved.certs.includes(invite.certs[0]))) return;
+    return fresh ? joinParty(fresh) : computers.length ? undefined : panel('This party is over', "To join another one, point your camera at its code.", [], [['OK', () => $('#welcome').close(), true]]);
+  }
   if (fresh && apple && !solo) {
     // Only Safari shows this card, so a second code here usually means the app is already on the phone.
     const before = localStorage.getItem('shown'); localStorage.setItem('shown', fresh.token);
@@ -330,7 +385,7 @@ function welcome() {
 let pairing = false;
 async function pair(invite) {
   pairing = true;
-  panel('Pairing with your computer', 'If a question about your local network comes up, tap Allow.', [], []);
+  panel(invite.party ? 'Joining the party' : 'Pairing with your computer', 'If a question about your local network comes up, tap Allow.', [], []);
   try {
     // The first try can fail while that question is still open, so it gets a little time.
     let saved; const until = Date.now() + 25000;
@@ -340,9 +395,10 @@ async function pair(invite) {
     localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
     // The code this app was added with is done too, even if another one was scanned.
     const first = readInvite(location.hash); if (first) localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used')), first.token]));
-    remember(saved); $('#welcome').close(); say(`Paired with ${saved.name}`, 'Add something and send it.');
+    remember(saved); $('#welcome').close(); say(saved.guest ? `You're at ${saved.name}'s party` : `Paired with ${saved.name}`, saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.');
   } catch (e) {
-    if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
+    if (e instanceof NotPaired && invite.party) panel("This code doesn't work any more", 'Ask for the code again and point your camera at it.', [], [['OK', () => $('#welcome').close(), true]]);
+    else if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
     else panel("Couldn't reach your computer", "Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or Safari has to be on.", [], [['Try again', () => pair(invite), true], later]);
   } finally {
     pairing = false;
@@ -372,7 +428,7 @@ function show() {
   $('#ready').hidden = busy || got; $('#busy').hidden = !busy; $('#got').hidden = !got;
   put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !near ? `Looking for ${called(to)}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
   put($('#send'), target ? `Send to ${to.length > 1 ? to.length : to[0].name}` : 'Pair a computer'); $('#send').setAttribute('aria-label', target ? `Send to ${names(to)}` : 'Pair a computer'); $('#send').disabled = target && (!stage.count || !near || stage.phase !== 'hold');
-  put($('#save'), parcel?.words !== null && parcel ? 'Copy' : 'Save'); $('#who').hidden = !computers.length;
+  put($('#save'), parcel?.words !== null && parcel ? 'Copy' : 'Save'); $('#who').hidden = !computers.length; $('#invite').hidden = !computers.some(c => c.party);
 }
 
 /** One line for each computer, when there are several. */
@@ -451,7 +507,8 @@ addEventListener('hashchange', welcome);
 async function sweep() { try { const dir = await inbox(); for await (const name of dir.keys()) dir.removeEntry(name).catch(() => {}); } catch { /* Nothing there. */ } }
 
 speaker(); fit(); show();
-computers = JSON.parse(localStorage.getItem('computers') ?? '[]').map(s => new Computer(s, told)); chosen = new Set(computers.slice(0, 1));
+// A party nobody said goodbye at is over by the next day.
+computers = JSON.parse(localStorage.getItem('computers') ?? '[]').filter(s => !s.guest || Date.now() - s.since < 12 * 3600e3).map(s => new Computer(s, told)); chosen = new Set(computers.slice(0, 1));
 globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); fit(); requestAnimationFrame(frame);
 if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing, myName)); }
 show();

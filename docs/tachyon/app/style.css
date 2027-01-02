@@ -9,7 +9,12 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0;text-wrap:balan
 h2{font-size:20px;font-weight:600;margin:0;overflow-wrap:anywhere}
 p{margin:0}
 #detail{color:#cfc8dd;font-size:15px;margin-top:2px;font-variant-numeric:tabular-nums}
-#sound{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto}
+.corner{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto;display:flex;gap:8px}
+header:has(#invite:not([hidden])) #head{margin-top:54px}
+.corner #invite{min-height:44px;padding:0 16px;background:#17121fcc}
+#party canvas{display:block;width:min(100%,46dvh);height:auto;margin:16px auto 0;border-radius:22px}
+#party canvas[hidden]{display:none}
+#welcome .column input{width:100%;flex:none;text-align:center}
 footer{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:#0b0a0efa;border-top:1px solid #ffffff1a}
 #line{text-align:center;color:#cfc8dd;font-size:14px;margin:0 0 10px;min-height:20px;text-wrap:balance}
 .row{display:flex;gap:10px;align-items:center}

@@ -95,9 +95,10 @@ export function myKey() {
 /** What a scanned code says: where the computer is, a word that works for a while, and its fingerprint. */
 export function readInvite(hash) {
   const p = hash.replace(/^.*#/, '').split('/');
-  if (p.length !== 4 || !/^[\d.]{7,15}$|^\[?[0-9a-fA-F:]+\]?$/.test(p[0]) || !/^\d{1,5}$/.test(p[1])) return null;
+  const party = p[4] === 'party';
+  if (p.length !== (party ? 5 : 4) || !/^[\d.]{7,15}$|^\[?[0-9a-fA-F:]+\]?$/.test(p[0]) || !/^\d{1,5}$/.test(p[1])) return null;
   const token = long(p[2], 16), print = long(p[3], 32);
-  return token && print ? { at: p[0], port: +p[1], token, certs: [print] } : null;
+  return token && print ? { at: p[0], port: +p[1], token, certs: [print], party } : null;
 }
 /** Codes carry bytes in the short base64url form. Everywhere else they are hex. */
 function long(short, bytes) {
@@ -138,7 +139,7 @@ export class Computer {
   static async pair(invite, name) {
     const { wt, welcome } = await enter(invite.at, invite.port, invite.certs, invite.token, name);
     try { wt.close(); } catch { /* Already gone. */ }
-    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null };
+    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, since: Date.now() };
   }
 
   /** Runs for as long as the computer is paired. */
@@ -151,7 +152,8 @@ export class Computer {
         try {
           const { wt, welcome } = await enter(at, this.saved.port, this.saved.certs, undefined, name());
           rest = 500;
-          Object.assign(this.saved, { name: welcome.name, certs: welcome.certs, host: welcome.host || null });
+          Object.assign(this.saved, { name: welcome.name, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest });
+          this.party = false;
           this.wt = wt;
           this.tell('changed', this);
           for (const go of this.waiting.splice(0)) go(wt);
@@ -161,7 +163,7 @@ export class Computer {
         } catch (e) {
           if (e instanceof NotPaired) { this.over = true; this.tell('forgotten', this); return; }
         } finally {
-          if (this.wt) { this.wt = null; this.tell('changed', this); }
+          if (this.wt) { this.wt = null; this.party = false; this.tell('changed', this); }
         }
       }
       await pause(rest);
@@ -179,6 +181,14 @@ export class Computer {
   async listen(wt) {
     const streams = wt.incomingBidirectionalStreams.getReader();
     try { for (;;) { const { done, value } = await streams.read(); if (done) return; this.receive(value).catch(() => {}); } } catch { /* The connection ended. */ }
+  }
+
+  /** A code to show to a friend, who then connects straight to the computer. */
+  async code() {
+    const s = await (await this.ready(4000)).createBidirectionalStream(), w = s.writable.getWriter(), r = new Tap(s.readable);
+    await w.write(new Packer().number(2).frame());
+    const got = await r.json(); w.close().catch(() => {});
+    return got.ok ? got : null;
   }
 
   // Sending
@@ -258,8 +268,14 @@ export class Computer {
 
   async receive(stream) {
     const w = stream.writable.getWriter(), r = new Tap(stream.readable), say = bytes => limit(w.write(bytes), 30000, 'the other device stopped responding');
-    const hello = await r.frame();
-    if (hello.number() !== 0) return w.abort();
+    const hello = await r.frame(), kind = hello.number();
+    if (kind === 3) { // There is a party, or it is over.
+      const on = !!hello.number(); this.party = on && !!hello.number();
+      w.close().catch(() => {});
+      if (!on && this.saved.guest) { this.over = true; this.tell('party over', this); } else this.tell('changed', this);
+      return;
+    }
+    if (kind !== 0) return w.abort();
     const attempt = hex(hello.raw(16)), count = hello.number(), entries = [], lists = [];
     if (count < 1 || count > 200000) return w.abort();
     while (entries.length < count) {
