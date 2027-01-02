@@ -110,7 +110,9 @@ function long(short, bytes) {
 /** What the computer calls this phone, and the color it gave it. Older versions give none. */
 const here = w => ({ you: w.you || null, color: w.color || null, tint: /^#[0-9a-f]{6}$/.test(w.tint) ? w.tint : null });
 
-export class NotPaired extends Error {}
+export class NotPaired extends Error { constructor(left) { super('not paired'); this.left = !!left; } }
+/** Tells the computer that this page was closed, and didn't just fall asleep. */
+const BYE = { closeCode: 7, reason: 'left' };
 
 /** One open connection. */
 async function enter(at, port, certs, token, me) {
@@ -128,7 +130,7 @@ async function enter(at, port, certs, token, me) {
     const signed = new Uint8Array(lead.length + 32); signed.set(lead); signed.set(challenge, lead.length);
     await w.write(json({ proof: hex(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, signed)) }));
     const welcome = await r.json();
-    if (!welcome.ok) throw new NotPaired('not paired');
+    if (!welcome.ok) throw new NotPaired(welcome.left);
     return { wt, welcome };
   } catch (e) { try { wt.close(); } catch { /* It never opened. */ } throw e; }
 }
@@ -142,7 +144,7 @@ export class Computer {
   static async pair(invite, me) {
     const { wt, welcome } = await enter(invite.at, invite.port, invite.certs, invite.token, me);
     try { wt.close(); } catch { /* Already gone. */ }
-    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, since: Date.now(), ...here(welcome) };
+    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, known: !!welcome.known, since: Date.now(), ...here(welcome) };
   }
 
   /** Runs for as long as the computer is paired. */
@@ -164,7 +166,7 @@ export class Computer {
           await wt.closed.catch(() => {});
           break;
         } catch (e) {
-          if (e instanceof NotPaired) { this.over = true; this.tell('forgotten', this); return; }
+          if (e instanceof NotPaired) { this.over = true; this.tell('forgotten', this, e.left); return; }
         } finally {
           if (this.wt) { this.wt = null; this.party = false; this.tell('changed', this); }
         }
@@ -178,7 +180,8 @@ export class Computer {
   check() { const wt = this.wt; if (wt) limit(wt.createBidirectionalStream().then(s => s.writable.abort()), 2500, '').catch(() => { try { wt.close(); } catch { /* Gone already. */ } }); }
   /** Connects afresh, so the computer hears a new name. */
   again() { if (!this.transfers.size) try { this.wt?.close(); } catch { /* Gone already. */ } }
-  leave() { this.over = true; try { this.wt?.close(); } catch { /* Gone already. */ } }
+  leave() { this.over = true; this.bye(); }
+  bye() { try { this.wt?.close(BYE); } catch { /* Gone already. */ } }
   ready(ms) { return this.wt ? Promise.resolve(this.wt) : limit(new Promise(go => this.waiting.push(go)), ms, `couldn't reach ${this.name}`); }
 
   async listen(wt) {
