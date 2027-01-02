@@ -19,13 +19,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = "https://k-naka94.github.io"
 NAME = "Kyle Nelson"
-INTRO = "Explore my world of ideas and projects. Maybe enjoy a picture or two along the way."
+INTRO = "Explore my world of ideas and projects."
+QUOTE = "Life moves pretty fast. If you don’t stop and look around once in a while, you could miss it."
+# Each app’s one line. The home page and the app’s own page always say the same thing.
+LINES = {"darkslide": "Blazing fast photo import, review, and organization.", "tachyon": "Send anything straight to your own devices. No cloud, no account, no size limit.", "good-lies": "Better golf, by the numbers."}
 FLICKR = "https://www.flickr.com/photos/202084889@N02/"
 FLICKR_ABOUT = "https://www.flickr.com/people/202084889@N02/"
 SUBSTACK = "https://nelsonoftheshire.substack.com/"
 NOTE = "No cookies, no tracking. Use anything here as you like, just never to harm, harass or dox anyone."
 GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/glass.js" defer></script>\n<script src="/assets/light.js" defer></script>\n'
-APPS = (("darkslide", "Darkslide", "Camera photos, sorted by day", "/assets/darkslide.svg"), ("tachyon", "Tachyon", "Files straight to your own devices", "/tachyon/icon.png"), ("good-lies", "Good Lies", "A quiet golf app", "/good-lies/icon.png"))
+APPS = (("darkslide", "Darkslide", "Camera photos, sorted by day", "/assets/darkslide.svg"), ("tachyon", "Tachyon", "Files straight to your own devices", "/tachyon/icon.png"), ("good-lies", "Good Lies", "Better golf, by the numbers", "/good-lies/icon.png"))
 APP = json.loads((HERE / "content/darkslide.json").read_text())
 
 e = html.escape
@@ -99,14 +102,14 @@ class Site:
 
     def menu(self, path):
         """Blog, Photos and Apps. Inside one of them the other two fold away behind it until you point at it (site.js, for touch).
-        The page you are on comes first here and is drawn last, so it stays put while the others open beside it."""
+        The order never changes: folded, the page you are on sits at the right edge, and it slides to its own place when the others open (site.css)."""
         on = lambda to: path.startswith(to + "/")
         apps = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}><img src="{icon}" width="40" height="40" alt=""><span><b>{word}</b><small>{about}</small></span></a></li>' for to, word, about, icon in APPS)
         items = [(on(to), f'<li class="{to}{" here" if on(to) else ""}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}>{word}</a></li>') for to, word in (("blog", "Blog"), ("photos", "Photos"))]
         mine = any(on(to) for to, *_ in APPS)
         items.append((mine, f'<li class="apps{" here" if mine else ""}"><button type="button" aria-expanded="false" aria-controls="apps">Apps</button><div class="drop" id="apps"><ul>{apps}</ul></div></li>'))
         fold = any(here for here, _ in items)
-        return f'<ul class="menu{" fold" if fold else ""}">' + "".join(li for _, li in sorted(reversed(items), key=lambda i: not i[0])) + "</ul>"
+        return f'<ul class="menu{" fold" if fold else ""}">' + "".join(li for _, li in items) + "</ul>"
 
     # Pictures
 
@@ -149,14 +152,14 @@ class Site:
         strip = [p for p in self.photos if p.get("strip")]
         shots = "".join(f'<a href="/photos/" style="--r:{p["size"][0] / p["size"][1]:.4f}" class="photo">{self.photo(p, "(max-width:560px) 50vw, 400px")}</a>' for p in strip)
         self.write("index.html", NAME, INTRO, f"""<main id="main">
-<header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p></div></header>
+<header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p><blockquote class="quote"><p>{QUOTE}</p></blockquote></div></header>
 <section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
 <section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
-<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">A small app for {self.systems()} that opens when you connect your camera, and sorts what’s on it by day.</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
-<section class="part tachyon void"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">Drop in a file, a folder or a whole trip’s photos, and it goes straight to your other device. No cloud in between.</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/" class="globe" data-radius=".25" aria-label="Tachyon"></a></div></section>
-<section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/hole.webp" width="786" height="1704" alt="A hole seen from above, with the yardage and the club for each shot" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
-<div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">A quiet golf app. Yardages while you play, and one habit to work on afterwards.</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
-</main>""", "home", "home/banner-1920.jpg", '<script src="/assets/globe.js" defer></script>\n')
+<section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">{LINES["darkslide"]}</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
+<section class="part tachyon"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">{LINES["tachyon"]}</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/"><img class="shot" src="/tachyon/window.webp" width="2000" height="1480" alt="The Tachyon window on Linux: photos and files gathered around the globe, ready to send to a MacBook" loading="lazy"></a></div></section>
+<section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/home.webp" width="786" height="1704" alt="A hole over water seen from above, with yardages, wind and how far uphill the green is" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
+<div><img class="ball" src="/good-lies/icon.png" width="264" height="264" alt="" loading="lazy"><h2 class="silver">Good Lies</h2><p class="lead">{LINES["good-lies"]}</p><dl class="yards"><div><dt>Boise</dt><dd>{boise}<small>courses</small></dd></div><div><dt>Salt Lake City</dt><dd>{slc}<small>courses</small></dd></div></dl><a class="go" href="/good-lies/"><span class="tint">See Good Lies</span></a></div></div></section>
+</main>""", "home", "home/banner-1920.jpg")
 
     def blog(self):
         first, rest = self.posts[0], self.posts[1:]
@@ -190,19 +193,16 @@ class Site:
         if a["android"]:
             get += f'<a class="button second" href="{a["android"]}" data-download="android">Download for Android</a>'
         get = f'<p class="get">{get}</p>'
-        body = (HERE / "src/darkslide.html").read_text().replace("{get}", get)
+        body = (HERE / "src/darkslide.html").read_text().replace("{line}", LINES["darkslide"]).replace("{get}", get)
         body = re.sub(r"<!--android-->(.*?)<!--/android-->", r"\1" if a["android"] else "", body, flags=re.S)  # with no address, the page doesn't mention Android
         for name, value in a.items():
             body = body.replace("{" + name + "}", value)
-        self.write("darkslide/index.html", "Darkslide", f"A small app for {self.systems()} that opens when you connect your camera and sorts the photos on it by day.", body, "darkslide", "darkslide/window.jpg")
-
-    def systems(self):
-        return "Mac, Linux and Android" if APP["android"] else "Mac and Linux"
+        self.write("darkslide/index.html", "Darkslide", LINES["darkslide"], body, "darkslide", "darkslide/window.jpg")
 
     def tachyon(self):
         """Each download turns on once its address is in content/tachyon.json. Until then its button says coming soon, and its install steps stay out."""
         a = json.loads((HERE / "content/tachyon.json").read_text())
-        body = (HERE / "src/tachyon.html").read_text()
+        body = (HERE / "src/tachyon.html").read_text().replace("{line}", LINES["tachyon"])
         icons = self.icons()
         get = ""
         for key, word in (("mac", "Mac"), ("linux", "Linux"), ("iphone", "iPhone"), ("android", "Android")):
@@ -214,7 +214,7 @@ class Site:
         runs = [words for key, words in (("mac", "Macs with macOS 14 or later, Apple silicon and Intel"), ("linux", "64-bit Linux from about 2022 or later"), ("iphone", "iPhones with iOS 26.4 or later, to and from a Mac or Linux computer"), ("android", "Android 10 or later")) if a[key]]
         source = f'<dt>Source code</dt><dd><a href="{e(a["source"])}">Everything it is made from</a>, under the {e(a["license"])}.</dd>' if a["source"] else ""
         body = body.replace("{get}", get).replace("{runs}", f"<dt>Runs on</dt><dd>{'<br>'.join(runs)}</dd>" if runs else "").replace("{source}", source).replace("{sums}", f"<dt>Check the file</dt><dd>{sums}</dd>" if sums else "").replace("{version}", f"Free. Version {a['version']}." if a["version"] else "Free, when it’s ready.")
-        self.write("tachyon/index.html", "Tachyon", "Send files of any size straight between your own devices.", body, "tachyon", None, '<script src="/assets/globe.js" defer></script>\n')
+        self.write("tachyon/index.html", "Tachyon", LINES["tachyon"], body, "tachyon", None, '<script src="/assets/globe.js" defer></script>\n')
 
     def icons(self):
         return "".join((HERE / f"src/icons/{name}.svg").read_text().strip() for name in ("download", "soon"))  # site.css shows the one that fits
@@ -223,7 +223,7 @@ class Site:
         """The page about the golf app. Android's button turns on by itself (site.js) once a GitHub release holds the file;
         putting that address in content/good-lies.json as well makes it work without the check."""
         real = self.courses()
-        body = (HERE / "src/good-lies.html").read_text()
+        body = (HERE / "src/good-lies.html").read_text().replace("{line}", LINES["good-lies"])
         for word, n in (("boise", sum(c["area"] == "boise" for c in real)), ("slc", sum(c["area"] == "slc" for c in real)), ("drawn", sum(bool(c["full"]) for c in real))):
             body = body.replace("{" + word + "}", str(n))
         get = json.loads((HERE / "content/good-lies.json").read_text())
@@ -237,7 +237,7 @@ class Site:
 <form data-key="{e(get['feedback'])}"><h2 class="silver" id="noted">Send Feedback</h2><textarea name="message" rows="6" maxlength="4000" required aria-label="Your feedback" placeholder="What worked, what didn’t, what you’d change"></textarea><input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" hidden><button class="button" type="submit">Send</button><p class="small" role="status">Only Kyle sees this. Your phone and browser type go with it.</p></form></dialog>""" if get["feedback"] else "")
         body = body.replace("{hidden}", "" if get["android"] else " hidden").replace("{size}", get["size"])
         # with the web app's manifest here, one tap on Android adds it straight from this page
-        self.write("good-lies/index.html", "Good Lies", "A quiet golf app.", body, "good-lies", "good-lies/share.jpg", '<link rel="manifest" href="/good-lies/app/manifest.json">\n')
+        self.write("good-lies/index.html", "Good Lies", LINES["good-lies"], body, "good-lies", "good-lies/share.jpg", '<link rel="manifest" href="/good-lies/app/manifest.json">\n')
 
     def web_app(self):
         """The app itself, for anyone to try at good-lies/app/. Icons saved while it was called Gimme open gimme/beta/, which is

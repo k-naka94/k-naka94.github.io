@@ -5,10 +5,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Tachyon</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Send files of any size straight between your own devices.">
+<meta name="description" content="Send anything straight to your own devices. No cloud, no account, no size limit.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Tachyon">
-<meta property="og:description" content="Send files of any size straight between your own devices.">
+<meta property="og:description" content="Send anything straight to your own devices. No cloud, no account, no size limit.">
 <meta property="og:url" content="https://k-naka94.github.io/tachyon/">
 
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
@@ -22,31 +22,33 @@
 </head>
 <body class="tachyon">
 <a class="skip" href="#main">Skip to the page</a>
-<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="../"><span>Kyle Nelson</span></a><ul class="menu fold"><li class="apps here"><button type="button" aria-expanded="false" aria-controls="apps">Apps</button><div class="drop" id="apps"><ul><li class="darkslide"><a href="../darkslide/"><img src="../assets/darkslide.svg" width="40" height="40" alt=""><span><b>Darkslide</b><small>Camera photos, sorted by day</small></span></a></li><li class="tachyon"><a href="../tachyon/" aria-current=page><img src="../tachyon/icon.png" width="40" height="40" alt=""><span><b>Tachyon</b><small>Files straight to your own devices</small></span></a></li><li class="good-lies"><a href="../good-lies/"><img src="../good-lies/icon.png" width="40" height="40" alt=""><span><b>Good Lies</b><small>A quiet golf app</small></span></a></li></ul></div></li><li class="photos"><a href="../photos/">Photos</a></li><li class="blog"><a href="../blog/">Blog</a></li></ul></div></nav>
+<nav class="bar" aria-label="Main"><div class="wrap"><a class="name" href="../"><span>Kyle Nelson</span></a><ul class="menu fold"><li class="blog"><a href="../blog/">Blog</a></li><li class="photos"><a href="../photos/">Photos</a></li><li class="apps here"><button type="button" aria-expanded="false" aria-controls="apps">Apps</button><div class="drop" id="apps"><ul><li class="darkslide"><a href="../darkslide/"><img src="../assets/darkslide.svg" width="40" height="40" alt=""><span><b>Darkslide</b><small>Camera photos, sorted by day</small></span></a></li><li class="tachyon"><a href="../tachyon/" aria-current=page><img src="../tachyon/icon.png" width="40" height="40" alt=""><span><b>Tachyon</b><small>Files straight to your own devices</small></span></a></li><li class="good-lies"><a href="../good-lies/"><img src="../good-lies/icon.png" width="40" height="40" alt=""><span><b>Good Lies</b><small>Better golf, by the numbers</small></span></a></li></ul></div></li></ul></div></nav>
 <main id="main">
 <header class="open title"><div class="wrap"><p class="quick"><a href="#how">How it works</a><a class="button" href="#get">Download</a></p><img class="tee" src="../tachyon/icon.png" width="264" height="264" alt=""><h1 class="solid">Tachyon</h1><p class="lead">Send anything straight to your own devices. No cloud, no account, no size limit.</p><p class="get" id="get"><a class="button two" data-download="mac" href="https://github.com/k-naka94/tachyon/releases/download/v1.3.0/Tachyon.dmg"><svg class="ready" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13.500M8.500 12.200l5.500 5.600 5.500-5.600M5 23.500h18"/></svg><svg class="later" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M14 8.200V14l3.900 2.600"/></svg><span><small>Download for</small><b>Mac</b></span></a><a class="button two" data-download="linux" href="https://github.com/k-naka94/tachyon/releases/download/v1.3.0/Tachyon-x86_64.AppImage"><svg class="ready" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13.500M8.500 12.200l5.500 5.600 5.500-5.600M5 23.500h18"/></svg><svg class="later" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M14 8.200V14l3.900 2.600"/></svg><span><small>Download for</small><b>Linux</b></span></a><a class="button two" href="#iphone"><svg class="ready" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13.500M8.500 12.200l5.500 5.600 5.500-5.600M5 23.500h18"/></svg><svg class="later" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M14 8.200V14l3.900 2.600"/></svg><span><small>Set up on</small><b>iPhone</b></span></a><a class="button two" data-download="android" href="https://github.com/k-naka94/tachyon/releases/download/v1.3.0/Tachyon.apk"><svg class="ready" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13.500M8.500 12.200l5.500 5.600 5.500-5.600M5 23.500h18"/></svg><svg class="later" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M14 8.200V14l3.900 2.600"/></svg><span><small>Download for</small><b>Android</b></span></a></p><p class="small dim">Free. Version 1.3.0.</p></div></header>
 <div class="globe stage" data-live data-radius=".235" role="img" aria-label="Tachyon’s globe: a black sphere with a ring of violet light bending around it"></div>
 
-<section class="part wrap" id="how"><div class="head"><h2 class="silver">How it works</h2></div><div class="trio">
-<div><h3>Straight across</h3><p>Your files go from one device to the other over your own network, encrypted the whole way. Nothing passes through a server.</p></div>
-<div><h3>Nothing uninvited</h3><p>Devices pair once, with a code that runs out after a few minutes. Strangers are refused, and nothing is saved until you press Accept.</p></div>
-<div><h3>It picks itself back up</h3><p>If the Wi-Fi drops, both sides say so. When it’s back, the send carries on from where it was.</p></div>
+<section class="part wrap" id="how"><div class="head"><h2 class="silver">How it works</h2></div>
+<p class="lead" style="max-width:36em;margin-bottom:28px">Easy sharing shouldn’t stop at one brand. Tachyon links your Mac or Linux computer with iPhones, Android phones and other computers.</p>
+<div class="trio">
+<div><h3>Straight across</h3><p>Device to device on your own network, and encrypted. Nobody else’s server is involved.</p></div>
+<div><h3>Nothing uninvited</h3><p>Someone wants to send you something? Accept or refuse. Nothing is saved until you say yes.</p></div>
+<div><h3>It picks itself back up</h3><p>If the Wi-Fi drops, the send carries on from where it stopped.</p></div>
 </div></section>
 
 <section class="wrap" id="steps"><div class="head"><h2 class="silver">Steps</h2></div>
 <ol class="steps">
-<li><h3>Pair once</h3><p>Show a code on one device and enter it on the other. One code can pair several devices, and they know each other from then on.</p></li>
-<li><h3>Add anything</h3><p>Drop it in, paste it, or click to choose. Files gather around the globe in piles, and a click opens any of them large.</p></li>
-<li><h3>Send</h3><p>Pick one device or several. Each one asks first. Accept, and everything falls in on one side and comes out on the other.</p></li>
+<li><h3>Pair once</h3><p>Scan or type a code. Your devices remember each other.</p></li>
+<li><h3>Add anything</h3><p>Photos, files, whole folders. Just drop them in.</p></li>
+<li><h3>Send</h3><p>Choose who gets it and press Send.</p></li>
 </ol>
 </section>
 
 <section class="part wrap" id="party"><div class="head"><h2 class="silver">Party mode</h2></div>
-<p class="lead" style="max-width:36em;margin-bottom:28px">Friends are over, and everyone wants the photos. That often means getting everyone the same app, then sending to one person after another. A party is one code your friends can pass along, and one Send for everyone.</p>
+<p class="lead" style="max-width:36em;margin-bottom:28px">Friends are over and everyone wants the photos. Different phones and computers can make that a pain. A party is one place where everyone joins in to share memories, documents and anything else.</p>
 <div class="trio">
-<div><h3>Nothing to install</h3><p>Friends point their phone’s camera at the code and they’re in, right in the browser. Nobody has to get an app or make an account first.</p></div>
-<div><h3>One send, everyone</h3><p>Each phone gets the originals straight from your computer, all at the same time. No group chat shrinks them, and nothing is uploaded first.</p></div>
-<div><h3>Your party, your rules</h3><p>Friends can let in their friends. You see who is there and who invited them, and you can remove anyone. When it ends, everyone is forgotten.</p></div>
+<div><h3>Nothing to install</h3><p>Friends point their phone’s camera at the host’s code and they’re right in the browser. No accounts, no apps.</p></div>
+<div><h3>No quality loss</h3><p>Each client gets original copies from the source, all at the same time. No cloud compression needed.</p></div>
+<div><h3>Your party, your rules</h3><p>Friends can daisy chain invites, and the host can kick anyone at any time.</p></div>
 </div>
 <div class="pair" style="margin-top:clamp(28px,4vw,52px)">
 <figure><img class="shot" src="../tachyon/party.webp" width="2000" height="1480" alt="A party on Linux: a purple code to scan, and four friends in the list, each with a name and a color" loading="lazy"><figcaption><h3>See who’s here</h3>On a Mac or Linux computer, choose <b>Devices</b>, then <b>Start a party</b>.</figcaption></figure>
@@ -55,9 +57,9 @@
 <div class="phones" style="margin-top:clamp(36px,5vw,64px)">
 <figure><div class="phone"><img src="../tachyon/party-blue.webp" width="810" height="1756" alt="A friend’s phone at the party, all in blue, saying You’re Blue" loading="lazy"></div><figcaption><h3>Everyone gets a color</h3>Their screen wears it, and your computer shows the same one.</figcaption></figure>
 <figure><div class="phone"><img src="../tachyon/party-pink.webp" width="810" height="1756" alt="Another friend’s phone, all in pink, with an Invite button at the top" loading="lazy"></div><figcaption><h3>Pass it on</h3><b>Invite</b> shows a code for the next friend to scan.</figcaption></figure>
-<figure><div class="phone"><img src="../tachyon/party-asked.webp" width="810" height="1756" alt="The pink phone asking whether to accept six files" loading="lazy"></div><figcaption><h3>They’re asked first</h3>Nothing is saved until they tap <b>Accept</b>.</figcaption></figure>
+<figure><div class="phone"><img src="../tachyon/party-asked.webp" width="810" height="1756" alt="The pink phone asking whether to accept six files" loading="lazy"></div><figcaption><h3>Pretty please?</h3>Nothing is saved until they tap <b>Accept</b>.</figcaption></figure>
 </div>
-<div class="notes"><p><b>Friends need</b> to be on the same Wi-Fi, with iOS 26.4 or newer, or Chrome on Android. A party holds up to 50 of them.</p><p><b>Good to know.</b> Friends can send things to you, but not to each other. The page they join on comes from this website. Their files never pass through it.</p></div>
+<div class="notes"><p><b>Friends need</b> to be on the same Wi-Fi, with iOS 26.4 or newer, or Chrome on Android. A party holds up to 50 of them.</p><p><b>Good to know.</b> Friends can send things to you, but not to each other. The page they join on comes from this website. <b>Their files never pass through it.</b></p></div>
 </section>
 
 <section class="part wrap"><div class="head"><h2 class="silver">See it before you send it</h2></div><div class="pair">
@@ -66,7 +68,7 @@
 </div></section>
 
 <section class="part wrap" id="mac"><div class="head"><h2 class="silver">Opening it on a Mac</h2></div>
-<p class="lead" style="max-width:36em;margin-bottom:28px">Your Mac will stop Tachyon once, because it isn’t registered with Apple. That is expected. You allow it like this:</p>
+<p class="lead" style="max-width:36em;margin-bottom:28px">Your Mac will stop Tachyon once because it isn’t registered with Apple. That is expected. You allow it like this:</p>
 <ol class="steps">
 <li><h3>Open it, then click Done</h3><p>Drag Tachyon to Applications and open it. When the Mac warns you, click <b>Done</b>, not Move to Trash.</p></li>
 <li><h3>Click Open Anyway</h3><p>Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>. Scroll down to Security and click <b>Open Anyway</b>.</p></li>
