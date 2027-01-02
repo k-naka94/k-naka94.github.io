@@ -23,13 +23,19 @@ let prompt = null; addEventListener('beforeinstallprompt', e => { e.preventDefau
 
 // What is paired
 
-let computers = [], chosen = new Set(), job = null, lastWord = null, coming = null, parcel = null, offers = [], awakeLock = null;
+const spent = () => JSON.parse(localStorage.getItem('used') ?? '[]');
+/** A code that did its work, so the page doesn't ask about it again. */
+const spend = invite => localStorage.setItem('used', JSON.stringify([...spent().slice(-9), invite.token]));
+/** The code for this computer's party that the page was opened with. */
+const party = c => { const i = readInvite(location.hash); return i?.party && !pairing && c.saved.certs.includes(i.certs[0]) && !spent().includes(i.token) ? i : null; };
+
+let computers = [], chosen = new Set(), job = null, lastWord = null, coming = null, parcel = null, parked = null, offers = [], awakeLock = null;
 const targets = () => computers.filter(c => chosen.has(c));
 const called = list => list.length === 1 ? list[0].name : list.length === computers.length && list.length > 2 ? `all ${list.length} computers` : `${list.length} computers`;
 /** What the computers call this phone. Empty until someone writes a name. */
 const myName = () => localStorage.getItem('name') ?? '';
 /** What this phone tells a computer about itself. It keeps its color on the next computer if it can. */
-const me = () => ({ name: myName(), kind: phone, color: computers.find(c => c.saved.color)?.saved.color });
+const me = () => ({ name: myName(), kind: phone, color: computers.find(c => c.saved.color)?.saved.color ?? localStorage.getItem('color') ?? undefined });
 const keep = () => localStorage.setItem('computers', JSON.stringify(computers.map(c => c.saved)));
 const showing = () => document.hidden ? new Promise(go => document.addEventListener('visibilitychange', function seen() { if (!document.hidden) { document.removeEventListener('visibilitychange', seen); go(); } })) : Promise.resolve();
 
@@ -44,9 +50,10 @@ function forget(c) { c.leave(); computers = computers.filter(x => x !== c); chos
 /** What a computer reports. An offer's answer goes back as a promise. */
 function told(what, a, b) {
   if (what === 'changed') { keep(); show(); }
+  else if (what === 'forgotten' && a.saved.guest && b) { const back = party(a); forget(a); if (back) pair(back); if (pairing) return; if ($('#party').open) $('#party').close(); panel(`You left ${a.name}'s party`, `Scan the party's code again to come back.${a.saved.color ? ` You'll still be ${a.saved.color}.` : ''}`, [], [['Scan', scan, true], later]); }
   else if (what === 'forgotten' && a.saved.guest) told('party over', a);
   else if (what === 'forgotten') { forget(a); say(`${a.name} no longer has this ${phone} paired`, 'Scan a new code on it to pair again.'); }
-  else if (what === 'party over') { forget(a); if ($('#party').open) $('#party').close(); if (!computers.length) goodbye(a.name); else say(`${a.name}'s party is over`); }
+  else if (what === 'party over') { const i = readInvite(location.hash); if (i?.party) spend(i); forget(a); if ($('#party').open) $('#party').close(); if (!computers.length) goodbye(a.name); else say(`${a.name}'s party is over`); }
   else if (what === 'offer') return new Promise(answer => { offers.push({ t: a, answer }); stage.calling = true; hum.play('offer'); ask(); });
   else if (what === 'withdrawn') { offers = offers.filter(o => o.t !== a); ask(); say(`${a.from} took it back`); }
   else if (what === 'no_room') say('Not enough space', `${a.from} wanted to send ${size(a.plan.bytes)}.`);
@@ -202,10 +209,24 @@ async function took(t, items) {
     const raw = await i.handle.getFile(), type = TYPES[i.name.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
     files.push(new File([raw], i.name, { type, lastModified: i.modified * 1000 }));
   }
+  if (parked && !parcel) { parcel = parked; parked = null; if (parcel.mine.length) stage.add(parcel.mine); }
   if (parcel) { files.unshift(...parcel.files); items.unshift(...parcel.items); parcel.shown.forEach(loose); }
   const shown = await Promise.all(files.map(async f => f.name === 'Note.txt' && f.size < 20000 ? item(f, await f.text()) : item(f)));
   parcel = { from: t.from, files, items, shown, words: shown.length === 1 && shown[0].words !== undefined ? shown[0].words : null };
   stage.arrive(shown); lastWord = null; show();
+}
+/** What arrived goes straight back into the globe. The phone's own copy stays until it is saved. */
+$('#again').onclick = () => {
+  const p = parcel; if (!p || job || !computers.length) return;
+  parcel = null; parked = p; p.mine = stage.tiles.map(t => t.item); stage.clear(); stage.forget(); lastWord = null;
+  const from = computers.find(c => c.name === p.from); if (from) chosen = new Set([from]);
+  stage.add(p.files.map(f => p.words !== null ? item(f, p.words) : item(f))); show();
+  if (computers.length === 1 && targets()[0].near) $('#send').onclick();
+};
+/** Shows it again once it was sent, or taken out. */
+function unpark() {
+  const p = parked; parked = null; parcel = p;
+  if (p.mine.length) stage.add(p.mine); stage.arrive(p.shown);
 }
 async function tidy() {
   const p = parcel; if (!p) return;
@@ -303,13 +324,13 @@ $('#welcome').addEventListener('cancel', e => { if (pairing) e.preventDefault();
 
 // A party: everyone who joins connects straight to the computer that gives it, whoever invited them.
 
-const goodbye = name => panel('The party is over', parcel && !parcel.saved ? 'What you got is still here. Save it before you close this page.' : `${name} no longer has this ${phone} connected.`, [], [['OK', () => $('#welcome').close(), true]]);
+const goodbye = name => panel('The party is over', [parcel, parked].some(p => p && !p.saved) ? 'What you got is still here. Save it before you close this page.' : `${name} no longer has this ${phone} connected.`, [], [['OK', () => $('#welcome').close(), true]]);
 function joinParty(invite) {
-  panel('Join the party', 'What should the others call you?', [], [['Join', go, true]]);
+  panel('Join the party', 'Add your name if you like.', [], [['Join', go, true]]);
   const field = make('input'); field.type = 'text'; field.maxLength = 40; field.value = myName(); field.placeholder = 'Your name'; field.autocomplete = 'given-name'; field.setAttribute('aria-label', 'Your name');
   field.onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#welcome .column').prepend(field);
-  function go() { const name = field.value.trim(); if (!name) return field.focus(); localStorage.setItem('name', name); pair(invite); }
+  function go() { localStorage.setItem('name', field.value.trim()); field.blur(); pair(invite); }
 }
 let inviting = 0;
 $('#invite').onclick = async () => {
@@ -349,6 +370,9 @@ function drawCode(canvas, rows) {
   c.restore();
 }
 
+// Safari zooms in on a field and then stays that way. This stops it, and two fingers still zoom.
+if (apple) $('meta[name=viewport]').content += ',maximum-scale=1';
+
 // Every way of arriving here gets only its own next step.
 const later = ['Not now', () => $('#welcome').close()];
 const camera = ['Scan', scan, true];
@@ -367,7 +391,7 @@ function elsewhere(others = []) {
 }
 function welcome() {
   if (!window.WebTransport || !navigator.storage?.getDirectory) return apple && browser !== 'Safari' ? elsewhere() : panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
-  const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
+  const invite = readInvite(location.hash), used = spent();
   const fresh = invite && !used.includes(invite.token) ? invite : null;
   // A party is for one evening, so it needs nothing on the Home Screen and works right here.
   if (invite?.party) {
@@ -400,11 +424,11 @@ async function pair(invite) {
     while (!saved) {
       try { saved = await Computer.pair(invite, { ...me(), name: myName() || phone }); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
     }
-    localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
+    if (!invite.party) spend(invite); // The one for a party brings someone back who was away, until it is over.
     // The code this app was added with is done too, even if another one was scanned.
-    const first = readInvite(location.hash); if (first) localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used')), first.token]));
-    remember(saved); $('#welcome').close(); const where = saved.guest ? `You're at ${saved.name}'s party.` : `Paired with ${saved.name}.`, next = saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.';
-    say(saved.color ? `You're ${saved.color}` : where.slice(0, -1), saved.color ? `${where} ${next}` : next);
+    const first = readInvite(location.hash); if (first && !first.party) spend(first);
+    remember(saved); $('#welcome').close(); const where = saved.guest ? `You're at ${saved.name}'s party.` : `Paired with ${saved.name}.`, next = saved.known ? 'Your Tachyon app works there too.' : saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.';
+    say(saved.color ? `You're ${saved.known ? 'still ' : ''}${saved.color}` : where.slice(0, -1), saved.color ? `${where} ${next}` : next);
   } catch (e) {
     if (e instanceof NotPaired && invite.party) panel("This code doesn't work any more", 'Ask for the code again and point your camera at it.', [], [['OK', () => $('#welcome').close(), true]]);
     else if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
@@ -419,6 +443,7 @@ let worn;
 function wear() {
   const c = targets().find(c => c.saved.tint) ?? computers.find(c => c.saved.tint), tint = c?.saved.tint ?? null, chip = $('#me');
   chip.hidden = !tint; if (tint && chip.textContent !== c.saved.color) { chip.textContent = c.saved.color; chip.setAttribute('aria-label', `You are ${c.saved.color}. Your computers and your name`); }
+  if (tint && localStorage.getItem('color') !== c.saved.color) localStorage.setItem('color', c.saved.color);
   if (worn === tint) return; worn = tint;
   tint ? document.documentElement.style.setProperty('--you', tint) : document.documentElement.style.removeProperty('--you');
   globe?.color(tint);
@@ -428,6 +453,7 @@ function wear() {
 
 function say(title, detail = '') { lastWord = { title, detail, until: Date.now() + 6000 }; show(); }
 function show() {
+  if (parked && !parcel && !stage.count && !job && !coming && !$('#view').open) unpark();
   const busy = !!(job || coming), got = !busy && !!parcel, to = targets(), target = to.length > 0, near = to.some(c => c.near);
   let title = '', detail = '';
   if (job) {
@@ -447,6 +473,7 @@ function show() {
   $('#ready').hidden = busy || got; $('#busy').hidden = !busy; $('#got').hidden = !got;
   put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !near ? `Looking for ${called(to)}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
   put($('#send'), target ? `Send to ${to.length > 1 ? to.length : to[0].name}` : 'Pair a computer'); $('#send').setAttribute('aria-label', target ? `Send to ${names(to)}` : 'Pair a computer'); $('#send').disabled = target && (!stage.count || !near || stage.phase !== 'hold');
+  put($('#again'), computers.length > 1 ? 'Send on' : 'Send back'); $('#again').hidden = !computers.length || (computers.length === 1 && !near);
   put($('#save'), parcel?.words !== null && parcel ? 'Copy' : 'Save'); $('#who').hidden = !computers.length; $('#invite').hidden = !computers.some(c => c.party);
 }
 
@@ -519,7 +546,9 @@ function frame(now) {
 function fit() { stage.width = Math.max(200, innerWidth); stage.height = Math.max(200, innerHeight - ($('footer').offsetHeight || 0)); globe?.fit(innerWidth, innerHeight); }
 addEventListener('resize', fit);
 document.addEventListener('visibilitychange', () => { before = 0; hum.hush(document.hidden); if (!document.hidden) { computers.forEach(c => c.check()); if (job || coming) stay(true); } });
-addEventListener('beforeunload', e => { if (job || coming || (parcel && !parcel.saved && parcel.words === null)) e.preventDefault(); });
+// Closing the page leaves the party. Locking the phone doesn't, at least for a while.
+addEventListener('pagehide', () => { for (const c of computers) if (c.saved.guest) c.bye(); });
+addEventListener('beforeunload', e => { if (job || coming || [parcel, parked].some(p => p && !p.saved && p.words === null)) e.preventDefault(); });
 addEventListener('hashchange', welcome);
 
 /** Things left from a time the app was closed before they were saved can't be shown again, so their space is freed. */
@@ -537,7 +566,7 @@ show();
 let current = Promise.resolve();
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker, kept = !!sw.controller; let newer = false, taken = kept;
-  const swap = () => { if (newer && !job && !coming && !parcel && !offers.length && !stage.count && !pairing && !$('#scan').open) { newer = false; location.reload(); } };
+  const swap = () => { if (newer && !job && !coming && !parcel && !parked && !offers.length && !stage.count && !pairing && !$('#scan').open) { newer = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { newer = taken; taken = true; swap(); });
   setInterval(swap, 2000);
   const check = r => document.hidden ? Promise.resolve() : r.update().catch(() => {});

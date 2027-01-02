@@ -25,7 +25,7 @@ footer{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:10px 14px calc(e
 .row>button,.column>button{flex:1}
 .column{display:flex;flex-direction:column;gap:10px}
 .column>button{flex:none;width:100%}
-button{font:600 16px/1.1 inherit;font-family:inherit;color:#f4f1fa;background:var(--button);border:1px solid #ffffff2b;border-radius:13px;min-height:50px;padding:0 16px;cursor:pointer;transition:transform .15s,background .15s}
+button{font-family:inherit;color:#f4f1fa;background:var(--button);border:1px solid #ffffff2b;border-radius:13px;min-height:50px;padding:0 16px;cursor:pointer;transition:transform .15s,background .15s}
 button:active{transform:scale(.97);background:var(--pressed)}
 button.main{background:color-mix(in srgb,var(--you,#ece8f3) 62%,#fff);color:#141118;border-color:#fff}
 button.main:active{background:#fff}
@@ -35,6 +35,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 #sound{width:44px;min-height:44px;height:44px;background:#17121fcc}
 #sound svg{width:20px;height:20px}
 .row>#paste{flex:none}
+#got>button{flex:1 1 auto;padding:0 10px}
 .row>.main{flex:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card,.tag,.spark{position:absolute;left:0;top:0;will-change:transform,opacity}
 .card{border-radius:11px;background:#1f1a30;border:1px solid #ffffff45;box-shadow:0 4px 10px #00000080;overflow:hidden}
@@ -78,7 +79,7 @@ dialog .row{margin-top:18px}
 #parts .bad b{color:#ffb4c0}
 #scan .picture{aspect-ratio:1;max-height:56dvh;margin-inline:auto}
 #scan video{width:100%;height:100%;max-height:none;object-fit:cover}
-input[type=text]{flex:2;min-width:0;min-height:50px;border-radius:13px;border:1px solid #ffffff2b;background:#0a0810;color:#f4f1fa;padding:0 14px;font:16px inherit;font-family:inherit;-webkit-user-select:text;user-select:text}
+input[type=text]{flex:2;min-width:0;min-height:50px;border-radius:13px;border:1px solid #ffffff2b;background:#0a0810;color:#f4f1fa;padding:0 14px;font-family:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
 #welcome{text-align:center}
 #welcome img{display:block;margin:4px auto 12px;border-radius:19px}
 #welcome .say:empty{display:none}
