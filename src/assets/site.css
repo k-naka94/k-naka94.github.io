@@ -102,8 +102,8 @@ h3{font-size:19px;line-height:1.3;letter-spacing:-.012em;font-weight:600;color:v
 .hero>picture img{width:100%;height:100%;object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0000 32%,#0000001a 44%,#0006 60%,#000000d9 84%,#000)}
 .hero .wrap{padding-bottom:clamp(40px,7vw,84px)}
-.quote{margin:20px 0 0;padding-left:18px;max-width:31em;border-left:1px solid #ffffff59;font-size:clamp(15.5px,1.25vw,18px);line-height:1.5;font-weight:400;letter-spacing:-.008em;color:#d3d5db;text-wrap:balance}
-.quote p::before{content:"“";margin-left:-.45em}.quote p::after{content:"”"}
+.quote{width:fit-content;max-width:min(29em,100%);margin:26px 0 0 clamp(0px,1.6vw,22px);padding:17px 26px 16px 32px;border-radius:12px;background:#16171ab3;box-shadow:inset 0 3px 7px #000,inset 0 0 0 1px #000c,0 0 0 1px #ffffff12,0 1px #ffffff4d;font-size:clamp(15.5px,1.25vw,18px);line-height:1.5;font-weight:400;letter-spacing:-.008em;color:#d3d5db;text-wrap:balance}
+.quote p::before{content:"“";margin-left:-.45em}.quote p::after{content:"”"}.quote cite{display:block;margin-top:7px;font-size:.8em;font-style:normal;color:var(--dim)}
 .hero .say{font-size:clamp(26px,3.3vw,42px);line-height:1.18;letter-spacing:-.028em;font-weight:600;max-width:19em;text-wrap:balance}
 .latest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
 .latest a{display:flex;flex-direction:column;gap:7px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--glow) 55%,transparent)}
@@ -249,6 +249,7 @@ a:hover>.art img,.newest:hover .art img{scale:1.035}
 .walk{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.2vw,30px)}
 .walk li>img{display:block;width:calc(100% - 40px);height:auto;margin-bottom:18px;border-radius:12px;box-shadow:0 0 0 1px #ffffff2b}
 @media(max-width:1000px){.walk{grid-template-columns:1fr 1fr}}@media(max-width:560px){.walk{grid-template-columns:minmax(0,1fr);gap:40px}}
+.need{max-width:none;margin-top:32px;font-size:14.5px;line-height:1.5;color:var(--dim);text-align:center;text-wrap:balance}.need b{color:var(--text);font-weight:600}
 .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px clamp(24px,4vw,52px);margin-top:36px;color:var(--dim);font-size:16px}
 .notes b{color:var(--text);font-weight:600}
 .notes a,.spec a{color:var(--tint)}
