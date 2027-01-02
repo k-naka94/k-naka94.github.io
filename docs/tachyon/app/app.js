@@ -16,17 +16,21 @@ const phone = apple ? (/iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : 'iPa
 
 // What is paired
 
-let computers = [], target = null, job = null, lastWord = null, coming = null, parcel = null, offers = [], awakeLock = null;
+let computers = [], chosen = new Set(), job = null, lastWord = null, coming = null, parcel = null, offers = [], awakeLock = null;
+const targets = () => computers.filter(c => chosen.has(c));
+const called = list => list.length === 1 ? list[0].name : list.length === computers.length && list.length > 2 ? `all ${list.length} computers` : `${list.length} computers`;
+/** What the computers call this phone. Empty until someone writes a name. */
+const myName = () => localStorage.getItem('name') ?? '';
 const keep = () => localStorage.setItem('computers', JSON.stringify(computers.map(c => c.saved)));
 const showing = () => document.hidden ? new Promise(go => document.addEventListener('visibilitychange', function seen() { if (!document.hidden) { document.removeEventListener('visibilitychange', seen); go(); } })) : Promise.resolve();
 
 function remember(saved) {
   const same = computers.find(c => c.saved.certs.some(x => saved.certs.includes(x)));
   if (same) { same.leave(); computers = computers.filter(c => c !== same); }
-  const c = new Computer(saved, told); computers.push(c); target = c; keep(); c.run(showing); show();
+  const c = new Computer(saved, told); computers.push(c); chosen = new Set([c]); keep(); c.run(showing, myName); show();
   return c;
 }
-function forget(c) { c.leave(); computers = computers.filter(x => x !== c); if (target === c) target = computers[0] ?? null; keep(); show(); }
+function forget(c) { c.leave(); computers = computers.filter(x => x !== c); chosen.delete(c); if (!chosen.size && computers.length) chosen.add(computers[0]); keep(); show(); }
 
 /** What a computer reports. An offer's answer goes back as a promise. */
 function told(what, a, b) {
@@ -114,33 +118,54 @@ $('#paste').onclick = async () => {
 
 // Sending
 
+// One or several computers at once. Each one accepts for itself, and together they are one transfer.
 $('#send').onclick = async () => {
-  if (!target) return welcome();
+  const to = targets();
+  if (!to.length) return welcome();
   if (!stage.count || job) return;
-  const to = target, files = stage.tiles.map(t => ({ name: t.item.name, file: t.item.file })), my = pace();
+  const files = stage.tiles.map(t => ({ name: t.item.name, file: t.item.file })), my = pace(), one = to.length === 1;
   hum.play('send'); stage.send(); stay(true);
-  job = to.send(files, (what, done, total) => {
-    job.what = what;
-    if (what === 'sending') { if (stage.answer === 'none') stage.reply(true); stage.lost = false; stage.progress = total ? done / total : 1; my.moved(done, total); }
-    if (what === 'reconnecting' && !stage.lost) { stage.lost = true; my.reset(); hum.play('back'); }
+  const parts = to.map(c => ({ c, state: 'starting', done: 0, total: 0 }));
+  const moved = () => {
+    // Who hasn't accepted yet doesn't count as standing still, and who dropped out keeps what it got.
+    let done = 0, moving = 0, waiting = 0, most = 0;
+    for (const p of parts) { most = Math.max(most, p.total); if (p.end && p.end !== 'sent') { done += p.done; moving += p.done; } else if (p.total || p.state === 'sending') { done += p.done; moving += p.total; } else waiting++; }
+    stage.progress = most ? done / (moving + waiting * most) : 1; my.moved(done, moving);
+  };
+  job = { to, parts, pace: my, get what() { return ['sending', 'reconnecting', 'waiting'].find(s => parts.some(p => p.state === s)) ?? 'starting'; }, stop() { for (const p of parts) p.job.stop(); } };
+  const ends = await Promise.all(parts.map(p => {
+    p.job = p.c.send(files, (state, done, total) => {
+      p.state = state;
+      if (state === 'sending') { if (stage.answer === 'none') stage.reply(true); stage.lost = false; p.done = done; p.total = total; moved(); }
+      if (state === 'reconnecting') { my.reset(); if (one && !stage.lost) { stage.lost = true; hum.play('back'); } }
+      show();
+    });
     show();
-  });
-  job.pace = my; job.to = to; job.what = 'starting'; show();
-  const end = await job.end; job = null;
-  stage.lost = false; stage.progress = -1; stay(false);
-  if (end === 'sent') {
+    return p.job.end.then(end => { p.state = p.end = end; show(); return end; });
+  }));
+  job = null; stage.lost = false; stage.progress = -1; stay(false);
+  const missed = parts.filter(p => p.end !== 'sent').map(p => p.c), got = to.filter(c => !missed.includes(c));
+  if (!missed.length) {
     stage.tiles.forEach(t => loose(t.item));
-    stage.clear(); hum.play('done'); say(`It's all on ${to.name}`);
+    stage.clear(); hum.play('done'); say(`It's all on ${called(to)}`);
   } else {
     stage.reply(false); hum.play('back');
-    say(...{
-      declined: [`${to.name} declined`, 'Everything is back.'], no_answer: [`${to.name} didn't answer`, 'Everything is back.'], cancelled: ['Cancelled', 'Everything is back.'],
-      no_space: [`${to.name} doesn't have enough space`, 'Everything is back.'], changed: ["Couldn't read one of the files", 'Remove it, add it again, and try once more.'],
-      lost: [`Couldn't get back to ${to.name}`, 'Send it again to carry on from there.'],
-    }[end] ?? [`Couldn't reach ${to.name}`, 'Check that Tachyon is open there and both are on the same network.']);
+    if (ends.includes('cancelled')) say('Cancelled', got.length ? `${names(got)} already got it.` : 'Everything is back.');
+    else if (one) say(...{
+      declined: [`${to[0].name} declined`, 'Everything is back.'], no_answer: [`${to[0].name} didn't answer`, 'Everything is back.'],
+      no_space: [`${to[0].name} doesn't have enough space`, 'Everything is back.'], changed: ["Couldn't read one of the files", 'Remove it, add it again, and try once more.'],
+      lost: [`Couldn't get back to ${to[0].name}`, 'Send it again to carry on from there.'],
+    }[ends[0]] ?? [`Couldn't reach ${to[0].name}`, 'Check that Tachyon is open there and both are on the same network.']);
+    else {
+      // The next tap on Send reaches only those who missed it.
+      if (got.length) chosen = new Set(missed);
+      const why = new Map(); for (const p of parts) if (p.end !== 'sent') why.set(p.end, [...why.get(p.end) ?? [], p.c]);
+      say(got.length ? `${names(got)} got it` : 'Nobody got it', [...why].map(([end, who]) => ({ declined: `${names(who)} declined.`, no_answer: `${names(who)} didn't answer.`, no_space: `Not enough space on ${names(who)}.`, changed: "Couldn't read one of the files.", lost: `Lost the connection to ${names(who)}.` })[end] ?? `Couldn't reach ${names(who)}.`).join(' ') + (got.length ? ' Send again to try only them.' : ''));
+    }
   }
   show();
 };
+const names = list => list.map(c => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 $('#stop').onclick = () => { if (job) job.stop(); else if (coming) { const t = coming; t.cut?.(); computers.forEach(c => { if (c.transfers.get(t.id) === t) c.drop(t); }); coming = null; rest(); say('Cancelled', 'Nothing was kept.'); } };
 
 // Receiving
@@ -212,16 +237,48 @@ for (const d of document.querySelectorAll('#view,#devices')) d.addEventListener(
 // Computers
 
 function list() {
-  const box = $('#devices .list'); box.replaceChildren();
+  const box = $('#devices .list'); box.replaceChildren(); $('#several').hidden = computers.length < 2;
   for (const c of computers) {
-    const row = make('div'), pick = make('button', 'pick', c.name), drop = make('button', 'drop', 'Forget'); pick.append(make('small', '', c.near ? 'Ready' : 'Not in reach'));
-    pick.onclick = () => { target = c; $('#devices').close(); show(); };
+    const on = chosen.has(c), row = make('div', on ? 'chosen' : ''), pick = make('button', 'pick', c.name), drop = make('button', 'drop', 'Forget'), tick = make('button', 'tick'); pick.append(make('small', '', c.near ? 'Ready' : 'Not in reach'));
+    tick.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    tick.setAttribute('role', 'checkbox'); tick.setAttribute('aria-checked', on); tick.setAttribute('aria-label', `Send to ${c.name}`);
+    tick.onclick = () => { if (!on) chosen.add(c); else if (chosen.size > 1) chosen.delete(c); list(); show(); };
+    pick.onclick = () => { chosen = new Set([c]); $('#devices').close(); show(); };
     drop.onclick = () => { if (confirm(`Forget ${c.name}? You would need to scan a new code to use it again.`)) { forget(c); if (computers.length) list(); else { $('#devices').close(); welcome(); } } };
+    if (computers.length > 1) row.append(tick);
     row.append(pick, drop); box.append(row);
   }
 }
-$('#who').onclick = () => { list(); $('#devices').showModal(); };
-$('#join').onclick = async () => { const invite = readInvite($('#link').value.trim()); if (!invite) return say("That isn't a link from Tachyon"); $('#link').value = ''; $('#devices').close(); await pair(invite); };
+$('#who').onclick = () => { list(); $('#mine').value = myName(); $('#mine').placeholder = phone; $('#devices').showModal(); };
+$('#mine').addEventListener('change', e => { const name = e.target.value.trim(); if (name === myName()) return; localStorage.setItem('name', name); computers.forEach(c => c.again()); });
+$('#join').onclick = () => { $('#devices').close(); scan(); };
+
+/** Reads a computer's code with the camera, so one app can pair with any number of computers. */
+async function scan() {
+  const d = $('#scan'), video = d.querySelector('video'); let film;
+  if ($('#welcome').open) $('#welcome').close();
+  d.showModal();
+  try {
+    if (!window.jsQR) await new Promise((yes, no) => { const s = make('script'); s.src = 'jsqr.js'; s.onload = yes; s.onerror = no; document.head.append(s); });
+    film = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } } });
+    video.srcObject = film; await video.play();
+    const view = document.createElement('canvas'), pen = view.getContext('2d', { willReadFrequently: true });
+    while (d.open) {
+      const side = Math.min(video.videoWidth, video.videoHeight), size = Math.min(720, side);
+      if (size) {
+        view.width = view.height = size;
+        pen.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, size, size);
+        const hit = jsQR(pen.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: 'dontInvert' }), invite = hit && readInvite(hit.data);
+        if (invite) { d.close(); return await pair(invite); }
+      }
+      await new Promise(go => setTimeout(go, 120));
+    }
+  } catch {
+    if (!d.open) return;
+    d.close();
+    panel("Tachyon can't use the camera", `Close Tachyon, open it again and tap Allow. If it doesn't ask, turn the camera on in Settings, Apps, Safari.`, [], [['Try again', scan, true], later]);
+  } finally { film?.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+}
 
 function panel(title, words, steps, buttons) {
   const d = $('#welcome'); d.querySelectorAll('.taps,.then,.arrow').forEach(e => e.remove()); d.querySelector('h2').textContent = title; d.querySelector('.say').textContent = words;
@@ -233,10 +290,7 @@ $('#welcome').addEventListener('cancel', e => { if (pairing) e.preventDefault();
 
 // Every way of arriving here gets only its own next step.
 const later = ['Not now', () => $('#welcome').close()];
-const paste = ['Paste', async () => {
-  try { const i = readInvite(await navigator.clipboard.readText()); if (i) return pair(i); } catch { /* Not allowed. */ }
-  $('#welcome .say').textContent = "That isn't an address from Tachyon. In Safari, hold the address at the scanned page and tap Copy.";
-}];
+const camera = ['Scan', scan, true];
 const SIGNS = {
   menu: '<path d="M5 7h14M5 12h14M5 17h9"/>', more: '<circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/>',
   share: '<path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6.5V20.5h11V10.5H16"/>', add: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
@@ -258,13 +312,20 @@ function welcome() {
   if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
   const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
   const fresh = invite && !used.includes(invite.token) ? invite : null;
-  if (fresh && apple && !solo) return home();
+  if (fresh && apple && !solo) {
+    // Only Safari shows this card, so a second code here usually means the app is already on the phone.
+    const before = localStorage.getItem('shown'); localStorage.setItem('shown', fresh.token);
+    if (before && before !== fresh.token) return panel('Open Tachyon from your Home Screen', 'Tap ▾ there, then Add a computer, and scan this code.', [], [["It isn't on my Home Screen", home]]);
+    return home();
+  }
   // Opened from the Home Screen for the first time: the scanned code came along, so there is nothing left to ask.
-  if (fresh && apple) return void pair(fresh);
+  // It comes along every time after that too, so it no longer counts once there is a computer.
+  if (fresh && apple && !computers.length) return void pair(fresh);
+  if (fresh && apple) return;
   if (fresh) return panel('Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], later]);
   if (computers.length) return;
-  if (location.hash.length > 1 && !invite) return panel("This code can't be read", 'Scan it again from the computer.', [], [later]);
-  panel('Scan the code on your computer', `In Tachyon there, choose Devices, then Pair an iPhone. Point this ${phone}'s camera at the code.`, [], [later]);
+  if (location.hash.length > 1 && !invite) return panel("This code can't be read", 'Scan it again from the computer.', [], [camera, later]);
+  panel('Scan the code on your computer', 'In Tachyon there, choose Devices, then Pair an iPhone.', [], [camera, later]);
 }
 let pairing = false;
 async function pair(invite) {
@@ -274,13 +335,15 @@ async function pair(invite) {
     // The first try can fail while that question is still open, so it gets a little time.
     let saved; const until = Date.now() + 25000;
     while (!saved) {
-      try { saved = await Computer.pair(invite, phone); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
+      try { saved = await Computer.pair(invite, myName() || phone); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
     }
     localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
+    // The code this app was added with is done too, even if another one was scanned.
+    const first = readInvite(location.hash); if (first) localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used')), first.token]));
     remember(saved); $('#welcome').close(); say(`Paired with ${saved.name}`, 'Add something and send it.');
   } catch (e) {
-    if (e instanceof NotPaired) panel('This code has run out', `Show a new one on your computer and scan it.${solo ? ' Then hold the address in Safari, tap Copy, come back here and tap Paste.' : ''}`, [], solo ? [[...paste, true], later] : [later]);
-    else panel("Couldn't reach your computer", "Check that it's on the same network and still shows the code. In Settings, Privacy & Security, Local Network, Tachyon or Safari has to be on.", [], [['Try again', () => pair(invite), true], later]);
+    if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
+    else panel("Couldn't reach your computer", "Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or Safari has to be on.", [], [['Try again', () => pair(invite), true], later]);
   } finally {
     pairing = false;
   }
@@ -290,12 +353,13 @@ async function pair(invite) {
 
 function say(title, detail = '') { lastWord = { title, detail, until: Date.now() + 6000 }; show(); }
 function show() {
-  const busy = !!(job || coming), got = !busy && !!parcel;
+  const busy = !!(job || coming), got = !busy && !!parcel, to = targets(), target = to.length > 0, near = to.some(c => c.near);
   let title = '', detail = '';
   if (job) {
     const b = job.pace.beat();
-    title = stage.lost ? `Lost the connection to ${job.to.name}` : job.what === 'waiting' ? `Waiting for ${job.to.name}` : job.what === 'sending' ? `Sending to ${job.to.name}` : `Reaching ${job.to.name}`;
-    detail = stage.lost ? 'It carries on by itself when it is back.' : job.what === 'waiting' ? 'Accept it there.' : b.rate ? `${size(b.rate)} per second, ${clock(b.left)}` : '';
+    const who = called(job.to);
+    title = stage.lost ? `Lost the connection to ${who}` : job.what === 'waiting' ? `Waiting for ${who}` : job.what === 'sending' ? `Sending to ${who}` : `Reaching ${who}`;
+    detail = stage.lost ? 'It carries on by itself when it is back.' : job.what === 'waiting' ? job.to.length > 1 ? 'Each one accepts for itself.' : 'Accept it there.' : b.rate ? `${size(b.rate)} per second, ${clock(b.left)}` : '';
   } else if (coming) {
     const b = coming.pace.beat();
     title = stage.lost ? `Lost the connection to ${coming.from}` : `Receiving from ${coming.from}`; detail = stage.lost ? 'It carries on by itself when it is back.' : b.rate ? `${size(b.rate)} per second, ${clock(b.left)}` : '';
@@ -304,10 +368,23 @@ function show() {
   else if (!stage.count) title = target ? 'Ready when you are' : '';
   const put = (e, words) => { if (e.textContent !== words) e.textContent = words; };
   put($('#title'), title); put($('#detail'), detail);
+  lines();
   $('#ready').hidden = busy || got; $('#busy').hidden = !busy; $('#got').hidden = !got;
-  put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !target.near ? `Looking for ${target.name}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
-  put($('#send'), target ? `Send to ${target.name}` : 'Pair a computer'); $('#send').disabled = !!target && (!stage.count || !target.near || stage.phase !== 'hold');
+  put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !near ? `Looking for ${called(to)}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
+  put($('#send'), target ? `Send to ${to.length > 1 ? to.length : to[0].name}` : 'Pair a computer'); $('#send').setAttribute('aria-label', target ? `Send to ${names(to)}` : 'Pair a computer'); $('#send').disabled = target && (!stage.count || !near || stage.phase !== 'hold');
   put($('#save'), parcel?.words !== null && parcel ? 'Copy' : 'Save'); $('#who').hidden = !computers.length;
+}
+
+/** One line for each computer, when there are several. */
+function lines() {
+  const box = $('#parts'), parts = job && job.parts.length > 1 ? job.parts : []; box.hidden = !parts.length;
+  while (box.children.length > parts.length) box.lastChild.remove();
+  parts.forEach((p, i) => {
+    let row = box.children[i]; if (!row) { row = make('li'); row.append(make('span'), make('b')); box.append(row); }
+    const words = { starting: 'Reaching', waiting: 'Waiting', sending: `${p.total ? Math.floor(p.done / p.total * 100) : 100}%`, reconnecting: 'Reconnecting', sent: 'Done', declined: 'Declined', no_answer: 'No answer', no_space: 'No space', lost: 'Lost', cancelled: 'Cancelled' }[p.state] ?? "Couldn't send";
+    row.className = p.end && p.end !== 'sent' ? 'bad' : '';
+    if (row.firstChild.textContent !== p.c.name) row.firstChild.textContent = p.c.name; if (row.lastChild.textContent !== words) row.lastChild.textContent = words;
+  });
 }
 
 const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>', speaker = () => { const s = $('#sound'); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${SPEAKER}${hum.on ? '<path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`; s.setAttribute('aria-pressed', hum.on); s.setAttribute('aria-label', hum.on ? 'Turn sound off' : 'Turn sound on'); };
@@ -374,9 +451,9 @@ addEventListener('hashchange', welcome);
 async function sweep() { try { const dir = await inbox(); for await (const name of dir.keys()) dir.removeEntry(name).catch(() => {}); } catch { /* Nothing there. */ } }
 
 speaker(); fit(); show();
-computers = JSON.parse(localStorage.getItem('computers') ?? '[]').map(s => new Computer(s, told)); target = computers[0] ?? null;
+computers = JSON.parse(localStorage.getItem('computers') ?? '[]').map(s => new Computer(s, told)); chosen = new Set(computers.slice(0, 1));
 globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); fit(); requestAnimationFrame(frame);
-if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing)); }
+if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing, myName)); }
 show();
 
 // The app opens from its own copy. A newer one takes over as soon as nothing would be lost, and
@@ -384,7 +461,7 @@ show();
 let current = Promise.resolve();
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker, kept = !!sw.controller; let newer = false, taken = kept;
-  const swap = () => { if (newer && !job && !coming && !parcel && !offers.length && !stage.count && !pairing) { newer = false; location.reload(); } };
+  const swap = () => { if (newer && !job && !coming && !parcel && !offers.length && !stage.count && !pairing && !$('#scan').open) { newer = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { newer = taken; taken = true; swap(); });
   setInterval(swap, 2000);
   const check = r => document.hidden ? Promise.resolve() : r.update().catch(() => {});
