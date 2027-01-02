@@ -1,7 +1,10 @@
-/* The mist on the home page, in toasted gold. It lies on a dark crest the words stand on, behind the trees of the photo, and really flows around
+/* The mist on the home page, in silver and slate. It lies on a dark crest the words stand on, behind the trees of the photo, and really flows around
    the letters: a small fluid simulation blows it through them, so it gathers against them and at their feet. The words are drawn here too, over the
    real ones. Without WebGL the plain silver words stay. Every pixel is dithered, so nothing bands. */
 {
+// Every color of the mist is here, as red, green and blue from 0 to 1. Swap these to change its mood
+const COLORS={near:[.236,.246,.282],far:[.196,.212,.266],deep:[.070,.073,.100],light:[.63,.65,.70],   // the mist: by us, far off, in the hollows, where light catches it
+ words:[.90,.925,.98],veil:[.55,.57,.62],dust:[.90,.94,1.],quote:'#f4f8ff'};                          // on the letters, over their feet, the dust, on the quote
 const POWER=.62;                                                              // how strong the color is, 1 is full
 const say=document.querySelector('.hero .say'),hero=say&&say.closest('.hero'),sky=document.createElement('canvas');
 const gl=say&&sky.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
@@ -15,18 +18,24 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix
 float fbm(vec2 p){return n(p)*.54+n(p*2.03+7.1)*.28+n(p*4.1+3.7)*.18;}
 float s;
 // the shelf the words stand on: a dark crest just under them. It never moves
-float crest(float x){return 1.16+(n(vec2(x*.27+5.3,1.7))-.5)*.62+(n(vec2(x*.9,8.2))-.5)*.20+(n(vec2(x*3.4,3.1))-.5)*.05+(n(vec2(x*11.,5.1))-.5)*.014+smoothstep(.5,-4.,x)*.28-smoothstep(-1.,8.,x-box.z/box.w)*1.25;}
+float crest(float x){return 1.16+(n(vec2(x*.27+5.3,1.7))-.5)*.62+(n(vec2(x*.9,8.2))-.5)*.20+(n(vec2(x*3.4,3.1))-.5)*.05+(n(vec2(x*11.,5.1))-.5)*.014+smoothstep(.5,-4.,x)*.28-smoothstep(-1.,8.,x-box.z/box.w)*1.25+smoothstep(.52,.86,n(vec2(x*.37+11.4,6.3)))*.50;}
 // drifting, slowly curling mist. Every layer has its own pace, which is what gives it depth
 float mist(vec2 p,float k,float pace){p.x-=s*pace;vec2 c=vec2(n(p*.75+vec2(k,s*.8)),n(p*.75+vec2(s*.7,k+5.)))-.5;c=vec2(c.x-c.y,c.y+c.x);return smoothstep(.24,.78,fbm(p+c*1.15+k*3.1));}
-const vec3 gold=vec3(.355,.215,.068),honey=vec3(.36,.265,.14),ember=vec3(.13,.078,.027),pale=vec3(.70,.575,.37);
-// the land behind: ridge after ridge, each farther one higher in the picture, smaller, finer, slower and paler, up to the foot of the mountain.
-// Mist lies behind every one of them and drifts away from us, up and to the right, so it reads as going back into the hills
-vec3 hills(vec2 q,float wide){vec3 sum=vec3(0.);for(int i=4;i>0;i--){float k=float(i),z=1./(1.+k*.62),x=(q.x-wide*.5)/z,
-  y=hor+.1+(1.02-hor)*pow(z,.92)-(q.x-wide*.45)*.055*z+(n(vec2(x*.24+k*7.3,k))-.5)*.72*z+(n(vec2(x*.85+k*3.1,k+4.))-.5)*.24*z+(n(vec2(x*3.1,k+8.))-.5)*.06*z,u=y-q.y,o=smoothstep(-.05*z,.05*z,u);
-  vec2 w=vec2(x*.60+k*3.7-s*1.5,q.y*1.25/z+s*.85);float m=mist(w,k,.0),l=clamp(m-mist(w+vec2(.06,-.2),k,.0)+.5,0.,1.);
-  float path=(q.x-wide*(.62+.16*k))/(2.8+wide*.36);
-  sum*=1.-.6*(1.-o)*exp(-max(-u,0.)*1.3/z);
-  sum+=mix(mix(gold,honey,.25*k),pale,l*l*.35)*exp(-max(u,0.)/(.62*z))*o*(.06+m)*(.55+.8*l)*(.22+.78*exp(-path*path))*pow(.84,k)*1.3;}return sum;}
+${Object.entries(COLORS).filter(c=>c[1].map).map(([k,c])=>`const vec3 ${k}C=vec3(${c.map(x=>x.toFixed(3))});`).join('')}
+// where the mist is thick, thin or not there at all: slow, uneven patches
+float patches(vec2 p){return smoothstep(.40,.70,fbm(p+vec2(-s*.9,s*.5)))*(.45+.9*n(p*.43+9.));}
+// the land behind: three ridges, unevenly spaced, each farther one higher in the picture, smaller, finer, slower and paler, up to the foot of the mountain.
+// Their hollows differ. A deep one draws the mist down and holds it, dense and low; over a shallow one it only slips by as a thin veil.
+// All of it drifts away from us, up and to the right, so it reads as going back into the hills
+vec3 hills(vec2 q,float wide){vec3 sum=vec3(0.);for(int i=3;i>0;i--){float k=float(i),z=i==1?.66:i==2?.40:.27,x=(q.x-wide*.5)/z,
+  dip=smoothstep(.38,.74,n(vec2(x*.17+k*5.7,k*2.3))),
+  y=hor+.1+(1.02-hor)*pow(z,.92)-(q.x-wide*.45)*.06*z+dip*(1.05-.2*k)*z+(n(vec2(x*.26+k*7.3,k))-.5)*.85*z+(n(vec2(x*.9+k*3.1,k+4.))-.5)*.22*z+(n(vec2(x*3.1,k+8.))-.5)*.05*z,u=y-q.y,o=smoothstep(-.05*z,.05*z,u);
+  float into=exp(-max(u,0.)/(.9*z));
+  vec2 w=vec2(x*.52+k*3.7-s*1.3+(dip-.5)*into*1.1,q.y*1.15/z+s*.75-dip*into*.9);float m=mist(w,k,.0),l=clamp(m-mist(w+vec2(.06,-.2),k,.0)+.5,0.,1.);
+  float path=(q.x-wide*(.60+.17*k))/(3.4+wide*.40),thick=patches(vec2(x*.23+k*4.1,q.y*.42/z+k));
+  sum*=1.-.68*(1.-o)*exp(-max(-u,0.)*1.1/z);
+  float held=exp(-max(u,0.)/(.40*z))*dip*(.55+1.1*m),veil=exp(-max(u,0.)/(1.25*z))*thick*(.05+1.15*m);
+  sum+=mix(mix(mix(nearC,farC,.33*k),deepC*2.,dip*.35*(1.-l)),lightC,l*l*(.30+.25*dip))*(held*1.05+veil*1.1)*o*(.5+.9*l)*(.18+.82*exp(-path*path))*pow(.86,k)*1.25;}return sum;}
 // the simulated mist around the words, smoothly read between its cells
 float F(vec2 v){vec2 k=texture2D(flow,v).ra;return mix(k.x,k.y,between);}
 float gather(vec2 q){vec2 v=(q-grid.xy)/grid.zw,c=vec2(288.,52.),f=v*c-.5,i=floor(f);f-=i;
@@ -48,53 +57,53 @@ void main(){
  vec2 w=vec2(q.x*.62,q.y*1.15);
  w+=vec2(-s*1.7,s*.7);float a=mist(w,1.,0.),lit=clamp(a-mist(w+vec2(.05,-.2),1.,0.)+.5,0.,1.);
  float tall=.5+.75*n(vec2(q.x*.5-s*.9,s*.7+2.));
- float bank=.62*exp(-max(up,0.)/(tall*.72))*over*(.16+1.05*a)*(.62+.76*lit);
- vec3 back=mix(mix(gold,honey,smoothstep(.1,1.5,up)),pale,lit*lit*.42)*bank*away*(.6+.55*b)*thick;
+ float bank=(.16+1.25*patches(vec2(q.x*.24+2.,q.y*.5)))*.58*exp(-max(up,0.)/(tall*.72))*over*(.16+1.05*a)*(.62+.76*lit);
+ vec3 back=mix(mix(nearC,farC,smoothstep(.1,1.5,up)),lightC,lit*lit*.42)*bank*away*(.6+.55*b)*thick;
  float D=gather(q),Du=gather(q+vec2(.04,-.16)),ld=clamp((D-Du)*1.5+.45,0.,1.);
- back*=1.-.5*smoothstep(0.,.6,texture2D(far,uv).a);
+ back*=1.-.6*smoothstep(0.,.6,texture2D(far,uv).a);
  float under=texture2D(near,uv-vec2(0.,box.w*.16*dpr/size.y)).a;                  // the letters shade the mist below them
 
  back+=hills(q,wide)*over*(1.-.35*smoothstep(0.,.7,texture2D(far,uv).a));
- back+=mix(gold,pale,ld*.55)*D*(.25+.75*away)*(.5+.75*ld)*(1.-.45*under)*over;
+ back+=mix(nearC,lightC,ld*.55)*D*(.25+.75*away)*(1.-.25*b)*(.5+.75*ld)*(1.-.45*under)*over;
  // the land takes the light: snow, slopes and bark near the mist glow with it, fading with distance
  float ground=texture2D(land,uv).r,near0=exp(-max(up,0.)/2.1)*over+(1.-over)*exp(-max(-up,0.)*.9)*.9;
- vec3 lamp=mix(gold,honey,.45)*near0*(.45+.9*n(vec2(q.x*.45-s*.9,s*.6)))*(.7+.8*b);
+ vec3 lamp=mix(nearC,farC,.45)*near0*(.45+.9*n(vec2(q.x*.45-s*.9,s*.6)))*(.7+.8*b);
  vec3 lit0=lamp*pow(ground,1.2)*2.2*max(smoothstep(.44,.72,ground),max(.16,1.-smoothstep(.2,.34,ground)));
  // over the edge: it spills down the near side, most of it at the left, and the dark swallows it
  float fall=max(-up,0.);vec2 d=vec2(q.x*.8+fall*.18,q.y*.62-s*.9);
  float left=exp(-pow((q.x+.55-fall*.3)/(1.35+fall*.3),2.)),run=.14+.86*left;
  float spill=(1.-over)*exp(-fall*mix(2.6,.72,left))*mix(mist(d,4.,.35),.45,smoothstep(.3,1.2,fall))*run*smoothstep(2.1,.8,fall);
- back+=mix(gold,ember,smoothstep(0.,1.5,fall))*spill*1.05*thick+gold*(1.-over)*exp(-fall*9.)*bank*0.+mix(gold,pale,.4)*exp(-pow(up/.035,2.))*.34*(.3+a)*(.5+.8*b)*away;
+ back+=mix(nearC,deepC,smoothstep(0.,1.5,fall))*spill*1.05*thick+nearC*(1.-over)*exp(-fall*9.)*bank*0.+mix(nearC,lightC,.4)*exp(-pow(up/.035,2.))*.34*(.3+a)*(.5+.8*b)*away;
  // the quote's frosted glass: the same light, blurred, gathered at its left corner
  // fed by the mist gathered on the crest, it rolls over the edge in soft folds and slides down the whole near side, behind the quote
- float feed=(.16+1.25*gather(vec2(q.x-fall*.15,ridge-.12)))*away,patchy=.35+.65*smoothstep(.3,.7,n(vec2(q.x*.55-s*1.1,s*.8+4.)));
+ float feed=(.10+1.25*gather(vec2(q.x-fall*.15,ridge-.12)))*away,patchy=.15+.95*smoothstep(.3,.7,n(vec2(q.x*.55-s*1.1,s*.8+4.)));
  float fold=mist(vec2(q.x*.9+(n(vec2(q.x*.7+3.,fall*1.1-s*1.6))-.5)*.9,q.y*.7-s*1.7),4.,.5);
- back+=mix(gold,ember,smoothstep(.2,2.2,fall))*(1.-over)*feed*exp(-fall*.8)*mix(fold,.42,smoothstep(.25,1.1,fall))*smoothstep(1.9,.7,fall)*1.9;
- float lip=exp(-pow((up+.06)/.24,2.))*feed*patchy*(.35+.9*fold);back+=mix(gold,pale,.3)*lip*.95;
+ back+=mix(nearC,deepC,smoothstep(.2,2.2,fall))*(1.-over)*feed*exp(-fall*.8)*mix(fold,.42,smoothstep(.25,1.1,fall))*smoothstep(1.9,.7,fall)*1.9;
+ float lip=exp(-pow((up+.06)/.24,2.))*feed*patchy*(.35+.9*fold);back+=mix(nearC,lightC,.3)*lip*.95;
  vec2 c=(px-card.xy)/box.w,z=card.zw/box.w,r0=abs(c-z*.5)-z*.5+.28;
  float inside=1.-smoothstep(-.02,.0,length(max(r0,0.))+min(max(r0.x,r0.y),0.)-.28);
  float soft=exp(-max(fall-.2,0.)*.62)*(.30+.9*n(vec2(q.x*.55-s*.5,q.y*.6-s*1.5)))*(.45+.9*feed)*(.55+.45*exp(-pow(max(c.x,0.)/3.,2.)));
- back=mix(back,mix(gold,ember,smoothstep(0.,2.6,c.x+c.y))*soft*7.*thick,inside);
+ back=mix(back,mix(nearC,deepC,smoothstep(0.,2.6,c.x+c.y))*soft*7.*thick,inside);
  float rim=length(max(r0,0.))+min(max(r0.x,r0.y),0.)-.28,hair=1.6/box.w;      // its edge picks the light up
- back+=mix(gold,pale,.5)*smoothstep(hair,0.,abs(rim-hair*.4))*soft*.9*thick;
+ back+=mix(nearC,lightC,.5)*smoothstep(hair,0.,abs(rim-hair*.4))*soft*.9*thick;
  // the words on the shelf, mirrored in it
  float foot=.825,mir=texture2D(near,vec2(uv.x,(box.y+(2.*foot-q.y)*box.w)*dpr/size.y)).a*smoothstep(foot-.02,foot+.1,q.y)*exp(-max(q.y-foot,0.)*5.5);
- back+=mix(gold,vec3(.58,.5,.4),.5)*mir*.62*(1.-inside)*(.5+.7*a);
+ back+=mix(nearC,lightC*.8,.5)*mir*.62*(1.-inside)*(.5+.7*a);
  // in front of the words: a low, faster veil around their feet
  float v=gather(q+vec2(.05,.09)),veil=clamp(v*1.25,0.,1.)*smoothstep(.28,.95,q.y+.25*n(vec2(q.x*1.3-s*2.,3.))-.12)*over*ends;
  // glass letters: mist shows through them, bent, and their edges catch the light from above
- float x=q.x/wide;vec3 silver=mix(vec3(1.),mix(vec3(.86,.87,.90),vec3(.64,.655,.70),smoothstep(.55,1.,x)),smoothstep(.2,.55,x));
+ float x=q.x/wide;vec3 silver=mix(vec3(1.),mix(vec3(.86,.87,.90),vec3(.74,.75,.785),smoothstep(.55,1.,x)),smoothstep(.2,.55,x));
  vec2 g=w+slope*vec2(.5,.7);float inner=mist(g*vec2(1.,.8),1.,0.);
  float low=smoothstep(.15,1.,q.y),glow=clamp(inner*(.35+.85*low)+veil*.5,0.,1.);
- vec3 tint=vec3(1.,.86,.62);glow=clamp(glow*.55+D*.9*low,0.,1.);
+ vec3 tint=wordsC;glow=clamp(glow*.55+D*.9*low,0.,1.);
  vec3 word=silver*mix(1.,.80,0.)*mix(vec3(1.),tint,glow*.62)*(1.-.12*(1.-glow)*low);
- word+=clamp(slope.y*.9+slope.x*.35,-.4,.6)*.34*mix(vec3(1.),vec3(1.,.86,.64),clamp(D*2.,0.,1.));word=mix(word,vec3(.62,.475,.265),min(veil*.85,.62)*low);
+ word+=clamp(slope.y*.9+slope.x*.35,-.4,.6)*.34*mix(vec3(1.),dustC,clamp(D*2.,0.,1.));word=mix(word,veilC,min(veil*.85,.62)*low);
  float pw=power;
  float seen=dot(back,vec3(.9))*ends,rimw=smoothstep(.012,.09,seen)*(1.-smoothstep(.13,.36,seen));        // dust lives where the mist thins out
  vec2 dp=px-vec2(t*2.1,-t*1.1);
  float dust=(grains(dp,5.,1.)+grains(dp*1.+vec2(t*.9,t*.5),7.,4.)+.8*grains(px-vec2(t*4.,-t*1.9),9.,8.))*rimw*(1.-inside);
  back=toe(back*ends*pw)+lit0*ends*pw*(1.-inside);back*=1.-tree*(1.-inside);back+=lit0*ends*pw*tree*(1.-inside)*.7;
- back+=vec3(1.,.86,.64)*dust*.8*power*(1.-tree);vec3 front=toe(gold*veil*.45*pw)*(1.-tree);
+ back+=dustC*dust*.8*power*(1.-tree);vec3 front=toe(nearC*veil*.45*pw)*(1.-tree);
  word=mix(silver,clamp(word,0.,1.),min(power*1.6,1.));
  float shade=(.35+.65*away)*(1.-over)*ends*.5*(1.-.45*lip)*exp(-fall*.35)*(1.-inside)*(1.-tree);                     // the near side of the shelf, in shadow
  vec3 col=back*(1.-m)+word*m+front*(1.-m*.25);
@@ -114,7 +123,7 @@ let GRID=[-3,-1.35,18,3.25],u=A(),v=A(),d=A(),u2=A(),v2=A(),d2=A(),pr=A(),dv=A()
 const fr=x=>x-Math.floor(x),hh=(x,y)=>{x=fr(x*.1031);y=fr(y*.1030);const k=x*(y+33.33)+y*(x+33.33);x+=k;y+=k;return fr((x+y)*x)},
  nn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*a*(a*(a*6-15)+10);b=b*b*b*(b*(b*6-15)+10);const p=hh(i,j),q=hh(i+1,j),r=hh(i,j+1),s=hh(i+1,j+1);return(p+(q-p)*a)*(1-b)+(r+(s-r)*a)*b},
  ss=(a,b,x)=>{x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x)},
- crest=x=>1.16+(nn(x*.27+5.3,1.7)-.5)*.62+(nn(x*.9,8.2)-.5)*.2+(nn(x*3.4,3.1)-.5)*.05+ss(.5,-4,x)*.28-ss(-1,8,x-box[2]/box[3])*1.25;
+ crest=x=>1.16+(nn(x*.27+5.3,1.7)-.5)*.62+(nn(x*.9,8.2)-.5)*.2+(nn(x*3.4,3.1)-.5)*.05+ss(.5,-4,x)*.28-ss(-1,8,x-box[2]/box[3])*1.25+ss(.52,.86,nn(x*.37+11.4,6.3))*.5;
 const pull=(f,x,y)=>{x=x<0?0:x>NX-1.01?NX-1.01:x;y=y<0?0:y>NY-1.01?NY-1.01:y;const i=x|0,j=y|0,a=x-i,b=y-j,k=j*NX+i;return(f[k]*(1-a)+f[k+1]*a)*(1-b)+(f[k+NX]*(1-a)+f[k+NX+1]*a)*b};
 const step=()=>{
  const T=tick++*.1,cx=GRID[2]/NX,cy=GRID[3]/NY;
@@ -124,7 +133,7 @@ const step=()=>{
   u[k]+=(gust-u[k])*.05+b*.16;v[k]+=(-.20*ss(.15,.9,up0)-v[k])*.05+a*.16+d[k]*.020;
   const hold=(1-.88*w)*(1-g);u[k]*=hold;v[k]*=hold;
   // new mist creeps in along the crest, in patches
-  const up=(crest(x)-y);if(!g&&up<.8){const s=ss(.42,.75,nn(x*.55-T*.07,T*.05+2)*.7+nn(x*2.1-T*.16,y*2+T*.08)*.3);d[k]+=s*(1-Math.max(up,0)/.8)*(x<-1?.10:.034)}
+  const up=(crest(x)-y);if(!g&&up<.8){const s=1.35*ss(.47,.74,nn(x*.55-T*.07,T*.05+2)*.7+nn(x*2.1-T*.16,y*2+T*.08)*.3);d[k]+=s*(1-Math.max(up,0)/.8)*(x<-1?.10:.034)}
  }
  for(let j=1;j<NY-1;j++)for(let i=1,k=j*NX+1;i<NX-1;i++,k++)dv[k]=-.5*(u[k+1]-u[k-1]+v[k+NX]-v[k-NX]);
  for(let n=0;n<14;n++){for(let j=1;j<NY-1;j++)for(let i=1,k=j*NX+1;i<NX-1;i++,k++)pr[k]=(dv[k]+pr[k-1]+pr[k+1]+pr[k-NX]+pr[k+NX])*.25;
@@ -156,7 +165,7 @@ const quote=hero.querySelector('.quote'),fitted=()=>{                          /
 let at=.2,warm=.5;
 const warmth=()=>{let m=0,c=0;const a=Math.max(Math.round(((card[0]-box[0])/box[3]-GRID[0])/GRID[2]*NX),0),b=Math.min(Math.round(((card[0]+card[2]-box[0])/box[3]-GRID[0])/GRID[2]*NX),NX-1);
  for(let i=a;i<b;i++){const j=Math.min(Math.max(Math.round((crest(GRID[0]+(i+.5)*GRID[2]/NX)-.1-GRID[1])/GRID[3]*NY),0),NY-1),q=d[j*NX+i];m+=q;c+=q*(i-a)/(b-a)}
- const k=tick<91||CALM.matches?1:.06;at+=((m?c/m:.3)-at)*k;warm+=(Math.min(m/(b-a||1)*1.5,1)-warm)*k;quote.style.setProperty('--at',(at*100).toFixed(1)+'%');quote.style.setProperty('--warm',(32+warm*45).toFixed(1)+'%')};
+ const k=tick<91||CALM.matches?1:.06;at+=((m?c/m:.3)-at)*k;warm+=(Math.min(m/(b-a||1)*1.5,1)-warm)*k;quote.style.setProperty('--light',COLORS.quote);quote.style.setProperty('--at',(at*100).toFixed(1)+'%');quote.style.setProperty('--warm',(32+warm*45).toFixed(1)+'%')};
 const layout=()=>{
  if(dead)return;fitted();
  const range=document.createRange();range.selectNodeContents(say);
