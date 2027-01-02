@@ -4,6 +4,8 @@ New: the statistics have been checked from top to bottom against published numbe
 
 Dropping where a ball was lost or went out of bounds now counts two strokes, as the rule says. Water still counts one.
 
+The round review is shorter, and every shot is shown on the real hole from above. Tap the map to see the whole hole.
+
 Your numbers may move a little after this update. Your rounds and scores don't change.
 
 Install it over the version you have and your rounds stay. The steps are at https://k-naka94.github.io/good-lies/

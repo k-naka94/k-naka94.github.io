@@ -140,13 +140,14 @@ function openHole(i, dir) {
   const seen = !H.couch && gps.at && gps.at.c === c && Date.now() - gps.at.t < 6e4 ? gps.at.q : null, prev = a.holes[a.i - 1], pm = prev && geom(c, prev.n), was = prev && prev.shots.at(-1);
   if (!g && !last && !h.at) H.pos = (pm ? mid(pm.green) : was ? was.p : [0, 0]).slice(); // no map yet: start from where you are, or the last place you were
   phone.classList.add('play'); paintCap(); const img = $('#photo'); $('#hole').hidden = false;
-  if (img.dataset.c !== c.id) { img.dataset.c = c.id; img.innerHTML = `<img src="${pic(c)}.webp" alt="" style="width:${c.img.w}px;height:${c.img.h}px">`; }
+  if (img.dataset.c !== c.id) { img.dataset.c = c.id; img.innerHTML = wholePic(c); }
   if (seen) { H.busy = true; settle(seen); H.busy = false; } view = same && !calm() ? old : null; hud(same); fit(!!view, 760); save(); sock.start(); gps.start(); weather(c);
 }
-function tiles(v) { // only the sharp photo pieces you can see, added as you need them
-  const im = H.c.img, box = $('#photo'), W = phone.clientWidth, Ht = phone.clientHeight, keep = view; view = v; const at = [[-60, -60], [W + 60, -60], [W + 60, Ht + 60], [-60, Ht + 60]].map(toM); view = keep; const xs = at.map(q => q[0]), ys = at.map(q => q[1]), T = im.t;
+const wholePic = c => `<img src="${pic(c)}.webp" alt="" style="width:${c.img.w}px;height:${c.img.h}px">`, lay = (v, im) => { const c = Math.cos(v.ang), s = Math.sin(v.ang), dx = im.x - v.fx, dy = im.y - v.fy; return `matrix(${v.s * c},${-v.s * s},${v.s * s},${v.s * c},${v.cx + v.s * (dx * c - dy * s)},${v.cy - v.s * (dx * s + dy * c)})`; }; // the whole-course photo, and where it sits for a view
+function tiles(v, c = H.c, box = $('#photo'), W = phone.clientWidth, Ht = phone.clientHeight, m = 60) { // only the sharp photo pieces you can see, added as you need them
+  const im = c.img, keep = view; view = v; const at = [[-m, -m], [W + m, -m], [W + m, Ht + m], [-m, Ht + m]].map(toM); view = keep; const xs = at.map(q => q[0]), ys = at.map(q => q[1]), T = im.t;
   const need = im.k.filter(k => { const x = im.x + (k % 100) * T, y = im.y - (k / 100 | 0) * T; return !(x > Math.max(...xs) || x + T < Math.min(...xs) || y < Math.min(...ys) || y - T > Math.max(...ys)); }); if (need.length > 34) return; // far enough out that the whole-course photo is just as sharp
-  need.forEach(k => { const i = k % 100, j = k / 100 | 0, id = `t${k}`; if (box.querySelector('.' + id)) return; const e = new Image(); e.className = id; e.alt = ''; e.decoding = 'async'; e.style.cssText = `left:${i * T}px;top:${j * T}px;width:${Math.min(T, im.w - i * T) + .4}px;height:${Math.min(T, im.h - j * T) + .4}px`; e.onload = () => e.classList.add('on'); e.src = `${pic(H.c)}/${i}-${j}.webp`; box.append(e); });
+  need.forEach(k => { const i = k % 100, j = k / 100 | 0, id = `t${k}`; if (box.querySelector('.' + id)) return; const e = new Image(); e.className = id; e.alt = ''; e.decoding = 'async'; e.style.cssText = `left:${i * T}px;top:${j * T}px;width:${Math.min(T, im.w - i * T) + .4}px;height:${Math.min(T, im.h - j * T) + .4}px`; e.onload = () => e.classList.add('on'); e.src = `${pic(c)}/${i}-${j}.webp`; box.append(e); });
   if (box.children.length > 60) { const on = new Set(need.map(k => 't' + k)); [...box.children].slice(1).forEach(e => { if (box.children.length > 45 && !on.has(e.className.split(' ')[0])) e.remove(); }); }
 }
 function goBack() { // Android's back button: close what is on top, then step out one screen at a time. False means there is nothing left to close
@@ -160,15 +161,18 @@ function goHome() { // the round waits at the top of the first page. At a real c
 function leaveHole(going) { if (WK && H) unwalk(); WK = null; closeSheet(); if (going !== true) lockScreen.hide(); melt(() => { sock.stop(); gps.stop(); H = null; view = null; $('#hole').hidden = true; $('#hud').innerHTML = ''; phone.classList.remove('play'); show(tab, 1); }); }
 
 const aheadPts = () => { const { L, g, pos } = H; if (!g) return null; const at = along(L, pos); return [pos, ...L.slice(at.seg), ...g.green]; };
+function framed(all, ang, b, most = 5.4) { // the view that fits these spots inside a box on the screen, turned so that ang points up
+  const r = [Math.cos(ang), -Math.sin(ang)], u = [Math.sin(ang), Math.cos(ang)], X = all.map(p => p[0] * r[0] + p[1] * r[1]), Y = all.map(p => p[0] * u[0] + p[1] * u[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
+  const s = Math.min(b.h / (y1 - y0), b.w / Math.max(8, x1 - x0), most), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  return { fx: mx * r[0] + my * u[0], fy: mx * r[1] + my * u[1], ang, s, cx: b.x + b.w / 2, cy: b.y + b.h / 2 };
+}
 function wantView() { // fill the screen with what is left to play, tee at the bottom and green at the top
   if (H.cam) return { ...H.cam };   // you moved the map, so it stays where you put it
   const W = phone.clientWidth, Ht = phone.clientHeight, sat = $('.tl') ? $('.tl').offsetTop : 40, top = sat + 76, bot = WK && $('#dock') ? $('#dock').offsetHeight + 112 : 176, side = 50; // while you fix a hole the panel is taller, and the ball has to stay in sight
   if (!H.g) return { fx: H.pos[0], fy: H.pos[1], ang: (view || { ang: 0 }).ang || 0, s: Math.min(W, Ht) / 300, cx: W / 2, cy: Ht * .56 };
   const whole = H.mode === 'whole', gc = mid(H.g.green), near = H.mode === 'green', rv = H.rv && [H.h.shots[H.rv - 1].p, H.h.shots[H.rv].p], bk = near && (() => { const a = H.L.at(-2) || H.pos, d = Math.hypot(a[0] - gc[0], a[1] - gc[1]) || 1; return [gc[0] + (a[0] - gc[0]) / d * 55, gc[1] + (a[1] - gc[1]) / d * 55]; })();
   const all = near ? [bk, ...H.g.green] : rv ? [...rv, ...(yds(rv[1], gc) < 45 ? H.g.green : [])] : whole ? [...H.L, ...H.g.green, ...H.h.shots.map(s => s.p), H.pos] : aheadPts(), from = near ? bk : rv ? rv[0] : whole ? H.L[0] : H.pos, to = rv && !near && yds(...rv) > 8 ? rv[1] : gc, ang = Math.atan2(to[0] - from[0], to[1] - from[1]);
-  const r = [Math.cos(ang), -Math.sin(ang)], u = [Math.sin(ang), Math.cos(ang)], X = all.map(p => p[0] * r[0] + p[1] * r[1]), Y = all.map(p => p[0] * u[0] + p[1] * u[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-  const s = Math.min((Ht - top - bot) / (y1 - y0), (W - side * 2) / Math.max(8, x1 - x0), 5.4), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  return { fx: mx * r[0] + my * u[0], fy: mx * r[1] + my * u[1], ang, s, cx: W / 2, cy: top + (Ht - top - bot) / 2 };
+  return framed(all, ang, { x: side, y: top, w: W - side * 2, h: Ht - top - bot });
 }
 function fit(anim = true, ms = 520) {
   const to = wantView(); if (!H.cam) H.seenAt = H.me && H.me.slice(); cancelAnimationFrame(tween); tiles(to); if (!anim || !view || sock.calmed) { view = to; drawHole(); return; }
@@ -193,8 +197,7 @@ const AIMS = { // the target marker: a crosshair, or a golf ball if you'd rather
 }, aimNow = () => AIMS[S.mark] || AIMS.cross, aimMark = ([x, y]) => `<g transform="translate(${x} ${y})">${aimNow().art}</g>`;
 const ballDot = ([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#e0ba62" stroke="#10271c" stroke-width="1.500"/>`;
 function drawHole(moving) {
-  if (!H || !view) return; const v = view, im = H.c.img, c = Math.cos(v.ang), s = Math.sin(v.ang), dx = im.x - v.fx, dy = im.y - v.fy;
-  $('#photo').style.transform = `matrix(${v.s * c},${-v.s * s},${v.s * s},${v.s * c},${v.cx + v.s * (dx * c - dy * s)},${v.cy - v.s * (dx * s + dy * c)})`;
+  if (!H || !view) return; const v = view; $('#photo').style.transform = lay(v, H.c.img);
   ground.draw(v); if (!moving) nums();
   const path = p => p.map(q => toS(q).map(x => x.toFixed(1)).join(',')).join(' '), ov = $('#ov'), o = [], { g, h, pos } = H;
   const balls = me => h.shots.slice(1).forEach(s => { const q = toS(s.p); if (Math.hypot(q[0] - me[0], q[1] - me[1]) > 9) o.push(ballDot(q)); });
