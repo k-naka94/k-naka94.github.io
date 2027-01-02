@@ -1,5 +1,5 @@
 // Keeps the app's own files on the phone, so it opens without the internet. It stores nothing else.
-const KEPT = 'tachyon2-5f83f4938e85', FILES = ['./', 'app.js', 'wire.js', 'stage.js', 'globe.js', 'hum.js', 'jsqr.js', 'style.css', 'globe.frag', 'icon-192.png', 'manifest.webmanifest', ...['orbit-light', 'orbit-heavy', 'pull', 'send', 'done', 'back', 'offer'].map(n => `sounds/${n}.wav`)];
+const KEPT = 'tachyon2-f1fe4c59bec0', FILES = ['./', 'app.js', 'wire.js', 'stage.js', 'globe.js', 'guide.js', 'hum.js', 'jsqr.js', 'style.css', 'globe.frag', 'icon-192.png', 'manifest.webmanifest', ...['orbit-light', 'orbit-heavy', 'pull', 'send', 'done', 'back', 'offer'].map(n => `sounds/${n}.wav`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(KEPT).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const old = (await caches.keys()).filter(k => /^tachyon\d?-/.test(k) && k !== KEPT);

@@ -15,7 +15,18 @@ export class Globe {
     this.spots = {}; this.spot = name => this.spots[name] ??= gl.getUniformLocation(p, name);
     this.gl = gl;
     for (const [k, v] of [['lens', 0.6], ['hawk', 0.6], ['grainy', 1]]) gl.uniform1f(this.spot(k), v);
-    gl.uniform4f(this.spot('tint'), 0.0296, 0.0296, 0.0328, 1); gl.uniform4f(this.spot('purple'), 90 / 255, 47 / 255, 176 / 255, 1);
+    gl.uniform4f(this.spot('tint'), 0.0296, 0.0296, 0.0328, 1); this.color(this.tint);
+  }
+  /** Its light in this phone's color, or in Tachyon's own purple. */
+  color(tint) {
+    this.tint = tint; if (!this.gl) return;
+    let c = [90, 47, 176];
+    if (tint) {
+      // As deep as the purple, so the light keeps its richness and the words stay easy to read.
+      c = [1, 3, 5].map(i => parseInt(tint.slice(i, i + 2), 16)); const low = Math.min(...c), most = Math.max(...c);
+      c = c.map(v => (v - low * 0.45) / (most - low * 0.45) * 168);
+    }
+    this.gl.uniform4f(this.spot('purple'), c[0] / 255, c[1] / 255, c[2] / 255, 1);
   }
   fit(width, height) { this.width = width; this.height = height; const sharp = devicePixelRatio || 1; this.detail = Math.min(1, Math.sqrt(2e6 / (width * height * sharp * sharp))); this.size(); }
   size() { const sharp = (devicePixelRatio || 1) * this.detail; this.canvas.width = Math.max(1, Math.round(this.width * sharp)); this.canvas.height = Math.max(1, Math.round(this.height * sharp)); }
