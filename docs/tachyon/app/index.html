@@ -18,7 +18,7 @@
 <body>
 <canvas id="globe" aria-hidden="true"></canvas>
 <div id="space" aria-label="Files waiting to be sent"></div>
-<header><div id="head" aria-live="polite"><h1 id="title"></h1><p id="detail"></p><ul id="parts" hidden></ul></div><button id="sound" class="round" aria-label="Sound"></button></header>
+<header><div id="head" aria-live="polite"><h1 id="title"></h1><p id="detail"></p><ul id="parts" hidden></ul></div><div class="corner"><button id="invite" hidden>Invite</button><button id="sound" class="round" aria-label="Sound"></button></div></header>
 <footer>
   <p id="line"></p>
   <div class="row" id="ready"><button id="add" class="round" aria-label="Add photos or files">+</button><button id="paste">Paste</button><button id="send" class="main"></button><button id="who" class="round" aria-label="Choose a computer" hidden>▾</button></div>
@@ -30,6 +30,7 @@
 <dialog id="view"><div class="top"><h2></h2><button class="round close" aria-label="Close">✕</button></div><div class="picture"></div><p class="soft"></p><div class="row"><button class="away">Remove</button><button class="swap">Swap</button></div></dialog>
 <dialog id="devices"><div class="top"><h2>Your computers</h2><button class="round close" aria-label="Close">✕</button></div><p class="soft" id="several" hidden>Tap a name to send only there, or the circles to send to several.</p><div class="list"></div><div class="column"><button id="join" class="main">Add a computer</button></div><label class="soft" for="mine">What they call you</label><input type="text" id="mine" maxlength="40" autocomplete="off" spellcheck="false"></dialog>
 <dialog id="scan"><div class="top"><h2>Scan the code on your computer</h2><button class="round close" aria-label="Close">✕</button></div><p class="soft">In Tachyon there, choose Devices, then Pair an iPhone.</p><div class="picture"><video playsinline muted></video></div></dialog>
+<dialog id="party"><div class="top"><h2>Invite a friend</h2><button class="round close" aria-label="Close">✕</button></div><p class="soft"></p><canvas class="code" width="900" height="900" role="img" aria-label="Code for a friend to scan"></canvas></dialog>
 <dialog id="welcome"><img src="icon-192.png" alt="" width="84" height="84"><h2></h2><p class="say"></p><ol></ol><div class="column"></div></dialog>
 </body>
 </html>
