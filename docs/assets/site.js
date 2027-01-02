@@ -70,6 +70,46 @@ const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out
   }
 }
 
+// My Shots on the home page: a random set at each visit, then a new one every few seconds while you look. Color and black and white
+// take turns, no two colors alike. It holds still under the pointer, out of sight, and for anyone who asked for less motion.
+{
+  const strip = document.querySelector('.strip');
+  if (strip) {
+    const slots = [...strip.children], all = JSON.parse(strip.dataset.photos), calm = matchMedia('(prefers-reduced-motion:reduce)');
+    let shown = [], recent = [], gray = Math.random() < .5, seen = false, busy = false;
+    const deal = () => {
+      const set = [];
+      gray = !gray;
+      slots.forEach((slot, i) => {
+        const fits = all.filter(p => p[1] === +slot.classList.contains('wide') && (p[2] === 'gray') === (i % 2 ? !gray : gray) && !set.includes(p) && !shown.includes(p) && (p[2] === 'gray' || !set.some(q => q[2] === p[2])));
+        const fresh = fits.filter(p => !recent.includes(p)), from = fresh.length ? fresh : fits;
+        set.push(from[Math.floor(Math.random() * from.length)]);
+      });
+      recent = [...recent, ...set].slice(-12);
+      return shown = set;
+    };
+    const picture = p => Object.assign(new Image(), {alt: p[3] || 'Photograph', decoding: 'async'});
+    const address = p => `photos/${p[0]}-1000.jpg`;
+    deal().forEach((p, i) => { const img = picture(p); img.loading = 'lazy'; img.src = address(p); slots[i].replaceChildren(img); });
+    const turn = async () => {
+      if (busy || !seen || document.hidden || calm.matches || strip.matches(':hover,:focus-within')) return;
+      busy = true;
+      const now = slots.map(s => s.offsetWidth > 0), next = deal().map(picture);
+      try {
+        await Promise.all(next.map((img, i) => { if (!now[i]) { img.loading = 'lazy'; img.src = address(shown[i]); return; } img.src = address(shown[i]); return img.decode(); }));
+        await Promise.all(next.map((img, i) => {
+          if (!now[i]) return slots[i].replaceChildren(img);
+          slots[i].append(img);
+          return img.animate({opacity: [0, 1]}, {duration: 1400, delay: i * 220, easing: 'ease-in-out', fill: 'backwards'}).finished.then(() => slots[i].replaceChildren(img));
+        }));
+      } catch { }   // a photo didn't arrive: the old ones stay, and the next turn tries others
+      busy = false;
+    };
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, {threshold: .3}).observe(strip);
+    setInterval(turn, 7000);
+  }
+}
+
 // Photos: open one over the page, then move with the arrow keys, the buttons or a swipe.
 {
   const links = [...document.querySelectorAll('.wall a')], viewer = document.querySelector('.viewer');

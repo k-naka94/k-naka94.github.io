@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = "https://k-naka94.github.io"
 NAME = "Kyle Nelson"
-INTRO = "Explore my world of ideas and projects."
+INTRO = "Explore ideas and projects"
 QUOTE = "Life moves pretty fast. If you don’t stop and look around once in a while, you could miss it."
 # Each app’s one line. The home page and the app’s own page always say the same thing.
 LINES = {"darkslide": "Blazing fast photo import, review, and organization.", "tachyon": "Send anything straight to your own devices. No cloud, no account, no size limit.", "good-lies": "Better golf, by the numbers."}
@@ -149,12 +149,17 @@ class Site:
             p = next(p for p in self.posts if p["slug"] == pick["slug"])
             icon = (HERE / f"src/icons/{pick['icon']}.svg").read_text().replace("gold", "gold-" + pick["icon"])
             latest += f"""<a href="/blog/{p['slug']}/"><h3><span class="mark">{icon}</span>{e(p['title'])}</h3><p class="dim">{e(pick.get('about') or p['subtitle'])}</p><p class="small"><span class="tint">{day(p['date'])}</span></p></a>"""
-        strip = [p for p in self.photos if p.get("strip")]
-        shots = "".join(f'<a href="/photos/" style="--r:{p["size"][0] / p["size"][1]:.4f}" class="photo">{self.photo(p, "(max-width:560px) 50vw, 400px")}</a>' for p in strip)
+        # My Shots: color and black and white take turns. site.js deals a new set at random and keeps changing it; these four are for a browser without it.
+        left, shots = list(self.photos), ""
+        for wide, gray in ((False, False), (True, True), (False, False), (False, True)):
+            p = next(p for p in left if (p["size"][0] > p["size"][1]) == wide and (p["tone"] == "gray") == gray)
+            left.remove(p)
+            shots += f'<a href="/photos/" class="photo{" wide" if wide else ""}"><img src="/photos/{p["id"]}-1000.jpg" alt="{e(p["title"] or "Photograph")}" loading="lazy" decoding="async"></a>'
+        deck = e(json.dumps([[p["id"], int(p["size"][0] > p["size"][1]), p["tone"], p["title"]] for p in self.photos], separators=(",", ":")))
         self.write("index.html", NAME, INTRO, f"""<main id="main">
-<header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p><blockquote class="quote"><p>{QUOTE}</p><cite>Ferris Bueller, <i>Ferris Bueller’s Day Off</i> (1986)</cite></blockquote></div></header>
-<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">From my blog</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
-<section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">Recent photos</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div><div class="strip">{shots}</div></div></section>
+<header class="hero"><picture>{lead}</picture><div class="wrap"><h1 class="unseen">{NAME}</h1><p class="say silver">{INTRO}</p><blockquote class="quote"><p>{QUOTE}</p><cite>Ferris Bueller, <i>Ferris Bueller’s Day Off</i></cite></blockquote></div></header>
+<section class="part blog"><div class="wrap"><div class="head"><h2 class="silver">My Musings</h2><a class="go" href="/blog/"><span class="tint">All posts</span></a></div><div class="latest">{latest}</div></div></section>
+<section class="part photos"><div class="wrap"><div class="head"><h2 class="silver">My Shots</h2><a class="go" href="/photos/"><span class="tint">All photos</span></a></div></div><div class="strip" data-photos="{deck}">{shots}</div></section>
 <section class="part darkslide"><div class="wrap feature"><div><h2 class="silver">Darkslide</h2><p class="lead">{LINES["darkslide"]}</p><a class="go" href="/darkslide/"><span class="tint">See Darkslide</span></a></div><a href="/darkslide/"><img class="shot" src="/darkslide/window.jpg" width="2400" height="1500" alt="Darkslide showing a camera’s photos grouped by day" loading="lazy"></a></div></section>
 <section class="part tachyon"><div class="wrap feature"><div><h2 class="silver">Tachyon</h2><p class="lead">{LINES["tachyon"]}</p><a class="go" href="/tachyon/"><span class="tint">See Tachyon</span></a></div><a href="/tachyon/"><img class="shot" src="/tachyon/window.webp" width="2000" height="1480" alt="The Tachyon window on Linux: photos and files gathered around the globe, ready to send to a MacBook" loading="lazy"></a></div></section>
 <section class="part good-lies links"><div class="wrap"><a class="stand" href="/good-lies/"><span class="phone"><img src="/good-lies/home.webp" width="786" height="1704" alt="A hole over water seen from above, with yardages, wind and how far uphill the green is" loading="lazy"></span><span class="phone"><img src="/good-lies/stats.webp" width="786" height="1704" alt="The Stats page: one plain sentence, then strokes gained in four bars" loading="lazy"></span></a>
