@@ -40,4 +40,9 @@ const ch = Math.round(14 * tee.r[1] / 113 + tee.r[0] - par), get = (ch >= 0 ? Ma
 ok('A blow-up counts as net double bogey once you have a handicap', A.worth(card(9), 14).score === par + 17 + 2 + get, `${A.worth(card(9), 14).score}`); ok('and as five over par before that (rule 3.1a)', A.worth(card(9), 14, true).score === par + 17 + 5); ok('A round is worth 113 over slope, times score less rating (rule 5.1)', Math.abs(A.worth(card(1), 14).raw - 113 / tee.r[1] * (par + 18 - tee.r[0])) < 1e-9);
 ok('How many rounds count (rule 5.2)', JSON.stringify([3, 4, 5, 6, 8, 11, 14, 16, 18, 19, 20].map(n => A.howMany(n))) === '[[1,-2],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0]]');
 
+// penalty strokes
+const P = run(`({ fee, fees, fines, result, strokesMarked })`), hit = (r, room) => { const s = {}; P.result(s, r, 'R', room); return P.fee(s); };
+ok('Water costs one stroke, and a drop for a lost or out of bounds ball two', hit('water') === 1 && hit('lost') === 2 && hit('ob') === 2 && hit('sand') === 0); ok('A lost ball saved before 1.4.1 still costs one', P.fee({ r: 'lost' }) === 1 && hit('lost', 1) === 1);
+ok('The averages count a lost ball once, whatever it cost', [[{ r: 'lost', c: 2 }, 2], [{ r: 'lost' }, 1], [{ r: 'water' }, 1], [{ r: 'lost', c: 2 }, 1]].every(([s, pen]) => P.fines({ sh: [{}, s], pen }) === 1) && P.fines({ sh: [{}, {}], pen: 2 }) === 2 && P.fines({ pen: 1 }) === 1);
+
 console.log(bad ? `\n${bad} failed` : '\nAll passed'); process.exit(bad ? 1 : 0);

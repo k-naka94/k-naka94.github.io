@@ -17,10 +17,10 @@ module.exports = function golfers(run, seed = 1) {
       strokes++; let r = null; const o = A.along(L, q), side = o.side > 0 ? 'R' : 'L', hz = g.hz.find(h => inside(q, h.p) && !(h.dry && inside(q, h.dry)));
       if (A.onG(g, q) && inside(q, g.green)) { onGreen = true; lie = 'green'; }
       else if (hz && hz.w) { pen++; r = 'water'; lie = 'rough'; for (let i = 0; i < 40 && inside(q, hz.p); i++) q = [q[0] + (p[0] - q[0]) * .06, q[1] + (p[1] - q[1]) * .06]; }
-      else if (hz) lie = 'sand'; else if (o.d > 46 && u() < .4) { if (k === 1) { re.push({ k: 'lost', free: false, club: 'dr', d: 200, side }); pen++; strokes++; k = 0; continue; } pen++; r = 'lost'; lie = 'rough'; q = at(L, o.run); q = [q[0] + 20, q[1]]; }
+      else if (hz) lie = 'sand'; else if (o.d > 46 && u() < .4) { if (k === 1) { re.push({ k: 'lost', free: false, club: 'dr', d: 200, side }); pen++; strokes++; k = 0; continue; } pen += 2; r = 'lost'; lie = 'rough'; q = at(L, o.run); q = [q[0] + 20, q[1]]; }
       else if (o.d > 24 && u() < .3) { lie = 'trees'; r = 'trees'; } else lie = o.d < 18 ? 'fw' : 'rough';
       const shown = noisy(q); if (first || (k === 1 && par > 3)) { td = Math.round(yds(p, q)); const a = A.along(L, shown); tee = r ? side : a.d < 18 ? 'F' : a.side > 0 ? 'R' : 'L'; tl = lie; }
-      sh.push({ p: shown.map(v => Math.round(v * 10) / 10), club: first ? G.club : d <= 50 ? '58' : A.pickClub(Math.min(d, B), false).id, ...(r ? { r, side } : {}), ...(how === 'app' && yds(p, aim) < 215 ? { a: aim.map(v => Math.round(v * 10) / 10) } : {}), x: 1 }); p = q;
+      sh.push({ p: shown.map(v => Math.round(v * 10) / 10), club: first ? G.club : d <= 50 ? '58' : A.pickClub(Math.min(d, B), false).id, ...(r ? { r, side, ...(r === 'lost' ? { c: 2 } : {}) } : {}), ...(how === 'app' && yds(p, aim) < 215 ? { a: aim.map(v => Math.round(v * 10) / 10) } : {}), x: 1 }); p = q;
       if (onGreen && yds(p, pin) < .6 && u() < .5) break;
     }
     const f = Math.max(1, yds(p, pin) * 3), v = x => 1 / (1 + Math.exp(-x)), lg = a => Math.log(a / (1 - a)), one = v(lg(A.onePutt(f, G.h)) + G.putt), three = Math.min(1 - one, v(lg(A.threePutt(f, G.h)) + G.lag)), w = u(), putts = w < one ? 1 : w > 1 - three ? 3 : 2, FT = [3, 6, 10, 15, 20, 30, 45], said = u() < G.said;

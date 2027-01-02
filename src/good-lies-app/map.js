@@ -22,7 +22,7 @@ function redo() { if (!H || !H.h.fwd || !H.h.fwd.length) return; const { h } = H
 
 /* ---------- a hole that already has a score keeps up with its shots ---------- */
 function implied(h) { // what the marks alone say: strokes to reach the green, then one putt for every ball that stopped on it. The last putt went in
-  const g = geom(course(S.active.cid), h.n), s = h.shots, n = Math.max(0, s.length - 1), pts = s.filter(x => x.pt).length, pen = s.filter(x => costs(x.r)).length, re = counted(h.re), on = !!g && n > 0 && rests(g, s.at(-1).p), f = g && s.find((x, i) => i > 0 && onG(g, x.p));
+  const g = geom(course(S.active.cid), h.n), s = h.shots, n = Math.max(0, s.length - 1), pts = s.filter(x => x.pt).length, pen = fees(s), re = counted(h.re), on = !!g && n > 0 && rests(g, s.at(-1).p), f = g && s.find((x, i) => i > 0 && onG(g, x.p));
   return { n: n - pts + pen + 2 * re + (on || !g ? 0 : 1), p: pts + 1, pen: pen + re, on, fp: f ? clamp(Math.round(yds(f.p, mid(g.green)) * 3), 2, 90) : 0 };
 }
 const shift = (v, b, a) => a > b ? (v > b ? Math.max(v, a) : v + a - b) : a < b && v <= b ? v + a - b : v; // a stroke you had counted but not marked is filled in. Anything past that is a new one
