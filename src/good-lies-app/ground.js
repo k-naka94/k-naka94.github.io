@@ -1,7 +1,7 @@
 // Good Lies ground: greens, sand and water drawn as crisp shapes on top of the photo.
 // The soft shading is worked out once for each shape. After that a frame is only a few fills and lines, so panning stays light on the battery.
 const ground = (() => {
-  const cv = $('#gnd'), cx = cv.getContext('2d'); let list = [], key = '', dpr = 1;
+  let cv = $('#gnd'), cx = cv.getContext('2d'), W = 0, Ht = 0, list = [], key = '', dpr = 1;
   const mix = (a, b, k) => a + (b - a) * k;
   const LOOKS = {
     w: { fill: [[0, '#1d4557'], [1, '#12303f']], dir: [1, 1], soft: ['#3f8799', .68, r => Math.min(r * .6, 7), .42], line: ['#a9d6e2', 1, 1, .5, .5] },
@@ -30,13 +30,13 @@ const ground = (() => {
     mine.forEach(n => list.push(shape('g', geom(c, +n).green, 'm' + n))); list.sort((a, b) => 'wsg'.indexOf(a.k) - 'wsg'.indexOf(b.k));
   }
   function teeBox(v, d) { // where this hole starts: the same green as the greens, with a soft white light under it
-    const s0 = H.h.shots[0], p = H.edit ? H.edit.p : H.g ? H.L[0] : s0 && s0.p; if (!p) return; const next = H.g ? H.L[1] : (H.h.shots[1] || {}).p || H.h.grn || (yds(H.pos, p) > 15 ? H.pos : null), [x, y] = toS(p), b = next ? toS(next) : [x, y - 1], turn = Math.atan2(b[0] - x, y - b[1]), k = Math.max(1, 20 / (8.5 * v.s)), w = 8.5 * v.s * k, h = 12.5 * v.s * k, r = Math.min(w, h) * .26; if (x < -90 || y < -90 || x > phone.clientWidth + 90 || y > phone.clientHeight + 90) return;   // never smaller than you can see
+    const s0 = H.h.shots[0], p = H.edit ? H.edit.p : H.g ? H.L[0] : s0 && s0.p; if (!p) return; const next = H.g ? H.L[1] : (H.h.shots[1] || {}).p || H.h.grn || (yds(H.pos, p) > 15 ? H.pos : null), [x, y] = toS(p), b = next ? toS(next) : [x, y - 1], turn = Math.atan2(b[0] - x, y - b[1]), k = Math.max(1, 20 / (8.5 * v.s)), w = 8.5 * v.s * k, h = 12.5 * v.s * k, r = Math.min(w, h) * .26; if (x < -90 || y < -90 || x > W + 90 || y > Ht + 90) return;   // never smaller than you can see
     cx.save(); cx.setTransform(d, 0, 0, d, d * x, d * y); cx.rotate(turn); const box = new Path2D(); box.roundRect ? box.roundRect(-w / 2, -h / 2, w, h, r) : box.rect(-w / 2, -h / 2, w, h); cx.lineJoin = 'round'; cx.strokeStyle = '#fff';
     for (const [wide, a] of [[26, .05], [19, .07], [13, .1], [8, .15], [4.5, .24]]) { cx.globalAlpha = a; cx.lineWidth = wide; cx.stroke(box); }
     const f = cx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); f.addColorStop(0, 'rgb(84,154,108)'); f.addColorStop(1, 'rgb(38,96,65)'); cx.globalAlpha = 1; cx.fillStyle = f; cx.fill(box); cx.lineWidth = 1.8; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.stroke(box); cx.restore();
   }
-  function draw(v) {
-    if (!H) return; load(H.c); const W = phone.clientWidth, Ht = phone.clientHeight, d = Math.min(devicePixelRatio || 1, 3); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(Ht * d)) { cv.width = Math.round(W * d); cv.height = Math.round(Ht * d); } dpr = d;
+  function draw(v, small) {
+    if (!H) return; load(H.c); if (!small) { W = phone.clientWidth; Ht = phone.clientHeight; } const d = Math.min(devicePixelRatio || 1, 3); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(Ht * d)) { cv.width = Math.round(W * d); cv.height = Math.round(Ht * d); } dpr = d;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); if (!list.length) return teeBox(v, d);
     const h = H.c.holes.find(x => x.n === H.h.n) || {}, here = new Set([h.g, ...(h.z || []), 'm' + H.h.n]), C = Math.cos(v.ang), N = Math.sin(v.ang), s = v.s, near = clamp((s - 1.6) / 2.8, 0, 1);   // near: 0 with the whole hole on screen, 1 up at the green
     const local = (x, y) => [(x * C - y * N) / s, (-x * N - y * C) / s];   // a step on the screen, in this map's metres
@@ -55,5 +55,8 @@ const ground = (() => {
     }
     cx.restore(); cx.globalAlpha = 1; teeBox(v, d);
   }
-  return { draw, looks: LOOKS };
+  function onto(canvas, w, h, v, hole) { // the same ground on a smaller map, for a hole that isn't being played
+    const was = [cv, cx, W, Ht, H, view]; cv = canvas; cx = canvas.getContext('2d'); W = w; Ht = h; H = hole; view = v; try { draw(v, true); } finally { [cv, cx, W, Ht, H, view] = was; }
+  }
+  return { draw, onto, looks: LOOKS };
 })();

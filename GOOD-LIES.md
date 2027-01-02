@@ -56,24 +56,30 @@ From the statistics review:
 - [x] Tests for the numbers: `node tests/good-lies/model.cjs`, and `node tests/good-lies/habits.cjs` for habits (1.4.0)
 - [x] Dropping where a lost or out of bounds ball went adds two strokes, as the local rule that allows it (E-5) says. Rounds saved before stay as they were (1.4.1)
 
+From trying 1.4 on the iPhone:
+
+- [x] The round review is shorter, and shows each shot on the real hole instead of a diagram (1.4.2)
+- [x] "Worth remembering" at the end of a review said NaN instead of a number (1.4.2)
+
 To check on the next round:
 
 - [ ] The map keeps up with you while you walk
 - [ ] Undo, press and hold, and the scorecard line feel right with a glove on
 - [ ] Yardages match the signs
 - [ ] Open a few shots afterwards. Do the numbers match how they felt?
+- [ ] Go through the review. Is each shot where you remember it?
 - [ ] Tap the real first putt length on a few greens, and see that the dashed guess goes solid
 
 ## Android only
 
 - [x] Build and sign 1.3.2
 - [x] Release 1.3.2 on GitHub
-- [ ] Build, sign and release 1.4.1
+- [ ] Build, sign and release 1.4.2 (1.4.1 is built and signed, not yet published)
 - [ ] Only if you want GitHub to build it by itself: add the two secrets, once, with `./android-key.sh`
 - [ ] Check the colored temperature, wind and windsock on the locked screen
 
 ## Apple only
 
-- [ ] Put 1.4.1 on the iPhone with `./iphone.sh`
+- [ ] Put 1.4.2 on the iPhone with `./iphone.sh`
 - [ ] Lock Screen yardages blank with the always-on display (fixed, needs a check on the phone)
 - [ ] Check the colored temperature, wind and windsock on the Lock Screen
