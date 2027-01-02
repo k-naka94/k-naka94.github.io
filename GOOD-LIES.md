@@ -54,7 +54,7 @@ From the statistics review:
 - [x] Each shot keeps the weather, the phone's own GPS accuracy and how the spot was placed. None of it adds a tap (1.4.0)
 - [x] The first putt is a dashed guess until you tap the real length (1.4.0)
 - [x] Tests for the numbers: `node tests/good-lies/model.cjs`, and `node tests/good-lies/habits.cjs` for habits (1.4.0)
-- [ ] Decide: dropping where a lost or out of bounds ball went adds one stroke. The local rule that allows it (E-5) says two
+- [x] Dropping where a lost or out of bounds ball went adds two strokes, as the local rule that allows it (E-5) says. Rounds saved before stay as they were (1.4.1)
 
 To check on the next round:
 
@@ -68,12 +68,12 @@ To check on the next round:
 
 - [x] Build and sign 1.3.2
 - [x] Release 1.3.2 on GitHub
-- [ ] Build, sign and release 1.4.0
+- [ ] Build, sign and release 1.4.1
 - [ ] Only if you want GitHub to build it by itself: add the two secrets, once, with `./android-key.sh`
 - [ ] Check the colored temperature, wind and windsock on the locked screen
 
 ## Apple only
 
-- [ ] Put 1.4.0 on the iPhone with `./iphone.sh`
+- [ ] Put 1.4.1 on the iPhone with `./iphone.sh`
 - [ ] Lock Screen yardages blank with the always-on display (fixed, needs a check on the phone)
 - [ ] Check the colored temperature, wind and windsock on the Lock Screen

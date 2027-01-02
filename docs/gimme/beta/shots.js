@@ -1,18 +1,19 @@
 // Good Lies shots: what you hit, where it went, and fixing any of it later
-const TR = { fw: ['Fairway', 'ok'], L: ['Left', 'l'], R: ['Right', 'r'], sand: ['Sand', 'sand'], trees: ['Trees', 'trees'], brush: ['Brush', 'brush'], water: ['Water', 'water', 1], lost: ['Lost', 'lost', 1], ob: ['OB', 'ob', 1] };   // the last three cost a stroke
+const TR = { fw: ['Fairway', 'ok'], L: ['Left', 'l'], R: ['Right', 'r'], sand: ['Sand', 'sand'], trees: ['Trees', 'trees'], brush: ['Brush', 'brush'], water: ['Water', 'water', 1], lost: ['Lost', 'lost', 2], ob: ['OB', 'ob', 2] };   // water costs a stroke. Dropping where a ball was lost or went out costs two (Model Local Rule E-5)
 const WHY = { L: TR.L, R: TR.R, top: ['Topped it', 'top'], sand: TR.sand, trees: TR.trees, brush: TR.brush, water: TR.water, lost: TR.lost, ob: TR.ob };
-const costs = k => !!(TR[k] && TR[k][2]), cs = id => id === 'dr' ? 'Driver' : id === 'pw' ? 'PW' : /^\d+$/.test(id || '') ? id + '°' : id || '?';
+const costs = k => !!(TR[k] && TR[k][2]), fee = s => s && costs(s.r) ? s.c || 1 : 0, fees = sh => sum((sh || []).map(fee)), fines = h => { const n = (h.sh || []).filter(s => costs(s.r)).length, p = h.pen || 0; return Math.max(Math.min(p, n), p - fees(h.sh) + n); }, // fee: penalty strokes on a shot. Ones saved before 1.4.1 cost one and stay that way. fines: how many times it happened, which is what the averages count
+  result = (s, r, side, room = 2) => { delete s.c; if (!r) { delete s.r; delete s.side; return; } s.r = r; s.side = side; if (TR[r][2] > 1 && room > 1) s.c = 2; }, cs = id => id === 'dr' ? 'Driver' : id === 'pw' ? 'PW' : /^\d+$/.test(id || '') ? id + '°' : id || '?';
 // howFar: yards, or feet for a putt
 const gap = (sh, k) => Math.round(yds(sh[k - 1].p, sh[k].p)), howFar = (sh, k, long) => sh[k].pt ? `${Math.max(1, Math.round(yds(sh[k - 1].p, sh[k].p) * 3))} ${long ? 'feet' : 'ft'}` : gap(sh, k) + (long ? ' yards' : ''), counted = re => (re || []).filter(x => !x.free).length, hitting = h => 1 + 2 * counted(h.re);   // the stroke and the penalty
 const cur = () => H.rv || H.h.shots.length - 1;   // the shot everything in the bottom row is about: the one you are looking at, or the last one
 const clubGrid = on => `<div class="cg">${S.bag.map(b => `<button data-k="${b.id}" class="${b.id === on ? 'on' : ''}" aria-pressed="${b.id === on}" aria-label="${esc(b.name)}">${cs(b.id)}</button>`).join('')}</div>`;
-const resGrid = (set, on, plus) => `<div class="rg">${Object.entries(set).map(([k, [n, i, c]]) => `<button data-tr="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${ico[i]}<span>${n}${plus && c ? ' <i>+1</i>' : ''}</span></button>`).join('')}</div>`;
+const resGrid = (set, on, plus) => `<div class="rg">${Object.entries(set).map(([k, [n, i, c]]) => `<button data-tr="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${ico[i]}<span>${n}${plus && c ? ` <i>+${c}</i>` : ''}</span></button>`).join('')}</div>`;
 function seen(k = cur()) { // what the map thinks: only a hint until you tap
   const { h, g, L } = H, p = k > 0 && h.shots[k] && h.shots[k].p; if (!p || !g) return null; const z = g.hz.find(z => inside(p, z.p) && !(z.dry && inside(p, z.dry))), o = along(L, p); return { k: z ? (z.w ? 'water' : 'sand') : o.d < 18 ? 'fw' : o.side > 0 ? 'R' : 'L', side: o.side > 0 ? 'R' : 'L' };
 }
 const trFields = t => ({ tee: t.k === 'fw' ? 'F' : t.k === 'L' || t.k === 'R' ? t.k : t.side || 'R', lie: t.k === 'fw' ? 'fw' : t.k === 'L' || t.k === 'R' ? 'rough' : t.k });
-function agree(fin, sh, k, was) { // a hole that is already scored keeps its score. Only what the shot says about itself changes
-  if (!fin) return; const s = sh[k], d = (s && costs(s.r) ? 1 : 0) - (costs(was) ? 1 : 0); fin.pen = Math.max(0, (fin.pen || 0) + d);
+function agree(fin, sh, k, was) { // was: what it cost before. A hole that is already scored keeps its score. Only what the shot says about itself changes
+  if (!fin) return; const s = sh[k], d = fee(s) - was; fin.pen = Math.max(0, (fin.pen || 0) + d);
   if (k === 1 && fin.par > 3 && s) { fin.tc = s.club; if (s.r) Object.assign(fin, trFields({ k: s.r, side: s.side })); fin.td = gap(sh, 1); }
 }
 
@@ -33,13 +34,13 @@ function panel(kind, html) { clearTimeout(H.pt); H.panel = kind; if ($('#ex')) $
 function clubPanel(auto) { // comes up by itself after you mark a ball. Tap the shot in the bottom row to bring it back
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const d = howFar(h.shots, k, 1);
   panel('club', `<p><b>${s.pt ? 'Putt' : k === 1 ? 'Tee shot' : 'Shot ' + k}, ${d}</b><span>${s.pt ? 'Not a putt?' : auto ? 'Right club?' : 'What did you hit?'}</span></p>${clubGrid(s.pt ? '' : s.club)}`);
-  $$('#clubs [data-k]').forEach(b => b.onclick = () => { if (s.club !== b.dataset.k || s.q) snap('Club change'); rescore(h, () => { s.club = b.dataset.k; delete s.q; delete s.pt; agree(h.fin, h.shots, k, s.r); }); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${howFar(h.shots, k, 1)}`); });
+  $$('#clubs [data-k]').forEach(b => b.onclick = () => { if (s.club !== b.dataset.k || s.q) snap('Club change'); rescore(h, () => { s.club = b.dataset.k; delete s.q; delete s.pt; agree(h.fin, h.shots, k, fee(s)); }); save(); fold(); row(); drawHole(); toast(`${club(s.club).name}, ${howFar(h.shots, k, 1)}`); });
   if (auto) { const me = H; H.pt = setTimeout(() => { if (H === me && H.panel === 'club') { fold(); row(); } }, 20000); }
 }
 function resPanel() { // where any shot finished
   const { h } = H, k = cur(), s = h.shots[k]; if (!s || !k) return; const again = !H.rv && !h.fin && H.g;
   panel('res', `<p><b>Where did it finish?</b><span>${s.pt ? 'Putt' : cs(s.club)}, ${howFar(h.shots, k)}</span></p>${resGrid(TR, s.r, true)}${again ? `<button class="btn" id="rt2">${ico.again}Re-tee</button>` : ''}`);
-  $$('#clubs [data-tr]').forEach(b => b.onclick = () => { snap('Result'); const was = s.r, sn = seen(k), v = b.dataset.tr, t = tally1(h); rescore(h, () => { if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = sn ? sn.side : 'R'; } agree(h.fin, h.shots, k, was); }); save(); fold(); hud(); if (h.fin && (costs(was) || costs(s.r))) toast(`Noted.${nowIs(h, t)}`); else if (costs(s.r)) toast('One stroke added. Drop there and play on.'); });
+  $$('#clubs [data-tr]').forEach(b => b.onclick = () => { snap('Result'); const was = s.r, cost = fee(s), sn = seen(k), v = b.dataset.tr, t = tally1(h); rescore(h, () => { result(s, was === v ? null : v, sn ? sn.side : 'R'); agree(h.fin, h.shots, k, cost); }); save(); fold(); hud(); if (h.fin && (cost || fee(s))) toast(`Noted.${nowIs(h, t)}`); else if (fee(s)) toast(fee(s) > 1 ? 'Two strokes added. Drop near there and play on.' : 'One stroke added. Drop there and play on.'); });
   if (again) $('#rt2').onclick = askReset;
 }
 
@@ -92,10 +93,10 @@ function leaveEdit(p, words) {
 }
 
 /* ---------- every shot, written down ---------- */
-const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } for (const k of ['q', 'a', 'x', 'u', 'g', 'pt', 'w', 'e', 'h', 'z']) if (s[k]) o[k] = s[k]; return o; }); // q: club not confirmed, a: target, x: air and wind, u: yards uphill, g: spot is only rough, w: temperature, wind, where it came from and humidity, e: yards the GPS could be off, h: placed by hand, z: couch mode made it up
+const pack = sh => sh.map(s => { const o = { p: s.p.map(v => Math.round(v * 10) / 10) }; if (s.club) o.club = s.club; if (s.r) { o.r = s.r; o.side = s.side; } for (const k of ['q', 'a', 'x', 'u', 'g', 'pt', 'w', 'e', 'h', 'z', 'c']) if (s[k]) o[k] = s[k]; return o; }); // q: club not confirmed, a: target, x: air and wind, u: yards uphill, g: spot is only rough, w: temperature, wind, where it came from and humidity, e: yards the GPS could be off, h: placed by hand, z: couch mode made it up, c: penalty strokes, when it is more than one
 function shotRows(h, only = () => true) { // one hole. h: n, par, sh, re, plus score and putts once it is finished. only: which clubs to show
   const sh = h.sh || [], out = (h.re || []).map((x, j) => !only(x.club) ? '' : `<button class="sr" data-re="${h.i}:${j}"><i>${ico.again}</i><b>${cs(x.club)}</b><span>${x.free ? 'Breakfast ball' : 'Re-teed, +2'}${x.k ? ', ' + WHY[x.k][0].toLowerCase() : ''}</span><b class="num">${x.d || ''}</b></button>`);
-  sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${s.pt ? 'Putt' : cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (costs(s.r) ? ', +1' : '') : ''}</span><b class="num">${howFar(sh, j + 1)}</b></button>`));
+  sh.slice(1).forEach((s, j) => only(s.club) && out.push(`<button class="sr" data-sk="${h.i}:${j + 1}"><i class="num">${j + 1}</i><b>${s.pt ? 'Putt' : cs(s.club)}</b><span>${s.r ? TR[s.r][0] + (fee(s) ? ', +' + fee(s) : '') : ''}</span><b class="num">${howFar(sh, j + 1)}</b></button>`));
   if (!sh.length && h.tc && only(h.tc)) out.push(`<div class="sr old"><i class="num">1</i><b>${cs(h.tc)}</b><span>${{ F: 'Fairway', L: 'Left', R: 'Right' }[h.tee] || ''}</span><b class="num">${h.td || ''}</b></div>`);
   return out.join('');
 }
@@ -108,9 +109,9 @@ function wireShots(get, then) { // get(i): the hole's shots, re-tees and saved n
 function shotSheet(o, then) { // o: n, sh, fin, k
   const s = o.sh[o.k], live = !!(o.own && H && H.a === S.active), keep = () => { if (live) snap('Shot change', o.own); }, does = fn => live ? rescore(o.own, fn) : fn(); let sure = 0; const body = () => {
     const y = sheetEl.scrollTop; sheet(`<h3>Hole ${o.n}, ${s.pt ? 'putt' : o.k === 1 ? 'tee shot' : 'shot ' + o.k}</h3><p class="dim">${howFar(o.sh, o.k, 1)}.${!o.fin ? '' : live ? ` The hole is ${tally1(o.own)}.` : ' The score for this hole stays as you entered it.'}</p>${worthCard(o)}<p class="lbl">Club</p>${clubGrid(s.pt ? '' : s.club)}<p class="lbl">Where it finished</p>${resGrid(TR, s.r, !o.fin || live)}<button class="btn go" id="ok" style="margin-top:20px">Done</button><button class="ln red" id="rm">Delete this shot</button>`, () => {
-      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { keep(); does(() => { s.club = b.dataset.k; delete s.q; delete s.pt; agree(o.fin, o.sh, o.k, s.r); }); save(); body(); });
-      $$('#sheet [data-tr]').forEach(b => b.onclick = () => { keep(); does(() => { const was = s.r, v = b.dataset.tr; if (was === v) { delete s.r; delete s.side; } else { s.r = v; s.side = v === 'L' || v === 'R' ? v : s.side || 'R'; } agree(o.fin, o.sh, o.k, was); }); save(); body(); });
-      $('#ok').onclick = then; $('#rm').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete it'; return; } keep(); const t = live ? tally1(o.own) : ''; does(() => { const was = s.r, g = live && geom(H.c, o.n), nx = o.sh[o.k + 1]; o.sh.splice(o.k, 1); if (live && nx) { delete nx.pt; if (g && onG(g, o.sh[o.k - 1].p)) nx.pt = 1; } if (H && H.h.shots === o.sh) refit(H.h, o.k); if (o.fin && costs(was)) o.fin.pen = Math.max(0, o.fin.pen - 1); if (o.fin && o.k === 1 && o.sh[1]) agree(o.fin, o.sh, 1, o.sh[1].r); }); if (live && o.fin) setTimeout(() => toast(`Deleted. Hole ${o.n} is ${nowIs(o.own, t).trim().replace(/^N/, 'n').replace(/^S/, 's')}`), 30); if (H && H.h.shots === o.sh) { H.rv = null; const q = o.sh.at(-1); if (q && H.couch) { H.pos = q.p.slice(); H.h.at = H.pos; } } save(); then(); };
+      sheetEl.scrollTop = y; $$('#sheet [data-k]').forEach(b => b.onclick = () => { keep(); does(() => { s.club = b.dataset.k; delete s.q; delete s.pt; agree(o.fin, o.sh, o.k, fee(s)); }); save(); body(); });
+      $$('#sheet [data-tr]').forEach(b => b.onclick = () => { keep(); does(() => { const was = s.r, cost = fee(s), v = b.dataset.tr, side = v === 'L' || v === 'R' ? v : s.side || 'R'; result(s, was === v ? null : v, side, live || !o.fin ? 2 : o.fin.score - o.fin.putts - strokesMarked(o) + cost); agree(o.fin, o.sh, o.k, cost); }); save(); body(); });
+      $('#ok').onclick = then; $('#rm').onclick = e => { if (!sure++) { e.target.textContent = 'Tap again to delete it'; return; } keep(); const t = live ? tally1(o.own) : ''; does(() => { const was = fee(s), g = live && geom(H.c, o.n), nx = o.sh[o.k + 1]; o.sh.splice(o.k, 1); if (live && nx) { delete nx.pt; if (g && onG(g, o.sh[o.k - 1].p)) nx.pt = 1; } if (H && H.h.shots === o.sh) refit(H.h, o.k); if (o.fin && was) o.fin.pen = Math.max(0, o.fin.pen - was); if (o.fin && o.k === 1 && o.sh[1]) agree(o.fin, o.sh, 1, fee(o.sh[1])); }); if (live && o.fin) setTimeout(() => toast(`Deleted. Hole ${o.n} is ${nowIs(o.own, t).trim().replace(/^N/, 'n').replace(/^S/, 's')}`), 30); if (H && H.h.shots === o.sh) { H.rv = null; const q = o.sh.at(-1); if (q && H.couch) { H.pos = q.p.slice(); H.h.at = H.pos; } } save(); then(); };
     });
   }; body();
 }

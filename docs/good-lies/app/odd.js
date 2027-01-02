@@ -1,7 +1,7 @@
 // Good Lies odd scores: catches a number that can't be right before it reaches your stats, and walks you through fixing it
 /* ---------- what counts as odd ---------- */
 const aN = n => /^(8|11|18)/.test(String(n)) ? 'An' : 'A'; // An 8, a 9
-const strokesMarked = h => (h.sh.length - 1) - h.sh.filter(s => s.pt).length + h.sh.filter(s => costs(s.r)).length + 2 * counted(h.re);
+const strokesMarked = h => (h.sh.length - 1) - h.sh.filter(s => s.pt).length + fees(h.sh) + 2 * counted(h.re);
 function oddRound(holes) { // holes: scored holes with their shots. Gives each odd one a reason, and leaves the rest alone
   const off = h => h.score - h.putts - strokesMarked(h), marks = holes.filter(h => h.sh.length > 1), usual = middle(marks.map(off)) || 0, past = S.rounds.slice(-20).flatMap(r => r.holes.filter(good).map(h => h.score - h.par)), worst = past.length > 80 ? Math.max(...past) : 4, long = club('dr') ? club('dr').mu * 1.45 : 340; // someone who only marks tee shots isn't told off for it on every hole
   return holes.map(h => {
@@ -39,9 +39,9 @@ function walkPanel() { // the step you are on, in the same place the club button
     if (g) $('#w1').onclick = () => { w.keep = h.shots.map(s => ({ ...s })); w.step = 'shot'; hud(); fit(); }; $('#w2').onclick = () => finishSheet();
   } else if (w.step === 'shot') {
     H.near = out < club('dr').mu + 15; const P = planned(), set = H.near ? RES : TR; w.club = w.club || (H.near && out < 60 ? '58' : P.id);
-    panel('walk', `<p><b>Shot ${n + 1 + h.shots.filter(s => costs(s.r)).length + 2 * counted(h.re)}</b><span>${Math.round(playsTo(H.c, from, mid(g.green)))} to center</span></p><div class="hs wc">${S.bag.map(b => `<button class="chip${b.id === w.club ? ' on' : ''}" data-k="${b.id}">${cs(b.id)}</button>`).join('')}</div>${resGrid(set, null, true)}<button class="ln" id="wh">It went in</button>`);
+    panel('walk', `<p><b>Shot ${n + 1 + fees(h.shots) + 2 * counted(h.re)}</b><span>${Math.round(playsTo(H.c, from, mid(g.green)))} to center</span></p><div class="hs wc">${S.bag.map(b => `<button class="chip${b.id === w.club ? ' on' : ''}" data-k="${b.id}">${cs(b.id)}</button>`).join('')}</div>${resGrid(set, null, true)}<button class="ln" id="wh">It went in</button>`);
     const on = $('#clubs .chip.on'); if (on) on.parentNode.scrollLeft = on.offsetLeft - 130; go('#clubs [data-k]', d => { w.club = d.k; walkPanel(); });
-    const add = (k, p) => { const s = { p, club: w.club, g: 1 }; if (TR[k]) { s.r = k; s.side = k === 'L' ? 'L' : 'R'; } h.shots.push(s); H.pos = p.slice(); h.at = H.pos; w.club = null; if (navigator.vibrate) navigator.vibrate(8); hud(); fit(); };
+    const add = (k, p) => { const s = { p, club: w.club, g: 1 }; if (TR[k]) result(s, k, k === 'L' ? 'L' : 'R'); h.shots.push(s); H.pos = p.slice(); h.at = H.pos; w.club = null; if (navigator.vibrate) navigator.vibrate(8); hud(); fit(); };
     go('#clubs [data-tr]', d => add(d.tr, rough(d.tr, from))); $('#wh').onclick = () => { w.putts = 0; add('green', mid(g.green).slice()); w.step = 'sum'; hud(); };
   } else if (w.step === 'putts') {
     const FT = [3, 6, 10, 15, 20, 30, 45]; panel('walk', `<p><b>On the green</b><span>${count}</span></p><p class="lbl">Putts</p><div class="hs">${[1, 2, 3, 4, 5].map(k => `<button class="chip${k === w.putts ? ' on' : ''}" data-p="${k}">${k}</button>`).join('')}</div><p class="lbl">First putt</p><div class="hs">${FT.map(k => `<button class="chip${k === w.fp ? ' on' : ''}" data-f="${k}">${k === 45 ? '45+' : k} ft</button>`).join('')}</div><button class="btn go" id="wn">Next</button>`);
