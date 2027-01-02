@@ -1,7 +1,7 @@
 // The menu opens by itself under a mouse pointer (site.css). This is for fingers and for the keyboard.
-const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out,.apps.out')) el.classList.remove('out'); document.querySelector('.apps>button').setAttribute('aria-expanded', 'false'); };
+const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out,.apps.out')) el.classList.remove('out'); document.querySelector('.apps>a').setAttribute('aria-expanded', 'false'); };
 {
-  const menu = document.querySelector('.menu'), apps = menu.querySelector('.apps'), button = apps.querySelector('button'), folds = menu.classList.contains('fold');
+  const menu = document.querySelector('.menu'), apps = menu.querySelector('.apps'), button = apps.querySelector('a'), folds = menu.classList.contains('fold');
   let mouse = false;
   menu.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; });
   menu.addEventListener('keydown', e => { mouse = false; if (e.key === 'Escape') { closeMenus(); document.activeElement.blur(); } });
@@ -9,8 +9,9 @@ const closeMenus = () => { for (const el of document.querySelectorAll('.menu.out
     if (mouse) return;
     const here = e.target.closest('.here>a');
     if (here && folds && e.detail && !menu.classList.contains('out')) { e.preventDefault(); menu.classList.add('out'); }   // the first tap shows the others, the next one goes there
-    if (e.target.closest('button') !== button) return;
-    const on = !apps.classList.contains('out');
+    if (e.target.closest('a') !== button || !e.detail || apps.classList.contains('out')) return;   // Apps works the same way, and the Enter key goes straight to its page
+    e.preventDefault();
+    const on = true;
     if (folds && apps.classList.contains('here')) menu.classList.toggle('out', on);
     apps.classList.toggle('out', on); button.setAttribute('aria-expanded', on);
   });

@@ -28,7 +28,7 @@ FLICKR_ABOUT = "https://www.flickr.com/people/202084889@N02/"
 SUBSTACK = "https://nelsonoftheshire.substack.com/"
 NOTE = "No cookies, no tracking. Use anything here as you like, just never to harm, harass or dox anyone."
 GLASS = '<link rel="stylesheet" href="/assets/glass.css">\n<script src="/assets/glass.js" defer></script>\n<script src="/assets/light.js" defer></script>\n'
-APPS = (("darkslide", "Darkslide", "Camera photos, sorted by day", "/assets/darkslide.svg"), ("tachyon", "Tachyon", "Files straight to your own devices", "/tachyon/icon.png"), ("good-lies", "Good Lies", "Better golf, by the numbers", "/good-lies/icon.png"))
+APPS = tuple((to, word, LINES[to], icon) for to, word, icon in (("darkslide", "Darkslide", "/assets/darkslide.svg"), ("tachyon", "Tachyon", "/tachyon/icon.png"), ("good-lies", "Good Lies", "/good-lies/icon.png")))
 APP = json.loads((HERE / "content/darkslide.json").read_text())
 
 e = html.escape
@@ -106,8 +106,8 @@ class Site:
         on = lambda to: path.startswith(to + "/")
         apps = "".join(f'<li class="{to}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}><img src="{icon}" width="40" height="40" alt=""><span><b>{word}</b><small>{about}</small></span></a></li>' for to, word, about, icon in APPS)
         items = [(on(to), f'<li class="{to}{" here" if on(to) else ""}"><a href="/{to}/"{" aria-current=page" if on(to) else ""}>{word}</a></li>') for to, word in (("blog", "Blog"), ("photos", "Photos"))]
-        mine = any(on(to) for to, *_ in APPS)
-        items.append((mine, f'<li class="apps{" here" if mine else ""}"><button type="button" aria-expanded="false" aria-controls="apps">Apps</button><div class="drop" id="apps"><ul>{apps}</ul></div></li>'))
+        mine = on("apps") or any(on(to) for to, *_ in APPS)
+        items.append((mine, f'<li class="apps{" here" if mine else ""}"><a href="/apps/" aria-expanded="false" aria-controls="apps"{" aria-current=page" if on("apps") else ""}>Apps</a><div class="drop" id="apps"><ul>{apps}<li class="all"><a href="/apps/"><b>All apps</b></a></li></ul></div></li>'))
         fold = any(here for here, _ in items)
         return f'<ul class="menu{" fold" if fold else ""}">' + "".join(li for _, li in items) + "</ul>"
 
@@ -190,6 +190,11 @@ class Site:
 <section class="part wrap"><h2 class="silver">There are many more.</h2><p class="lead" style="margin-top:12px">My whole photostream, and a little about how I shoot, is on <a class="ink" href="{FLICKR}">Flickr</a>.</p><p style="display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:10px"><a class="go" href="{FLICKR_ABOUT}"><span class="tint">About my photography</span></a><a class="go" href="{FLICKR}"><span class="tint">Photostream</span></a></p></section>
 </main>
 <dialog class="viewer" aria-label="Photo"><div class="stage" tabindex="-1" autofocus></div><footer><p aria-live="polite"></p><nav><a href="{FLICKR}">Full size on Flickr</a><button data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 18 18"><path d="M11.5 3 5.5 9l6 6"/></svg></button><button data-go="1" aria-label="Next photo"><svg viewBox="0 0 18 18"><path d="m6.5 3 6 6-6 6"/></svg></button><button data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></button></nav></footer></dialog>""", "photos", f"photos/{self.photos[0]['id']}.jpg")
+
+    def apps(self):
+        """Where a click on Apps leads: a tile for each app, then why you would pick it. The words are in src/apps.html."""
+        tiles = "".join(f'<a class="{to}" href="/{to}/"><h3><img src="{icon}" width="48" height="48" alt="">{word}</h3><p class="dim">{line}</p></a>' for to, word, line, icon in APPS)
+        self.write("apps/index.html", f"Apps - {NAME}", "Darkslide, Tachyon and Good Lies: three free apps, and why you might want them.", (HERE / "src/apps.html").read_text().replace("{tiles}", tiles), "all-apps")
 
     def darkslide(self):
         a = APP
@@ -277,6 +282,7 @@ class Site:
         self.home()
         self.blog()
         self.gallery()
+        self.apps()
         self.darkslide()
         self.tachyon()
         self.good_lies()
