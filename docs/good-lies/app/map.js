@@ -28,8 +28,8 @@ function implied(h) { // what the marks alone say: strokes to reach the green, t
 const shift = (v, b, a) => a > b ? (v > b ? Math.max(v, a) : v + a - b) : a < b && v <= b ? v + a - b : v; // a stroke you had counted but not marked is filled in. Anything past that is a new one
 function rescore(h, fn) { // whatever fn does to the shots, the score follows
   const f = h.fin, b = f && implied(h), pen = f && f.pen; fn(); if (!f) return; const a = implied(h), n = Math.max(1, shift(f.score - f.putts, b.n, a.n)); let p = shift(f.putts, b.p, a.p); if (f.putts || (!b.on && a.on)) p = Math.max(1, p);
-  f.putts = p; f.score = n + p; f.pen = Math.max(0, shift(pen || 0, b.pen, a.pen)); if (a.fp && a.fp !== b.fp) f.fp = a.fp;
-  if (f.thin && H && h === H.h && H.g && a.on && n === a.n && p === a.p) { const { tee, lie, tc, td, ap, fp } = guess(); Object.assign(f, { tee, lie, tc, td, ap, fp }); delete f.thin; } // every stroke is on the map now, so the hole counts in full
+  f.putts = p; f.score = n + p; f.pen = Math.max(0, shift(pen || 0, b.pen, a.pen)); if (a.fp && a.fp !== b.fp) { f.fp = a.fp; delete f.fs; }
+  if (f.thin && H && h === H.h && H.g && a.on && n === a.n && p === a.p) { const { tee, lie, tc, td, ap, fp } = guess(); Object.assign(f, { tee, lie, tc, td, ap, fp }); delete f.thin; delete f.fs; delete f.ts; } // every stroke is on the map now, so the hole counts in full
 }
 const tally1 = h => h.fin ? `${aN(h.fin.score).toLowerCase()} ${h.fin.score} with ${plural(h.fin.putts, 'putt')}` : '', nowIs = (h, was) => !h.fin ? '' : was === tally1(h) ? ` Still ${tally1(h)}.` : ` Now ${tally1(h)}.`;
 
@@ -37,7 +37,7 @@ const tally1 = h => h.fin ? `${aN(h.fin.score).toLowerCase()} ${h.fin.score} wit
 function planned() { // what you meant to do from your last spot: the target you tapped or the one your clubs suggest, and the club that fits it
   const { h, g, c } = H, from = h.shots.at(-1).p, tee = h.shots.length === 1, a = h.aim || autoAim(from) || mid(g.green); return { a, tee, id: pickClub(playsTo(c, from, a), tee).id };
 }
-const flown = (c, from, to) => { const x = carryX(from, to), u = rise(c, from, to); return { flat: yds(from, to) / x + u, x: Math.round(x * 1000) / 1000, ...(Math.abs(u) > .5 ? { u: Math.round(u * 10) / 10 } : {}) }; };
+const flown = (c, from, to, was) => { const cd = was ? { t: was[0], w: was[1], d: was[2], h: was[3], el: c.el } : condNow(), x = carryX(from, to, cd), u = rise(c, from, to); return { flat: yds(from, to) / x + u, x: Math.round(x * 1000) / 1000, w: [cd.t, cd.w, Math.round(cd.d), Math.round(cd.h)], ...(Math.abs(u) > .5 ? { u: Math.round(u * 10) / 10 } : {}) }; };
 function newShot(from, to) { // the club is the one that fit before you swung. Guessing it from where the ball went would hide every shot that came up short
   const { c, g } = H, { flat, ...air } = flown(c, from, to), tee = H.h.shots.length === 1; if (!g) return { p: to.slice(), club: pickClub(flat, tee).id, q: 1, ...air };
   if (onG(g, from)) return { p: to.slice(), club: '58', q: 1, pt: 1 }; // pt: it started on the green, so it was a putt
@@ -45,18 +45,18 @@ function newShot(from, to) { // the club is the one that fit before you swung. G
   return { p: to.slice(), club: fits ? P.id : pickClub(flat, P.tee).id, q: 1, ...(fits && off < 35 ? { a: close1(P.a) } : {}), ...air }; // q: the club is a good guess until you tap it
 }
 function refit(h, k) { // a shot whose start or finish moved: its yards change, and so does a club nobody has confirmed
-  const s = h.shots[k], f = h.shots[k - 1]; if (!s || !f) return; const { flat, ...air } = flown(H.c, f.p, s.p); delete s.u; Object.assign(s, air); delete s.pt; if (H.g && onG(H.g, f.p)) s.pt = 1;
+  const s = h.shots[k], f = h.shots[k - 1]; if (!s || !f) return; const { flat, ...air } = flown(H.c, f.p, s.p, s.w); delete s.u; Object.assign(s, air); delete s.pt; if (H.g && onG(H.g, f.p)) s.pt = 1;
   if (s.q && !s.pt) { const b = club(s.club); if (!b || flat < b.mu * .6 || flat > b.mu * 1.25) { s.club = pickClub(flat, k === 1).id; delete s.a; } } agree(h.fin, h.shots, k, s.r);
 }
 function mark() { // always works. If it was a mistake, Undo is right there
-  const { h } = H, t = performance.now(), from = h.shots.at(-1).p, mat = H.a.kind === 'range'; if (H.tapped && t - H.tapped < 600) return; H.tapped = t; let to = spotNow(), say = '';
+  const { h } = H, t = performance.now(), from = h.shots.at(-1).p, mat = H.a.kind === 'range'; if (H.tapped && t - H.tapped < 600) return; H.tapped = t; let to = spotNow(), say = '', how = H.couch || mat || !H.me ? { h: 1 } : { e: Math.max(1, Math.round((gps.at || {}).e || GPS)) }; // how well this spot is known: what the phone says about its own GPS, or placed by hand
   if (yds(from, to) < 5) {
     if (mat) { to = planned().a.slice(); say = 'Marked at your target. Drag the blue dot to change it.'; }
     else if (H.couch) {
-      const aim = planned().a, d = yds(from, aim), n = () => (Math.random() + Math.random() + Math.random() - 1.5), br = bearing(from, aim) + n() * 4 + (d > 180 ? 2.2 : .6), L = d * (1 + n() * .055) / YD; to = [from[0] + Math.sin(br * RAD) * L, from[1] + Math.cos(br * RAD) * L]; if (!S.told) { S.told = 1; say = 'Couch mode hit that one for you. Drag the blue dot to move it.'; }
+      const aim = planned().a, d = yds(from, aim), n = () => (Math.random() + Math.random() + Math.random() - 1.5), br = bearing(from, aim) + n() * 4 + (d > 180 ? 2.2 : .6), L = d * (1 + n() * .055) / YD; how = { z: 1 }; to = [from[0] + Math.sin(br * RAD) * L, from[1] + Math.cos(br * RAD) * L]; if (!S.told) { S.told = 1; say = 'Couch mode hit that one for you. Drag the blue dot to move it.'; }
     } else say = H.me ? 'Marked right by your last one.' : 'No GPS yet, so this is at your last spot.';
   }
-  snap('Mark'); const was = tally1(h); rescore(h, () => h.shots.push(newShot(from, to))); if (h.fin) say = `Marked.${nowIs(h, was)}`; delete h.aim; delete h.hold; delete h.lost; H.pos = to.slice(); H.away = false; h.at = H.pos; H.aim = H.held = H.cam = null; H.mode = 'auto'; save(); fold(); hud(); fit(); buzz(); if (!h.shots.at(-1).pt) clubPanel(true); if (say) toast(say, ...(H.couch || mat ? [] : ['Undo', undo]));
+  snap('Mark'); const was = tally1(h); rescore(h, () => h.shots.push({ ...newShot(from, to), ...how })); if (h.fin) say = `Marked.${nowIs(h, was)}`; delete h.aim; delete h.hold; delete h.lost; H.pos = to.slice(); H.away = false; h.at = H.pos; H.aim = H.held = H.cam = null; H.mode = 'auto'; save(); fold(); hud(); fit(); buzz(); if (!h.shots.at(-1).pt) clubPanel(true); if (say) toast(say, ...(H.couch || mat ? [] : ['Undo', undo]));
 }
 function slotFor(p) { // where a forgotten shot belongs, by how far down the hole it is
   const { h, g, L } = H; if (g && onG(g, p)) return h.shots.length; // on the green the balls say nothing about order, so it's the latest one. The panel can move it back
@@ -64,7 +64,7 @@ function slotFor(p) { // where a forgotten shot belongs, by how far down the hol
 }
 function addShot(p, k = slotFor(p)) {
   const { h, g } = H, from = h.shots[k - 1].p, was = tally1(h), putt = g && onG(g, from); let s; snap(putt ? 'Added putt' : 'Added shot');
-  rescore(h, () => { const keep = h.shots; h.shots = keep.slice(0, k); s = newShot(from, p); if (k < keep.length) delete s.a; h.shots = [...h.shots, s, ...keep.slice(k)]; refit(h, k + 1); if (k === 1) agree(h.fin, h.shots, 1, null); });
+  rescore(h, () => { const keep = h.shots; h.shots = keep.slice(0, k); s = { ...newShot(from, p), h: 1 }; if (k < keep.length) delete s.a; h.shots = [...h.shots, s, ...keep.slice(k)]; refit(h, k + 1); if (k === 1) agree(h.fin, h.shots, 1, null); });
   if (k === h.shots.length - 1) { delete h.hold; delete h.lost; delete h.aim; h.at = p.slice(); if (H.couch || H.a.kind === 'range') H.pos = p.slice(); else if (H.me) { H.away = false; H.pos = H.me.slice(); } }
   H.pin = null; save(); fold(); hud(); if (!H.cam) fit(); buzz(); toast(h.fin ? `Added.${nowIs(h, was)}` : `Added${s.pt ? '' : ` as ${k === 1 ? 'your tee shot' : 'shot ' + k}`}, ${howFar(h.shots, k, 1)}.`, 'Undo', undo);
 }
@@ -145,7 +145,7 @@ function holeSheet() {
   };
   const finish = k => { // a drag has ended
     if (k.t === 'aim' || k.t === 'me' || k.t.startsWith('ball')) { const s = H.h.shots, i = k.t === 'me' ? s.length - 1 : +k.t.slice(4); if (WK && k.t === 'me' && s.length > 1) { s.at(-1).p = H.pos.slice(); delete s.at(-1).g; save(); return hud(); }
-      if (k.with || k.t.startsWith('ball')) { s[i].p = close1(s[i].p); refit(H.h, i); refit(H.h, i + 1); if (i === s.length - 1 && (H.couch || H.a.kind === 'range')) { H.pos = s[i].p.slice(); H.h.at = H.pos; } fold(); row(); }
+      if (k.with || k.t.startsWith('ball')) { s[i].p = close1(s[i].p); s[i].h = 1; delete s[i].e; delete s[i].z; refit(H.h, i); refit(H.h, i + 1); if (i === s.length - 1 && (H.couch || H.a.kind === 'range')) { H.pos = s[i].p.slice(); H.h.at = H.pos; } fold(); row(); }
       save(); if (H.g && !H.cam && !H.rv) return fit(); } drawHole();
   };
   const up = e => {

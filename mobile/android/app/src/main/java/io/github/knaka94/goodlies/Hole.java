@@ -30,7 +30,7 @@ class Hole {
     final double[] ll, mid, at;
     final double[][] green;
     final double windSpeed;
-    private final double air, from;
+    private final double air, from, tail; // tail: how much a mile an hour behind you helps, as a share of the shot. It depends on how far you hit it
     private double hx, hy, hs; // the ground around the hole: heights on a grid, in quarter feet, two letters a square, the first row furthest south
     private int hw, hh;
     private String hills = "";
@@ -54,6 +54,7 @@ class Hole {
         for (int i = 0; i < green.length; i++) green[i] = point(g.getJSONArray(i));
         air = j.getDouble("air");
         windSpeed = j.getDouble("wind");
+        tail = j.optDouble("tail", .0055);
         from = j.getDouble("from");
         JSONObject z = j.optJSONObject("hills");
         if (z == null) return;
@@ -104,7 +105,7 @@ class Hole {
         }
         double front = hits.size() > 1 ? d * Collections.min(hits) : Math.max(0, d - 12);
         double back = hits.isEmpty() ? d + 12 : d * Collections.max(hits);
-        double head = windSpeed * Math.cos((from - b) * RAD), carry = air * (head > 0 ? 1 - .0068 * head : 1 - .0055 * head);
+        double head = windSpeed * Math.cos((from - b) * RAD), carry = air * (head > 0 ? 1 - .0068 * head : 1 - tail * head);
         double up = (feet(mid) - feet(p)) / 3; // a yard up plays a yard longer
         Numbers n = new Numbers();
         n.onGreen = inside(p);

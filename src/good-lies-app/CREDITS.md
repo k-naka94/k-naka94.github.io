@@ -8,8 +8,8 @@
 - Slope: heights every 20 meters from the US Geological Survey's 3D Elevation Program (elevation.nationalmap.gov), fetched December 2026. Public domain. A yard up plays a yard longer and a yard down a yard shorter, from TrackMan research reported by Golf Digest.
 - Choice or swing: the approach follows Broadie and Ko, "A Simulation Model to Analyze the Impact of Distance and Direction on Golf Scores" (2009), including how far amateurs spray it by scoring level. The 0.8 stroke cut-off for a shot worth showing is from Broadie (2008).
 - Weather: Open-Meteo (CC BY 4.0) and the US National Weather Service (public domain).
-- Strokes gained tables: Mark Broadie, "Assessing Golfer Performance on the PGA TOUR" and "Every Shot Counts".
-- Handicap: Rules of Handicapping, effective January 2024, USGA and The R&A (rules 3.1, 3.2, 5.1, 5.2, 5.7, 5.8, 5.9 and 6.1). The playing conditions adjustment is left at 0. The expected score for holes not played isn't published, so it uses 0.52 x handicap + 1.2 for nine holes, which matches the USGA's own worked example. This is an estimate, not an official Handicap Index.
+- Strokes gained, the typical golfer, wind and weather: see [the numbers behind the statistics](#the-numbers-behind-the-statistics).
+- Handicap: Rules of Handicapping, effective January 2024, USGA and The R&A (rules 3.1, 3.2, 5.1, 5.2, 5.7, 5.8, 5.9 and 6.1). The playing conditions adjustment is left at 0. Before there is a handicap a hole counts for at most par plus five, then net double bogey. The expected score for holes not played isn't published, so it uses 0.52 x handicap + 1.2 for nine holes, which matches the USGA's own worked example. This is an estimate, not an official Handicap Index.
 - BanBury, Falcon Crest, Quail Hollow and TimberStone: yardages, pars and hole handicaps from their scorecards, supplied December 2026. Ratings are on the Quail Hollow and TimberStone cards. BanBury's are from GolfPass, matched by tee name and yardage, and Falcon Crest's are from BlueGolf. Tee boxes placed by eye on the aerial photo.
 - Ridgecrest Executive, Falcon Crest Freedom and Cadet, and Ridgecrest's 18: yardages, pars, hole handicaps and ratings from GolfPass and 9holegolfcourses.com, read December 2026. None of these are mapped yet, so the maps are drawn as people play them.
 - What tour pros do differently: Mark Broadie, "Assessing Golfer Performance Using Golfmetrics" (2008), "Assessing Golfer Performance on the PGA TOUR" (2012) and "Every Shot Counts" (2014). PGA TOUR 2025 averages by way of Today's Golfer, Shot Scope and the USGA and R&A distance report. Putts from three feet: GOLF.com. Shot spread at 300 yards: Scott Fawcett in Golf Digest, 2020. Quiet eye: Vine, Moore and Wilson, Frontiers in Psychology, 2011, and Vickers, International Journal of Golf Science, 2012.
@@ -18,6 +18,34 @@
 - Typeface: Inter, SIL Open Font License 1.1.
 
 `courses.json` and `index.json` are derived from the ODbL sources above and are available under the same licence: https://opendatacommons.org/licenses/odbl/1-0/
+
+## The numbers behind the statistics
+
+Checked against the pages below on January 1 and 2, 2027. `node tests/good-lies/model.cjs` compares the app's numbers with these figures and fails if they drift apart. `node tests/good-lies/habits.cjs` plays invented golfers, whose real ability is known, through the habit check.
+
+| What | Source |
+| --- | --- |
+| Tour strokes to finish, by distance and lie, and tour putting | Mark Broadie, "Assessing Golfer Performance on the PGA TOUR" (2011), table 9, and "Every Shot Counts" (2014). All 166 figures off the green are in the app as published |
+| Putts made, 0 to 25 handicap, 8 distances | Shot Scope, in [MyGolfSpy, August 14, 2025](https://mygolfspy.com/news-opinion/putting-make-percentage-by-handicap-full-chart-are-you-above-or-below-average/) |
+| Where a three-putt becomes likelier than a one-putt | Shot Scope, in [Golf Monthly](https://www.golfmonthly.com/features/golfs-putting-precipice-at-what-distance-is-a-3-putt-more-likely-than-a-1-putt) |
+| Three-putts | Shot Scope, in [Golf Monthly, August 16, 2024](https://golfmonthly.com/features/data-reveals-how-many-3-putts-amateur-golfers-make-per-round) |
+| Putts per round | Shot Scope, in [MyGolfSpy, August 8, 2025](https://mygolfspy.com/news-opinion/instruction/how-many-putts-should-you-have-per-round-based-on-your-handicap/) |
+| Greens hit per round | Shot Scope, in [Golf Monthly, September 11, 2026](https://www.golfmonthly.com/features/how-many-greens-in-regulation-5-10-and-15-handicap-golfers) |
+| Greens hit and distance left from 100 and 150 yards | Shot Scope, in [MyGolfSpy, January 26, 2026](https://mygolfspy.com/news-opinion/instruction/100-yards-feels-like-a-scoring-shot-but-the-data-says-otherwise/) |
+| Par 3 scores and greens hit, by length | Shot Scope, in [Golf Monthly, May 2, 2025](https://golfmonthly.com/features/do-you-play-par-3s-better-than-the-average-amateur-golfer-compare-using-the-latest-2025-data) |
+| Par 4 and par 5 scores | Shot Scope, in [MyGolfSpy, April 30, 2026](https://mygolfspy.com/news-opinion/instruction/what-you-should-expect-to-shoot-on-each-hole-based-on-your-handicap/) |
+| Up and downs, strokes to finish and distance left inside 50 yards | Shot Scope, in [MyGolfSpy, October 23, 2025](https://mygolfspy.com/news-opinion/how-good-is-your-short-game-performance-chart-by-handicap/) |
+| Penalties per round | Shot Scope, ["Strokes Gained"](https://shotscope.com/ebook/Strokes_Gained.pdf), page 4. Arccos counts fewer at the same handicap |
+| How far shots scatter | Broadie and Ko (2009) for direction by skill, fitted to the greens hit and distances left above, on the greens of this app's own courses |
+| Wind: .68% of a shot for each mph into you, .25% to .55% behind you depending on how far you hit it | TrackMan, by Andrew Rice in [GOLF.com, June 24, 2019](https://golf.com/instruction/weather-conditions-effect-golf-ball/) (300 yards, 20 mph), and Rice and PING's Chris Broadie in [Golf Digest, May 5, 2023](https://www.golfdigest.com/story/wind-formula-mistake-downhead-headwind-effects) (driver swings of 80 to 95 mph) |
+| What rough weather costs | Ehrlich and others, [International Journal of Golf Science 13(1), 2025](https://lida.sport-iat.de/twm/Record/4096127), with the size of each effect as reported in Lou Stagner's newsletter, issue 118. Tour pros only. Nobody has published it for amateurs |
+| How close a phone's GPS gets | [GPS.gov](https://www.gps.gov/systems/gps/performance/accuracy/): 4.9 meters under open sky. The app uses your phone's own figure when it gives one |
+
+What is estimated rather than published, so nobody mistakes it for a measurement:
+
+- Strokes to finish for an amateur from every distance. Shot Scope publishes averages, not a table, so the app keeps the tour table's shape and adds a gap for each handicap. That lands within about a tenth of a stroke of the published averages from chips to par 5s. On par 3s over 200 yards the published scores run up to .4 higher.
+- Anything past a 25 handicap. The published figures stop there and the app carries the lines on.
+- Three-putt chances at each distance. Only the crossing points, the rates per round and the putts per round are published, and the curve is fitted to those.
 
 ## Salt Lake City area scorecards
 

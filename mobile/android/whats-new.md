@@ -1,7 +1,7 @@
 Good Lies for Android, in beta. It needs Android 8 or newer.
 
-New: a map that moves with one finger and turns with two, marking that never says no, undo as far back as you like, clubs with more than one course, the closest course first, and bigger numbers with the wind and temperature in color. Putts start at one and count up, scores can be changed from the scorecard, and the hole shows how many yards uphill or downhill the green is. The target is a crosshair now, or a golf ball if you pick it in your profile.
+New: the statistics have been checked from top to bottom against published numbers, and corrected where they were off. Open any shot you marked to see what it was worth against a typical golfer at your handicap, and how far off that could be. The first putt is now a dashed guess until you tap its real length, because GPS can't see the flag.
 
-Also new since 1.1: finishing a round from any hole, and swiping a saved round away.
+Your numbers may move a little after this update. Your rounds and scores don't change.
 
 Install it over the version you have and your rounds stay. The steps are at https://k-naka94.github.io/good-lies/
