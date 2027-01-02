@@ -98,6 +98,8 @@ class Site:
             text = re.sub(r'src="(?:\.\./)*(blog/\w+\.webp)"', lambda m: 'src="data:image/webp;base64,' + base64.b64encode((HERE / "content/files" / m[1]).read_bytes()).decode() + '"', text)
         file = self.out / path
         file.parent.mkdir(parents=True, exist_ok=True)
+        # the address changes with the file, so a browser never pairs a new page with the style it saved earlier
+        text = re.sub(r'(assets/)([\w-]+\.(?:css|js))"', lambda m: f'{m[1]}{m[2]}?{self.stamp(m[2])}"', text)
         file.write_text(text)
 
     def menu(self, path):
@@ -123,6 +125,10 @@ class Site:
     def spread(self, path, body):
         up = "../" * path.count("/")
         return re.sub(r'data-set="([^"]*)"', lambda m: 'srcset="' + ",".join(up + part.lstrip("/") for part in m[1].split(",")) + '"', body)
+
+    def stamp(self, name):
+        file = next(f for f in (HERE / "src/assets" / name, HERE / "src/glass" / name) if f.exists())
+        return hashlib.sha256(file.read_bytes()).hexdigest()[:8]
 
     def write(self, path, title, about, body, kind="", image=None, head=""):
         self.page(path, title, about, self.spread(path, body), kind, image, head)
