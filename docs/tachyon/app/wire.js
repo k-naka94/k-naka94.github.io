@@ -107,10 +107,13 @@ function long(short, bytes) {
   return Array.from(atob(short.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 }
 
+/** What the computer calls this phone, and the color it gave it. Older versions give none. */
+const here = w => ({ you: w.you || null, color: w.color || null, tint: /^#[0-9a-f]{6}$/.test(w.tint) ? w.tint : null });
+
 export class NotPaired extends Error {}
 
 /** One open connection. */
-async function enter(at, port, certs, token, name) {
+async function enter(at, port, certs, token, me) {
   const host = at.includes(':') && !at.startsWith('[') ? `[${at}]` : at;
   const wt = new WebTransport(`https://${host}:${port}${PATH}`, { serverCertificateHashes: certs.map(c => ({ algorithm: 'sha-256', value: unhex(c) })) });
   wt.closed.catch(() => {});
@@ -119,7 +122,7 @@ async function enter(at, port, certs, token, name) {
     await limit(wt.ready, 6000, 'no answer');
     const pair = await myKey(), key = hex(await crypto.subtle.exportKey('raw', pair.publicKey));
     const s = await wt.createBidirectionalStream(), w = s.writable.getWriter(), r = new Tap(s.readable);
-    await w.write(json({ key, name, token }));
+    await w.write(json({ key, ...me, token }));
     const challenge = unhex((await r.json()).challenge), lead = text.encode('tachyon phone 1');
     if (challenge.length !== 32) throw Error('garbled message');
     const signed = new Uint8Array(lead.length + 32); signed.set(lead); signed.set(challenge, lead.length);
@@ -136,23 +139,23 @@ export class Computer {
   get name() { return this.saved.name; }
   get near() { return !!this.wt; }
 
-  static async pair(invite, name) {
-    const { wt, welcome } = await enter(invite.at, invite.port, invite.certs, invite.token, name);
+  static async pair(invite, me) {
+    const { wt, welcome } = await enter(invite.at, invite.port, invite.certs, invite.token, me);
     try { wt.close(); } catch { /* Already gone. */ }
-    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, since: Date.now() };
+    return { name: welcome.name, at: invite.at, port: invite.port, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, since: Date.now(), ...here(welcome) };
   }
 
   /** Runs for as long as the computer is paired. */
-  async run(awake, name) {
+  async run(awake, me) {
     let rest = 500;
     while (!this.over) {
       await awake();
       for (const at of [this.saved.at, this.saved.host].filter(Boolean)) {
         if (this.over) return;
         try {
-          const { wt, welcome } = await enter(at, this.saved.port, this.saved.certs, undefined, name());
+          const { wt, welcome } = await enter(at, this.saved.port, this.saved.certs, undefined, me());
           rest = 500;
-          Object.assign(this.saved, { name: welcome.name, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest });
+          Object.assign(this.saved, { name: welcome.name, certs: welcome.certs, host: welcome.host || null, guest: !!welcome.guest, ...here(welcome) });
           this.party = false;
           this.wt = wt;
           this.tell('changed', this);

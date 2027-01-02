@@ -2,6 +2,7 @@ import { Computer, NotPaired, inbox, readInvite } from './wire.js';
 import { Stage } from './stage.js';
 import { Globe } from './globe.js';
 import { Hum } from './hum.js';
+import { guide, steps } from './guide.js';
 
 const $ = s => document.querySelector(s), make = (tag, name, words) => { const e = document.createElement(tag); if (name) e.className = name; if (words !== undefined) e.textContent = words; return e; };
 const stage = new Stage(), hum = new Hum(), space = $('#space');
@@ -12,7 +13,13 @@ stage.calm = still.matches; still.addEventListener('change', () => { stage.calm 
 
 const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${(n / 1e9).toFixed(1)} GB`;
 const date = ms => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-const phone = apple ? (/iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : 'iPad') : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Web browser';
+const phone = apple ? (/iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : 'iPad') : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Browser';
+// Every browser on an iPhone keeps its buttons somewhere else. Empty means a page inside another app.
+const agent = navigator.userAgent, version = +(/Version\/(\d+)/.exec(agent)?.[1] ?? 0);
+const browser = Object.entries({ CriOS: 'Chrome', FxiOS: 'Firefox', EdgiOS: 'Edge', 'Ddg/': 'DuckDuckGo', 'OPT/': 'Opera', 'OPiOS': 'Opera', 'GSA/': '' }).find(([k]) => agent.includes(k))?.[1] ?? (navigator.brave ? 'Brave' : version ? 'Safari' : '');
+
+// Android offers a button that adds the app in one tap.
+let prompt = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; });
 
 // What is paired
 
@@ -21,13 +28,15 @@ const targets = () => computers.filter(c => chosen.has(c));
 const called = list => list.length === 1 ? list[0].name : list.length === computers.length && list.length > 2 ? `all ${list.length} computers` : `${list.length} computers`;
 /** What the computers call this phone. Empty until someone writes a name. */
 const myName = () => localStorage.getItem('name') ?? '';
+/** What this phone tells a computer about itself. It keeps its color on the next computer if it can. */
+const me = () => ({ name: myName(), kind: phone, color: computers.find(c => c.saved.color)?.saved.color });
 const keep = () => localStorage.setItem('computers', JSON.stringify(computers.map(c => c.saved)));
 const showing = () => document.hidden ? new Promise(go => document.addEventListener('visibilitychange', function seen() { if (!document.hidden) { document.removeEventListener('visibilitychange', seen); go(); } })) : Promise.resolve();
 
 function remember(saved) {
   const same = computers.find(c => c.saved.certs.some(x => saved.certs.includes(x)));
   if (same) { same.leave(); computers = computers.filter(c => c !== same); }
-  const c = new Computer(saved, told); computers.push(c); chosen = new Set([c]); keep(); c.run(showing, myName); show();
+  const c = new Computer(saved, told); computers.push(c); chosen = new Set([c]); keep(); c.run(showing, me); show();
   return c;
 }
 function forget(c) { c.leave(); computers = computers.filter(x => x !== c); chosen.delete(c); if (!chosen.size && computers.length) chosen.add(computers[0]); keep(); show(); }
@@ -251,8 +260,10 @@ function list() {
     row.append(pick, drop); box.append(row);
   }
 }
-$('#who').onclick = () => { list(); $('#mine').value = myName(); $('#mine').placeholder = phone; $('#devices').showModal(); };
+$('#who').onclick = () => { list(); $('#mine').value = myName(); $('#mine').placeholder = targets()[0]?.saved.you ?? phone; $('#app').hidden = solo || !(apple || prompt); $('#devices').showModal(); };
 $('#mine').addEventListener('change', e => { const name = e.target.value.trim(); if (name === myName()) return; localStorage.setItem('name', name); computers.forEach(c => c.again()); });
+$('#me').onclick = () => $('#who').onclick();
+$('#app').onclick = () => { $('#devices').close(); if (apple) home(); else { prompt.prompt(); prompt = null; } };
 $('#join').onclick = () => { $('#devices').close(); scan(); };
 
 /** Reads a computer's code with the camera, so one app can pair with any number of computers. */
@@ -278,15 +289,15 @@ async function scan() {
   } catch {
     if (!d.open) return;
     d.close();
-    panel("Tachyon can't use the camera", `Close Tachyon, open it again and tap Allow. If it doesn't ask, turn the camera on in Settings, Apps, Safari.`, [], [['Try again', scan, true], later]);
+    panel("Tachyon can't use the camera", `Close Tachyon, open it again and tap Allow. If it doesn't ask, turn the camera on in Settings, Apps, ${browser || 'Safari'}.`, [], [['Try again', scan, true], later]);
   } finally { film?.getTracks().forEach(t => t.stop()); video.srcObject = null; }
 }
 
 function panel(title, words, steps, buttons) {
-  const d = $('#welcome'); d.querySelectorAll('.taps,.then,.arrow').forEach(e => e.remove()); d.querySelector('h2').textContent = title; d.querySelector('.say').textContent = words;
+  const d = $('#welcome'); d.querySelectorAll('.guide,.arrow').forEach(e => e.remove()); d.classList.remove('wide'); d.querySelector('h2').textContent = title; d.querySelector('.say').textContent = words;
   d.querySelector('ol').replaceChildren(...steps.map(s => make('li', '', s)));
   d.querySelector('.column').replaceChildren(...buttons.map(([name, go, main]) => { const b = make('button', main ? 'main' : '', name); b.onclick = go; return b; }));
-  if (!d.open) d.showModal();
+  if (!d.open) d.showModal(); d.querySelector('h2').focus();
 }
 $('#welcome').addEventListener('cancel', e => { if (pairing) e.preventDefault(); });
 
@@ -341,25 +352,21 @@ function drawCode(canvas, rows) {
 // Every way of arriving here gets only its own next step.
 const later = ['Not now', () => $('#welcome').close()];
 const camera = ['Scan', scan, true];
-const SIGNS = {
-  menu: '<path d="M5 7h14M5 12h14M5 17h9"/>', more: '<circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/>',
-  share: '<path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6.5V20.5h11V10.5H16"/>', add: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
-};
-/** iOS lets only the person add a page to the Home Screen, so this shows the exact buttons. They moved in iOS 26 and again in 27. */
-function home() {
-  const safari = /Version\/(\d+)/.exec(navigator.userAgent), other = /CriOS|FxiOS|EdgiOS|OPiOS|GSA/.test(navigator.userAgent), since = safari && !other && phone === 'iPhone' ? +safari[1] : 0;
-  const first = since >= 27 ? ['menu', 'Tap the menu beside the address'] : since === 26 ? ['more', 'Tap the three dots'] : null;
-  panel('Add Tachyon to your Home Screen', '', [], []);
-  const d = $('#welcome'), rows = make('div', 'taps');
-  for (const [sign, words] of [first, ['share', first ? 'Share' : 'Tap Share'], ['add', 'Add to Home Screen']].filter(Boolean)) {
-    const row = make('div'), box = make('span'); box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGNS[sign]}</svg>`;
-    row.append(box, words); rows.append(row);
-  }
-  d.querySelector('ol').before(rows); d.querySelector('ol').after(make('p', 'say then', 'Then open Tachyon there. It pairs by itself.'));
-  if (first) { const arrow = make('div', `arrow ${first[0]}`); arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg>'; d.append(arrow); }
+/** How to add this page to the Home Screen. iOS lets only the person do it, so this plays every tap. */
+function home(invite) {
+  const how = steps(browser, version, phone === 'iPad'), here = invite ? [[`Skip this and use it ${browser ? `in ${browser}` : 'here'}`, () => pair(invite)]] : [['Not now', () => $('#welcome').close()]];
+  if (!how) return elsewhere(here);
+  panel('Put Tachyon on your Home Screen', '', [], here);
+  const d = $('#welcome'); d.classList.add('wide'); d.querySelector('ol').before(guide(how));
+  if (how.point) { const arrow = make('div', `arrow ${how.point}`); arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg>'; d.append(arrow); }
+}
+/** For the small browsers inside other apps, which have no Home Screen button. */
+function elsewhere(others = []) {
+  const link = location.href.replace(/^https:/, 'x-safari-https:');
+  panel('Open this in Safari', `${browser === '' ? 'The app you are in' : browser} can't do this, but Safari can.`, [], [['Open Safari', () => { location.href = link; }, true], ['Copy the link', async e => { try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied. Paste it in Safari'; } catch { e.target.textContent = "Couldn't copy it"; } }], ...others]);
 }
 function welcome() {
-  if (!window.WebTransport || !navigator.storage?.getDirectory) return panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
+  if (!window.WebTransport || !navigator.storage?.getDirectory) return apple && browser !== 'Safari' ? elsewhere() : panel('This browser is too old', apple ? 'Tachyon needs iOS 26.4 or newer. You can update in Settings, General, Software Update.' : 'Tachyon needs a newer browser.', [], []);
   const invite = readInvite(location.hash), used = JSON.parse(localStorage.getItem('used') ?? '[]');
   const fresh = invite && !used.includes(invite.token) ? invite : null;
   // A party is for one evening, so it needs nothing on the Home Screen and works right here.
@@ -367,17 +374,18 @@ function welcome() {
     if (computers.some(c => c.saved.certs.includes(invite.certs[0]))) return;
     return fresh ? joinParty(fresh) : computers.length ? undefined : panel('This party is over', "To join another one, point your camera at its code.", [], [['OK', () => $('#welcome').close(), true]]);
   }
-  if (fresh && apple && !solo) {
-    // Only Safari shows this card, so a second code here usually means the app is already on the phone.
+  // In a browser on an iPhone: the app is the better way, and the browser works too.
+  if (fresh && apple && !solo && !computers.length) {
+    // A second code here usually means the app is already on the phone.
     const before = localStorage.getItem('shown'); localStorage.setItem('shown', fresh.token);
-    if (before && before !== fresh.token) return panel('Open Tachyon from your Home Screen', 'Tap ▾ there, then Add a computer, and scan this code.', [], [["It isn't on my Home Screen", home]]);
-    return home();
+    if (before && before !== fresh.token) return panel('Is Tachyon on your Home Screen?', 'Then open it there, tap ▾ and Add a computer, and scan this code.', [], [["No, it isn't", () => home(fresh), true]]);
+    return home(fresh);
   }
   // Opened from the Home Screen for the first time: the scanned code came along, so there is nothing left to ask.
   // It comes along every time after that too, so it no longer counts once there is a computer.
   if (fresh && apple && !computers.length) return void pair(fresh);
-  if (fresh && apple) return;
-  if (fresh) return panel('Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], later]);
+  if (fresh && apple && solo) return;
+  if (fresh) return panel(computers.length ? 'Pair with another computer?' : 'Pair with your computer?', `This lets this ${phone} and the computer at ${fresh.at} send things to each other. Each time, the other side still has to accept.`, [], [['Pair', () => pair(fresh), true], later]);
   if (computers.length) return;
   if (location.hash.length > 1 && !invite) return panel("This code can't be read", 'Scan it again from the computer.', [], [camera, later]);
   panel('Scan the code on your computer', 'In Tachyon there, choose Devices, then Pair an iPhone.', [], [camera, later]);
@@ -390,19 +398,30 @@ async function pair(invite) {
     // The first try can fail while that question is still open, so it gets a little time.
     let saved; const until = Date.now() + 25000;
     while (!saved) {
-      try { saved = await Computer.pair(invite, myName() || phone); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
+      try { saved = await Computer.pair(invite, { ...me(), name: myName() || phone }); } catch (e) { if (e instanceof NotPaired || Date.now() > until) throw e; await new Promise(go => setTimeout(go, 1500)); }
     }
     localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used') ?? '[]').slice(-9), invite.token]));
     // The code this app was added with is done too, even if another one was scanned.
     const first = readInvite(location.hash); if (first) localStorage.setItem('used', JSON.stringify([...JSON.parse(localStorage.getItem('used')), first.token]));
-    remember(saved); $('#welcome').close(); say(saved.guest ? `You're at ${saved.name}'s party` : `Paired with ${saved.name}`, saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.');
+    remember(saved); $('#welcome').close(); const where = saved.guest ? `You're at ${saved.name}'s party.` : `Paired with ${saved.name}.`, next = saved.guest ? 'Photos show up here when they are sent.' : 'Add something and send it.';
+    say(saved.color ? `You're ${saved.color}` : where.slice(0, -1), saved.color ? `${where} ${next}` : next);
   } catch (e) {
     if (e instanceof NotPaired && invite.party) panel("This code doesn't work any more", 'Ask for the code again and point your camera at it.', [], [['OK', () => $('#welcome').close(), true]]);
     else if (e instanceof NotPaired) panel('This code has run out', 'Show a new one on your computer. In Tachyon there, choose Devices, then Pair an iPhone.', [], [...solo || !apple ? [['Scan the new code', scan, true]] : [], later]);
-    else panel("Couldn't reach your computer", "Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or Safari has to be on.", [], [['Try again', () => pair(invite), true], later]);
+    else panel("Couldn't reach your computer", `Check that it's on the same network and Tachyon is open there. In Settings, Privacy & Security, Local Network, Tachyon or ${browser || 'Safari'} has to be on.`, [], [['Try again', () => pair(invite), true], later]);
   } finally {
     pairing = false;
   }
+}
+
+/** The whole page takes on the color this phone has on the computer it sends to. */
+let worn;
+function wear() {
+  const c = targets().find(c => c.saved.tint) ?? computers.find(c => c.saved.tint), tint = c?.saved.tint ?? null, chip = $('#me');
+  chip.hidden = !tint; if (tint && chip.textContent !== c.saved.color) { chip.textContent = c.saved.color; chip.setAttribute('aria-label', `You are ${c.saved.color}. Your computers and your name`); }
+  if (worn === tint) return; worn = tint;
+  tint ? document.documentElement.style.setProperty('--you', tint) : document.documentElement.style.removeProperty('--you');
+  globe?.color(tint);
 }
 
 // What the words say
@@ -423,7 +442,7 @@ function show() {
   else if (got) title = `From ${parcel.from}`;
   else if (!stage.count) title = target ? 'Ready when you are' : '';
   const put = (e, words) => { if (e.textContent !== words) e.textContent = words; };
-  put($('#title'), title); put($('#detail'), detail);
+  wear(); put($('#title'), title); put($('#detail'), detail);
   lines();
   $('#ready').hidden = busy || got; $('#busy').hidden = !busy; $('#got').hidden = !got;
   put($('#line'), busy ? 'Keep Tachyon open until it is done' : got ? (parcel.words !== null ? 'A note' : `${parcel.files.length === 1 ? parcel.files[0].name : parcel.files.length + ' files'}, ${size(parcel.files.reduce((n, f) => n + f.size, 0))}`) : target && !near ? `Looking for ${called(to)}. Is Tachyon open there?` : stage.count ? stage.summary : 'Add or paste something to send');
@@ -509,8 +528,8 @@ async function sweep() { try { const dir = await inbox(); for await (const name 
 speaker(); fit(); show();
 // A party nobody said goodbye at is over by the next day.
 computers = JSON.parse(localStorage.getItem('computers') ?? '[]').filter(s => !s.guest || Date.now() - s.since < 12 * 3600e3).map(s => new Computer(s, told)); chosen = new Set(computers.slice(0, 1));
-globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); fit(); requestAnimationFrame(frame);
-if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing, myName)); }
+globe = new Globe($('#globe'), await (await fetch('globe.frag')).text()); globe.color(worn); fit(); requestAnimationFrame(frame);
+if (window.WebTransport) { await sweep(); computers.forEach(c => c.run(showing, me)); }
 show();
 
 // The app opens from its own copy. A newer one takes over as soon as nothing would be lost, and

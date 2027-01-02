@@ -1,3 +1,5 @@
+/* --you is the color the computer gave this phone. Without one, everything stays Tachyon's purple. */
+:root{--soft:color-mix(in srgb,var(--you,#a57df0) 55%,#fff);--button:color-mix(in srgb,var(--you,#6a35cf) 13%,#211e28);--pressed:color-mix(in srgb,var(--you,#6a35cf) 22%,#2a2732);--card:color-mix(in srgb,var(--you,#6a35cf) 9%,#121017);--bar:color-mix(in srgb,var(--you,#6a35cf) 5%,#0b0a0efa)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#08080a;color:#f4f1fa;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
@@ -10,23 +12,25 @@ h2{font-size:20px;font-weight:600;margin:0;overflow-wrap:anywhere}
 p{margin:0}
 #detail{color:#cfc8dd;font-size:15px;margin-top:2px;font-variant-numeric:tabular-nums}
 .corner{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto;display:flex;gap:8px}
-header:has(#invite:not([hidden])) #head{margin-top:54px}
+header:has(#invite:not([hidden])) #head,header:has(#me:not([hidden])) #head{margin-top:54px}
+#me{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto;min-height:44px;padding:0 15px 0 12px;display:flex;align-items:center;gap:9px;background:#17121fcc;border-color:color-mix(in srgb,var(--you) 55%,transparent)}
+#me::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--you);box-shadow:0 0 0 3px color-mix(in srgb,var(--you) 28%,transparent)}
 .corner #invite{min-height:44px;padding:0 16px;background:#17121fcc}
 #party canvas{display:block;width:min(100%,46dvh);height:auto;margin:16px auto 0;border-radius:22px}
 #party canvas[hidden]{display:none}
 #welcome .column input{width:100%;flex:none;text-align:center}
-footer{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:#0b0a0efa;border-top:1px solid #ffffff1a}
+footer{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:var(--bar);border-top:1px solid color-mix(in srgb,var(--you,#fff) 30%,#ffffff1a)}
 #line{text-align:center;color:#cfc8dd;font-size:14px;margin:0 0 10px;min-height:20px;text-wrap:balance}
 .row{display:flex;gap:10px;align-items:center}
 .row>button,.column>button{flex:1}
 .column{display:flex;flex-direction:column;gap:10px}
 .column>button{flex:none;width:100%}
-button{font:600 16px/1.1 inherit;font-family:inherit;color:#f4f1fa;background:#25202f;border:1px solid #ffffff2b;border-radius:13px;min-height:50px;padding:0 16px;cursor:pointer;transition:transform .15s,background .15s}
-button:active{transform:scale(.97);background:#322b40}
-button.main{background:#ece8f3;color:#141118;border-color:#fff}
+button{font:600 16px/1.1 inherit;font-family:inherit;color:#f4f1fa;background:var(--button);border:1px solid #ffffff2b;border-radius:13px;min-height:50px;padding:0 16px;cursor:pointer;transition:transform .15s,background .15s}
+button:active{transform:scale(.97);background:var(--pressed)}
+button.main{background:color-mix(in srgb,var(--you,#ece8f3) 62%,#fff);color:#141118;border-color:#fff}
 button.main:active{background:#fff}
 button:disabled{opacity:.42}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #b9a2ee;outline-offset:2px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--soft);outline-offset:2px}
 .row>button.round,button.round{flex:none;width:50px;padding:0;border-radius:50%;display:grid;place-items:center}
 #sound{width:44px;min-height:44px;height:44px;background:#17121fcc}
 #sound svg{width:20px;height:20px}
@@ -34,15 +38,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .row>.main{flex:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card,.tag,.spark{position:absolute;left:0;top:0;will-change:transform,opacity}
 .card{border-radius:11px;background:#1f1a30;border:1px solid #ffffff45;box-shadow:0 4px 10px #00000080;overflow:hidden}
-.card.chosen{border-color:#b9a2ee}
+.card.chosen{border-color:var(--you,#b9a2ee)}
 .card img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;border-radius:8px;-webkit-user-drag:none;pointer-events:none}
 .card b{position:absolute;left:11px;top:9px;font-size:21px;color:#cdbcf7}
 .card b.long{font-size:16px;top:12px}
 .card span{position:absolute;left:11px;right:9px;bottom:10px;font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .card.text span{top:10px;bottom:auto;font-size:13px;line-height:1.35;-webkit-line-clamp:4}
 .tag{padding:4px 11px;border-radius:13px;background:#17121fe6;border:1px solid #ffffff2b;color:#efeaf9;font-size:13px;font-weight:500;white-space:nowrap}
-.spark{width:6px;height:6px;margin:-3px;border-radius:50%;background:#f6f1ff;box-shadow:0 0 0 3px #7c4ddb4a}
-dialog{width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);overflow:auto;border:1px solid #ffffff2b;border-radius:22px;background:#15101f;color:#f4f1fa;padding:20px;animation:rise .28s cubic-bezier(.2,.9,.3,1)}
+.spark{width:6px;height:6px;margin:-3px;border-radius:50%;background:#f6f1ff;box-shadow:0 0 0 3px color-mix(in srgb,var(--you,#7c4ddb) 30%,transparent)}
+dialog{width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);overflow:auto;border:1px solid #ffffff2b;border-radius:22px;background:var(--card);color:#f4f1fa;padding:20px;animation:rise .28s cubic-bezier(.2,.9,.3,1)}
 dialog:focus{outline:none}
 dialog::backdrop{background:#050408b8}
 @keyframes rise{from{transform:translateY(18px) scale(.97);opacity:0}}
@@ -61,16 +65,16 @@ dialog .row{margin-top:18px}
 .list .pick small{display:block;font-weight:400;color:#cfc8dd;margin-top:3px}
 .list .drop{min-height:40px;font-size:14px}
 .list .tick{flex:none;width:34px;min-height:34px;height:34px;padding:0;border-radius:50%;background:none;border:2px solid #ffffff59;display:grid;place-items:center}
-.list .tick[aria-checked=true]{background:#8a5ce6;border-color:#8a5ce6}
+.list .tick[aria-checked=true]{background:var(--you,#8a5ce6);border-color:var(--you,#8a5ce6);color:var(--on,#fff)}
 .list .tick svg{width:19px;height:19px;opacity:0}
 .list .tick[aria-checked=true] svg{opacity:1}
-.list .chosen small{color:#cdbcf7}
+.list .chosen small{color:var(--soft)}
 #devices label{display:block;margin:18px 0 8px}
 #devices input{width:100%}
 #parts{list-style:none;margin:10px auto 0;padding:0;display:grid;gap:6px;width:min(280px,calc(100vw - 112px));text-align:left;font-size:14px}
 #parts li{display:flex;gap:10px;padding:7px 12px;border-radius:12px;background:#17121fe6;border:1px solid #ffffff1f}
 #parts span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#parts b{font-weight:500;color:#cdbcf7;font-variant-numeric:tabular-nums}
+#parts b{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
 #parts .bad b{color:#ffb4c0}
 #scan .picture{aspect-ratio:1;max-height:56dvh;margin-inline:auto}
 #scan video{width:100%;height:100%;max-height:none;object-fit:cover}
@@ -82,13 +86,31 @@ input[type=text]{flex:2;min-width:0;min-height:50px;border-radius:13px;border:1p
 #welcome ol{text-align:left;margin:16px 0 4px;padding-left:24px}
 #welcome li{margin:8px 0;padding-left:4px}
 #welcome .column{margin-top:18px}
-.taps{display:grid;gap:10px;margin:20px 0 4px;text-align:left}
-.taps div{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:15px;background:#221a33;border:1px solid #ffffff1f;font-weight:600;font-size:17px}
-.taps span{flex:none;width:42px;height:42px;border-radius:11px;background:#f1ecfb;color:#3b1d7c;display:grid;place-items:center}
-.taps svg{width:27px;height:27px}
-#welcome .then{margin-top:16px}
-body:has(#welcome[open] .taps) footer{visibility:hidden}
-.arrow{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);color:#c6adff;pointer-events:none;animation:nod 1.1s ease-in-out infinite alternate}
+#welcome.wide{width:min(460px,calc(100vw - 20px));padding:16px 14px}
+#welcome.wide>img{display:none}
+#welcome h2{text-wrap:balance;outline:none}
+#app:not([hidden]){margin-top:14px}
+#welcome .guide{display:grid;grid-template-columns:minmax(0,122px) minmax(0,1fr);gap:12px;align-items:center;margin:14px 0 2px;text-align:left}
+.phone{border-radius:23px;border:3px solid #4a4357;background:#0a0711;overflow:hidden;aspect-ratio:120/220}
+.phone svg{display:block;width:100%;height:100%;animation:show .3s ease-out}
+.ring{fill:none;stroke:var(--you,#c6adff);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ring 1.3s ease-out infinite}
+.touch{fill:var(--you,#c6adff);opacity:.5;transform-box:fill-box;transform-origin:center;animation:press 1.3s ease-in-out infinite}
+@keyframes show{from{opacity:.2}}
+@keyframes ring{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes press{0%,60%,100%{transform:scale(1)}30%{transform:scale(.72)}}
+#welcome .guide ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#welcome .guide li{margin:0;padding:0}
+.guide button{width:100%;min-height:42px;display:flex;align-items:center;gap:9px;padding:4px 7px;text-align:left;background:none;border-color:transparent;font-size:15px;line-height:1.2;transition:background .25s}
+.guide .now button{background:#ffffff1a;border-color:#ffffff2e}
+.guide span{flex:none;width:30px;height:30px;border-radius:9px;background:#f1ecfb;color:#3b1d7c;display:grid;place-items:center;overflow:hidden}
+.guide span svg{width:20px;height:20px}
+#welcome .guide img{width:30px;height:30px;margin:0;border-radius:0}
+.guide small{display:block;font-weight:400;font-size:12.5px;color:#cfc8dd;margin-top:1px}
+#welcome.wide .column{margin-top:12px}
+/* The smallest iPhones, with the browser's own bars around the page. */
+@media (max-height:600px){#welcome.wide{padding:11px 12px}#welcome.wide h2{font-size:19px}#welcome .guide{margin-top:8px;grid-template-columns:minmax(0,104px) minmax(0,1fr)}#welcome .guide ol{gap:0}.guide button{min-height:39px;padding:2px 6px;font-size:14px}.guide small{font-size:12px}#welcome.wide .column{margin-top:8px}}
+body:has(#welcome.wide[open]) footer{visibility:hidden}
+.arrow{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);color:var(--you,#c6adff);pointer-events:none;animation:nod 1.1s ease-in-out infinite alternate}
 .arrow svg{width:44px;height:44px;display:block}
 .arrow.menu{left:17vw}.arrow.more{right:5vw}
 @keyframes nod{from{transform:translateY(-9px)}to{transform:translateY(3px)}}
