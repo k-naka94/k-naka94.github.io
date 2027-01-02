@@ -92,7 +92,7 @@ export function myKey() {
   })();
 }
 
-/** What a scanned code says: where the computer is, a word that works once, and its fingerprint. */
+/** What a scanned code says: where the computer is, a word that works for a while, and its fingerprint. */
 export function readInvite(hash) {
   const p = hash.replace(/^.*#/, '').split('/');
   if (p.length !== 4 || !/^[\d.]{7,15}$|^\[?[0-9a-fA-F:]+\]?$/.test(p[0]) || !/^\d{1,5}$/.test(p[1])) return null;
@@ -142,14 +142,14 @@ export class Computer {
   }
 
   /** Runs for as long as the computer is paired. */
-  async run(awake) {
+  async run(awake, name) {
     let rest = 500;
     while (!this.over) {
       await awake();
       for (const at of [this.saved.at, this.saved.host].filter(Boolean)) {
         if (this.over) return;
         try {
-          const { wt, welcome } = await enter(at, this.saved.port, this.saved.certs, undefined, '');
+          const { wt, welcome } = await enter(at, this.saved.port, this.saved.certs, undefined, name());
           rest = 500;
           Object.assign(this.saved, { name: welcome.name, certs: welcome.certs, host: welcome.host || null });
           this.wt = wt;
@@ -171,6 +171,8 @@ export class Computer {
 
   /** iOS freezes pages in the background, and a frozen connection can look alive afterwards. */
   check() { const wt = this.wt; if (wt) limit(wt.createBidirectionalStream().then(s => s.writable.abort()), 2500, '').catch(() => { try { wt.close(); } catch { /* Gone already. */ } }); }
+  /** Connects afresh, so the computer hears a new name. */
+  again() { if (!this.transfers.size) try { this.wt?.close(); } catch { /* Gone already. */ } }
   leave() { this.over = true; try { this.wt?.close(); } catch { /* Gone already. */ } }
   ready(ms) { return this.wt ? Promise.resolve(this.wt) : limit(new Promise(go => this.waiting.push(go)), ms, `couldn't reach ${this.name}`); }
 

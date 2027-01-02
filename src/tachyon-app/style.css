@@ -55,9 +55,21 @@ dialog .row{margin-top:18px}
 .list .pick{flex:1;text-align:left;background:none;border:0;padding:0 4px;min-width:0}
 .list .pick small{display:block;font-weight:400;color:#cfc8dd;margin-top:3px}
 .list .drop{min-height:40px;font-size:14px}
-details{margin-top:6px}
-summary{padding:12px 0;font-weight:600;cursor:pointer}
-input[type=text],#link{flex:2;min-width:0;min-height:50px;border-radius:13px;border:1px solid #ffffff2b;background:#0a0810;color:#f4f1fa;padding:0 14px;font:16px inherit;font-family:inherit;-webkit-user-select:text;user-select:text}
+.list .tick{flex:none;width:34px;min-height:34px;height:34px;padding:0;border-radius:50%;background:none;border:2px solid #ffffff59;display:grid;place-items:center}
+.list .tick[aria-checked=true]{background:#8a5ce6;border-color:#8a5ce6}
+.list .tick svg{width:19px;height:19px;opacity:0}
+.list .tick[aria-checked=true] svg{opacity:1}
+.list .chosen small{color:#cdbcf7}
+#devices label{display:block;margin:18px 0 8px}
+#devices input{width:100%}
+#parts{list-style:none;margin:10px auto 0;padding:0;display:grid;gap:6px;width:min(280px,calc(100vw - 112px));text-align:left;font-size:14px}
+#parts li{display:flex;gap:10px;padding:7px 12px;border-radius:12px;background:#17121fe6;border:1px solid #ffffff1f}
+#parts span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#parts b{font-weight:500;color:#cdbcf7;font-variant-numeric:tabular-nums}
+#parts .bad b{color:#ffb4c0}
+#scan .picture{aspect-ratio:1;max-height:56dvh;margin-inline:auto}
+#scan video{width:100%;height:100%;max-height:none;object-fit:cover}
+input[type=text]{flex:2;min-width:0;min-height:50px;border-radius:13px;border:1px solid #ffffff2b;background:#0a0810;color:#f4f1fa;padding:0 14px;font:16px inherit;font-family:inherit;-webkit-user-select:text;user-select:text}
 #welcome{text-align:center}
 #welcome img{display:block;margin:4px auto 12px;border-radius:19px}
 #welcome .say:empty{display:none}
