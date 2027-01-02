@@ -74,7 +74,8 @@ To check on the next round:
 
 - [x] Build and sign 1.3.2
 - [x] Release 1.3.2 on GitHub
-- [ ] Build, sign and release 1.4.2 (1.4.1 is built and signed, not yet published)
+- [x] Build, sign and release 1.4.2. It covers everything since 1.3.2, and 1.4.1 was skipped
+- [ ] Install 1.4.2 over 1.3.2 on an Android phone, and see that the saved rounds are still there
 - [ ] Only if you want GitHub to build it by itself: add the two secrets, once, with `./android-key.sh`
 - [ ] Check the colored temperature, wind and windsock on the locked screen
 
