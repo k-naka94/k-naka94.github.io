@@ -1,5 +1,9 @@
 /* --you is the color the computer gave this phone. Without one, everything stays Tachyon's purple. */
 :root{--soft:color-mix(in srgb,var(--you,#a57df0) 55%,#fff);--button:color-mix(in srgb,var(--you,#6a35cf) 13%,#211e28);--pressed:color-mix(in srgb,var(--you,#6a35cf) 22%,#2a2732);--card:color-mix(in srgb,var(--you,#6a35cf) 9%,#121017);--bar:color-mix(in srgb,var(--you,#6a35cf) 5%,#0b0a0efa)}
+/* iOS cuts a Home Screen app short by the height of the status bar (WebKit bug 313800) and shows the page's
+   own color below it. In the color of the bar, that strip belongs to the bar. */
+html.solo{background:color-mix(in srgb,var(--you,#6a35cf) 5%,#0b0a0e)}
+html.cut footer{padding-bottom:12px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#08080a;color:#f4f1fa;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
