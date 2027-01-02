@@ -11,6 +11,17 @@ Tick a box when it's done. New items go at the bottom of their section. Plans fo
 - [x] "Back to play" sat lower than the button beside it (1.3)
 - [x] Holes without a map showed greens and tees from other holes (1.3)
 - [x] Search and filters stopped working on the Rounds page after a range round (1.3.2)
+- [x] Statistics review, 1.4.0. Every table, formula and source was checked, and these were wrong:
+  - Typical three-putts a round were too high (2.4 at a 10 handicap, now 1.3). Typical greens hit at 15 and 20 were off (19% at 20, now 14%)
+  - Typical greens hit by distance was 10 to 15 points too high. Typical putts made was too low from long range (9% at 15 feet for a 10 handicap, published 17%)
+  - The short game was measured against one flat number at every distance. Now every spot has its own
+  - Strokes gained and the Review used two different typical golfers. Now there is one
+  - Up and downs were compared with a rate that counted something else
+  - A first putt the app measured to the middle of the green was treated as if you had said it
+  - Hitting short, or offline, was said to cost higher handicaps more than it does
+  - A wind behind you was given the same help however far you hit it
+  - Before you have a handicap, a hole now counts for at most par plus five, as the rules say
+  - Shots that couch mode hit for you counted as real ones
 
 ## Feedback and changes
 
@@ -37,21 +48,32 @@ From the first live round:
 - [x] Yards uphill or downhill to the green, under the wind (1.3.1)
 - [x] A link that isn’t a Good Lies map says so, and the sharing page mentions your first name (on the web now, in the phone apps with the next version)
 
+From the statistics review:
+
+- [x] Open any shot you marked to see what it was worth, what the typical golfer does from both ends of it, what it played like on a calm day, and how far off all that could be (1.4.0)
+- [x] Each shot keeps the weather, the phone's own GPS accuracy and how the spot was placed. None of it adds a tap (1.4.0)
+- [x] The first putt is a dashed guess until you tap the real length (1.4.0)
+- [x] Tests for the numbers: `node tests/good-lies/model.cjs`, and `node tests/good-lies/habits.cjs` for habits (1.4.0)
+- [ ] Decide: dropping where a lost or out of bounds ball went adds one stroke. The local rule that allows it (E-5) says two
+
 To check on the next round:
 
 - [ ] The map keeps up with you while you walk
 - [ ] Undo, press and hold, and the scorecard line feel right with a glove on
 - [ ] Yardages match the signs
+- [ ] Open a few shots afterwards. Do the numbers match how they felt?
+- [ ] Tap the real first putt length on a few greens, and see that the dashed guess goes solid
 
 ## Android only
 
 - [x] Build and sign 1.3.2
 - [x] Release 1.3.2 on GitHub
+- [ ] Build, sign and release 1.4.0
 - [ ] Only if you want GitHub to build it by itself: add the two secrets, once, with `./android-key.sh`
 - [ ] Check the colored temperature, wind and windsock on the locked screen
 
 ## Apple only
 
-- [ ] Put 1.3.2 on the iPhone with `./iphone.sh`
+- [ ] Put 1.4.0 on the iPhone with `./iphone.sh`
 - [ ] Lock Screen yardages blank with the always-on display (fixed, needs a check on the phone)
 - [ ] Check the colored temperature, wind and windsock on the Lock Screen

@@ -16,6 +16,7 @@ struct Hole: Codable {
     var at: [Double]?     // where the app last saw you
     var air: Double       // how far the ball carries in this air, against a normal Boise day
     var wind: Double      // mph
+    var tail: Double?     // how much a mile an hour behind you helps, as a share of the shot. It depends on how far you hit it
     var from: Double      // where it blows from, in degrees
     var temp: Int
     var still: Bool?      // no GPS to follow: couch mode, or a round from the mat
@@ -76,7 +77,7 @@ struct Hole: Codable {
         let front = hits.count > 1 ? d * hits.min()! : max(0, d - 12)
         let back = hits.isEmpty ? d + 12 : d * hits.max()!
         let head = wind * cos((from - b) * Hole.rad)
-        let carry = air * (head > 0 ? 1 - 0.0068 * head : 1 - 0.0055 * head)
+        let carry = air * (head > 0 ? 1 - 0.0068 * head : 1 - (tail ?? 0.0055) * head)
         let up = hills.map { ($0.feet(mid) - $0.feet(p)) / 3 } ?? 0 // a yard up plays a yard longer
         let plays = { (x: Double) -> Int in max(1, Int((x / carry + up).rounded())) }
         let way = head > wind * 0.5 ? "into you" : head < -wind * 0.5 ? "helping" : "across"

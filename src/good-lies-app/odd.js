@@ -12,15 +12,16 @@ function oddRound(holes) { // holes: scored holes with their shots. Gives each o
     if (far >= 0) return `${aN(gap(h.sh, far + 1))} ${gap(h.sh, far + 1)}-yard ${(club(h.sh[far + 1].club) || { name: 'shot' }).name.toLowerCase()}`; return '';
   });
 }
+const MADE = 'Couch mode hit a shot here'; // not a real one, so the hole waits until you say it happened
 function flagRound(a) { // the holes of the round being finished that still need a yes
   const L = a.holes.map((h, i) => ({ h, i })).filter(x => x.h.fin), why = oddRound(L.map(({ h }) => ({ ...h.fin, sh: h.shots.length ? h.shots : [{ p: [0, 0] }], re: h.re })));
-  return L.map((x, k) => ({ ...x, why: x.h.fin.ok ? '' : why[k] })).filter(x => { if (x.why) x.h.fin.odd = x.why; else delete x.h.fin.odd; return x.why; });
+  return L.map((x, k) => ({ ...x, why: x.h.fin.ok ? '' : why[k] })).filter(x => { if (x.why) x.h.fin.odd = x.why; else if (!x.h.fin.ok && x.h.shots.some(s => s.z)) x.h.fin.odd = MADE; else delete x.h.fin.odd; return x.why; });
 }
 
 /* ---------- going through a hole one swing at a time ---------- */
 let WK = null; // { list, k, step }: the odd holes, which one is open, and where you are in it
 function walk(list) { closeSheet(); WK = { list, k: 0, step: 'ask' }; openWalk(); }
-function openWalk() { const w = WK, x = w.list[w.k]; w.step = 'ask'; w.putts = 1; w.fp = 20; openHole(x.i); H.rv = H.cam = null; const s = x.h.shots.at(-1); if (s) H.pos = s.p.slice(); hud(); fit(); }
+function openWalk() { const w = WK, x = w.list[w.k]; w.step = 'ask'; w.putts = 1; w.fp = 20; w.fs = 0; openHole(x.i); H.rv = H.cam = null; const s = x.h.shots.at(-1); if (s) H.pos = s.p.slice(); hud(); fit(); }
 function endWalk(done) { WK = null; const n = S.active; if (!n) return; fold(); if (done) return finishRound(true); hud(); }
 function nextWalk() { const w = WK; if (++w.k < w.list.length) return openWalk(); endWalk(true); }
 const RES = { green: ['Green', 'flag'], short: ['Short', 'down'], long: ['Long', 'up'], L: TR.L, R: TR.R, sand: TR.sand, water: TR.water, lost: TR.lost, ob: TR.ob };
@@ -44,9 +45,9 @@ function walkPanel() { // the step you are on, in the same place the club button
     go('#clubs [data-tr]', d => add(d.tr, rough(d.tr, from))); $('#wh').onclick = () => { w.putts = 0; add('green', mid(g.green).slice()); w.step = 'sum'; hud(); };
   } else if (w.step === 'putts') {
     const FT = [3, 6, 10, 15, 20, 30, 45]; panel('walk', `<p><b>On the green</b><span>${count}</span></p><p class="lbl">Putts</p><div class="hs">${[1, 2, 3, 4, 5].map(k => `<button class="chip${k === w.putts ? ' on' : ''}" data-p="${k}">${k}</button>`).join('')}</div><p class="lbl">First putt</p><div class="hs">${FT.map(k => `<button class="chip${k === w.fp ? ' on' : ''}" data-f="${k}">${k === 45 ? '45+' : k} ft</button>`).join('')}</div><button class="btn go" id="wn">Next</button>`);
-    go('#clubs [data-p]', d => { w.putts = +d.p; walkPanel(); }); go('#clubs [data-f]', d => { w.fp = +d.f; walkPanel(); }); $('#wn').onclick = () => { w.step = 'sum'; hud(); };
+    go('#clubs [data-p]', d => { w.putts = +d.p; walkPanel(); }); go('#clubs [data-f]', d => { w.fp = +d.f; w.fs = 1; walkPanel(); }); $('#wn').onclick = () => { w.step = 'sum'; hud(); };
   } else {
-    const q = { ...guess(), note: (f && f.note) || '' }; q.score += w.putts - q.putts; q.putts = w.putts; q.fp = w.putts ? w.fp : 0; const d = q.score - q.par;
+    const q = { ...guess(), note: (f && f.note) || '' }; q.score += w.putts - q.putts; q.putts = w.putts; q.fp = w.putts ? w.fp : 0; if (w.putts && w.fs) q.fs = 1; const d = q.score - q.par;
     panel('walk', `<p><b>That makes ${q.score}</b><span>${d ? toPar(d) : 'Par'}</span></p><p class="dim">${plural(h.shots.length - 1, 'shot')}${q.pen ? `, ${plural(q.pen, 'penalty stroke')}` : ''}${q.putts ? `, ${plural(q.putts, 'putt')}` : ''}.</p><button class="btn go" id="ws">Save hole ${h.n}</button>`);
     $('#ws').onclick = () => { h.fin = { ...q, ok: 1 }; w.keep = null; save(); nextWalk(); };
   }

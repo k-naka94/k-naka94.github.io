@@ -1,5 +1,5 @@
 // Good Lies core: storage, distances, weather maths, clubs, strokes gained, sample season
-const VERSION = '1.3.2'; // the iPhone and Android projects carry the same number
+const VERSION = '1.4.0'; // the iPhone and Android projects carry the same number
 const YD = 1.0936133, RAD = Math.PI / 180;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +59,10 @@ const rho = (tF, rh, ft = 2700) => { const c = (tF - 32) / 1.8, K = c + 273.15, 
 const RHO0 = rho(75, 30);                          // a normal Boise golf day, which your club distances already include
 const airX = c => 1 + .5 * (1 - rho(c.t, c.h) / RHO0) + ((c.el || 2700) - 2700) * 1.16e-5;   // about 1.5 yards per 10°F on a 150 yard shot, and 1.16% for every 1,000 feet above Boise (Titleist)
 const headwind = (c, b) => c.w * Math.cos((c.d - b) * RAD); // c.d is where the wind comes from
-const windX = (c, b) => { const h = headwind(c, b); return h > 0 ? 1 - .0068 * h : 1 - .0055 * h; };
+/* Into the wind: .68% of the shot for each mph. TrackMan, by way of GOLF.com in 2019: a 300 yard shot flies 259 into 20 mph. A wind behind helps less, and helps a slower swing less again:
+   333 for that same shot (.55%), but about half a yard per mph for golfers who hit it 200 (PING, 2023). So it goes by how far you hit your driver. A flight simulation agrees with both. */
+const tailX = () => { const b = S && S.bag && club('dr'); return .0025 + .003 * clamp(((b ? b.mu : 240) - 200) / 100, 0, 1); };
+const windX = (c, b) => { const h = headwind(c, b); return 1 - (h > 0 ? .0068 : tailX()) * h; };
 const condNow = () => { const a = S.active; return { ...S.cond, ...(a && a.kind === 'range' && a.wx), el: a ? (course(a.cid) || {}).el : 0 }; }; // always the real weather. Only a round from the mat can swap it (a.wx)
 const MAT = { t: 75, w: 0, d: 0, h: 30 };          // what your clubs learn from a mat: the ball flew at the range, not in the weather on screen
 const plays = (d, b, c = condNow()) => d / (airX(c) * windX(c, b));
@@ -198,28 +201,12 @@ const TB = (() => {
   };
 })();
 const ex = (k, d) => { const t = TB[k]; if (d <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (d <= t[i][0]) { const [a, x] = t[i - 1], [b, y] = t[i]; return x + (y - x) * (d - a) / (b - a); } return t.at(-1)[1]; };
-function sgHole(h) {
-  const E = ex('tee', h.len), P = h.putts ? ex('green', h.fp) : 0, putt = h.putts ? P - h.putts : 0, long = h.par > 3, pen = h.pen || 0, rt = (h.re || []).filter(x => !x.free).length, tp = h.sh ? Math.min(pen, rt + (h.sh[1] && ['water', 'lost', 'ob'].includes(h.sh[1].r) ? 1 : 0)) : pen;
-  const lie = h.tee === 'F' ? 'fw' : h.lie === 'sand' || h.lie === 'trees' ? h.lie : h.lie === 'brush' ? 'trees' : 'rough', tee = long ? E - ex(lie, Math.max(20, h.len - (h.td || 225))) - 1 - tp - rt : 0;
-  const mids = h.score - h.putts - pen - rt - (long ? 1 : 0), ns = h.score - h.putts <= h.par - 2 ? 0 : Math.max(mids > 0 ? 1 : 0, mids - (h.par === 5 ? 2 : 1));
-  const shrt = ns ? 2.55 - P - ns : 0;
-  return { tee, app: E - h.score - tee - shrt - putt, short: shrt, putt };
-}
 const helpBtn = t => `<button class="rb" id="hp" aria-label="${t}">${ico.help}</button>`;
 const CATS = [['tee', 'Off the tee'], ['app', 'Approach'], ['short', 'Short game'], ['putt', 'Putting']];
-/* A typical golfer at each handicap against tour, per 18 holes. Totals, fairways and driving distance: Shot Scope averages.
-   The split between long game, short game and putting: Broadie 2008, table 4. The two are combined, so it is an estimate. */
-const TYPS = { 0: [-1.2, -2.7, -.6, -.8], 5: [-2.3, -4.7, -2, -1.8], 10: [-3.5, -6.6, -3.3, -2.4], 15: [-4.7, -8.4, -4.6, -3.1], 20: [-5.9, -10, -6, -4], 36: [-9.5, -16, -10, -7] };
-const BENCH = { fir: { 0: 50, 5: 51, 10: 48, 15: 47, 20: 45, 36: 40 }, gir: { 0: 59, 5: 41, 10: 32, 15: 23, 20: 19, 36: 9 }, ud: { 0: 53, 5: 47, 10: 39, 15: 34, 20: 31, 36: 22 }, putts: { 0: 29.9, 5: 30.3, 10: 31.2, 15: 32.3, 20: 33.4, 36: 36 }, p3: { 0: .8, 5: 1.5, 10: 2.4, 15: 3.5, 20: 4.6, 36: 7 }, over: { 0: 2.4, 5: 8, 10: 13, 15: 18, 20: 23.2, 36: 39 } };
-const atHcp = (t, h) => { const k = Object.keys(t).map(Number).sort((a, b) => a - b); for (let i = 1; i < k.length; i++) if (h <= k[i]) { const a = k[i - 1], b = k[i], q = (h - a) / (b - a), x = t[a], y = t[b]; return Array.isArray(x) ? x.map((v, j) => v + (y[j] - v) * q) : x + (y - x) * q; } return t[k.at(-1)]; };
-const bench = k => atHcp(BENCH[k], S.me.hcp);
-function typ() { const v = S.me.vs === 'tour' ? [0, 0, 0, 0] : atHcp(TYPS, S.me.hcp); return { tee: v[0], app: v[1], short: v[2], putt: v[3] }; }
-function sgOf(holes) { // average per 18 over any set of holes, against whoever you chose
-  const hs = holes.filter(h => h.score && !h.odd && !h.thin), o = { tee: 0, app: 0, short: 0, putt: 0 }, t = typ(); hs.forEach(h => { const s = sgHole(h); for (const k in o) o[k] += s[k]; }); const n = hs.length, few = n < 9; /* a handful of holes is shown as it was, never blown up to 18 */ for (const k in o) o[k] = few ? o[k] - t[k] * n / 18 : o[k] * 18 / n - t[k]; return o;
-}
-const sgRound = r => sgOf(r.holes);
 const rScore = r => sum(r.holes.map(h => h.score || 0)), rPar = r => sum(r.holes.filter(h => h.score).map(h => h.par));
-const saltOf = r => { const c = r.c, x = Math.max(0, 50 - c.t) * .06 + Math.max(0, c.w - 11) * .2; return x >= .6 ? { x, why: [c.t < 46 ? 'cold' : '', c.w > 13 ? 'windy' : ''].filter(Boolean).join(' and ') || 'rough weather' } : null; };
+/* Rough weather, in strokes a round against a mild day with a light wind. From 108,000 rounds on the PGA TOUR (Ehrlich and others, International Journal of Golf Science): 1.15 strokes for every 8.6 mph of wind,
+   and a stroke for every 20 degrees colder. Nobody has published it for amateurs, so the app says whose number it is. */
+const saltOf = r => { const c = r.c, cold = Math.max(0, 70 - c.t) * .05, wind = Math.max(0, c.w - 5) * .134, x = cold + wind; return x >= 1.5 ? { x, why: [cold >= 1 ? 'cold' : '', wind >= 1 ? 'windy' : ''].filter(Boolean).join(' and ') || 'cool and breezy' } : null; };
 
 /* ---------- a made-up season so the app opens in use ---------- */
 function seed() {
@@ -234,9 +221,9 @@ function seed() {
     const holes = c.holes.slice(0, 18).map(h => {
       const y = yardage(c, h.n, teeId), len = holeLen(c, h.n, teeId) || 380, par = h.par; let pen = 0, tee = '-', lie = 'fw', td = 0, ap = len, lay = 0;
       if (par > 3) { td = Math.round(Math.min(len - 55, (drv ? 246 : 234) + g() * (drv ? 20 : 13) - Math.max(0, 60 - cond.t) * .25)); const x = rnd(); tee = drv ? (x < .37 ? 'F' : x < .83 ? 'R' : 'L') : (x < .6 ? 'F' : x < .86 ? 'R' : 'L'); if (tee !== 'F') { const q = rnd(); if (q < (drv ? .17 : .04)) { pen = 1; lie = rnd() < .5 ? 'water' : 'lost'; } else lie = q < .34 ? 'trees' : q < .46 ? 'sand' : 'rough'; } ap = len - td; if (par === 5 && ap > 215) { lay = 1; ap = Math.round(clamp(ap - 205 + g() * 12, 40, 200)); } }
-      const gir = rnd() < clamp(1 / (1 + Math.exp((ap - 142) / 50)) + (ap < 100 ? -.06 : 0) - (!lay && (tee === 'R' || tee === 'L') ? (lie === 'trees' ? .2 : .08) : 0) - pen * .08 - Math.max(0, cond.w - 10) * .008, .06, .8);
+      const gir = rnd() < clamp(typGreenAt(ap, 10) + .03 - (!lay && (tee === 'R' || tee === 'L') ? (lie === 'trees' ? .2 : .08) : 0) - pen * .08 - Math.max(0, cond.w - 10) * .008, .06, .8);
       const ns = gir ? 0 : rnd() < .77 ? 1 : 2, fp = Math.round(gir ? clamp(5 + exp(19 + ap * .05), 4, 70) : clamp(3 + exp(9), 2, 40)), x = rnd(), p1 = fp < 4 ? .93 : clamp(1.75 / Math.pow(fp, .78) - .06, .03, .9), p3 = fp > 22 ? .17 + (fp - 22) * .008 : .035, putts = x < p1 ? 1 : x > 1 - p3 ? 3 : 2;
-      return { n: h.n, par, len, score: (par > 3 ? 1 : 0) + lay + 1 + ns + pen + putts, putts, fp, tee, lie, tc: par > 3 ? (drv ? 'dr' : '3w') : '', td, ap: Math.round(ap), pen, note: '' };
+      return { n: h.n, par, len, score: (par > 3 ? 1 : 0) + lay + 1 + ns + pen + putts, putts, fp, fs: 1, tee, lie, tc: par > 3 ? (drv ? 'dr' : '3w') : '', td, ap: Math.round(ap), pen, note: '' };
     });
     S.rounds.push({ id: 'r' + S.rounds.length, cid: c.id, date, kind, tee: teeId, c: cond, holes });
   };
@@ -253,7 +240,7 @@ function seedShots() { // where the sample golfer's shots finished, worked back 
       const g = geom(c, h.n), L = g && playLine(c, h.n, r.tee); if (!g || !h.score) return; const G = mid(g.green), spot = (d, s) => { let p = L[0], k = d / YD; for (let i = 1; i < L.length; i++) { const v = [L[i][0] - p[0], L[i][1] - p[1]], l = Math.hypot(...v) || 1; if (k <= l || i === L.length - 1) { const q = k / l; return [p[0] + v[0] * q + v[1] / l * s / YD, p[1] + v[1] * q - v[0] / l * s / YD]; } k -= l; p = L[i]; } }, total = lineYds(L), sh = [{ p: L[0].slice() }], gir = h.score - h.putts <= h.par - 2, round1 = p => p.map(v => Math.round(v * 10) / 10);
       const add = (p, club, a, x = {}) => { const f = sh.at(-1).p; sh.push({ p: round1(p), club, ...(a ? { a: round1(a) } : {}), ...(u() < .25 ? { q: 1 } : {}), x: Math.round(carryX(f, p, { ...r.c, el: c.el }) * 1000) / 1000, ...x }); n[club] = (n[club] || 0) + 1; };
       if (h.par > 3) add(spot(Math.min(h.td, total - 40), h.tee === 'F' ? (u() - .5) * 26 : (h.tee === 'R' ? 1 : -1) * (24 + u() * 22)), h.tc || '3w', spot(Math.min(232, total - 60), 0), ['sand', 'trees', 'water', 'lost'].includes(h.lie) ? { r: h.lie, side: h.tee === 'L' ? 'L' : 'R' } : {});
-      const left = h.score - h.putts - (h.pen || 0) - (h.par > 3 ? 1 : 0), short = gir ? 0 : Math.max(1, left - 1 - (h.par === 5 && total - h.td > 215 ? 1 : 0)); if (left - 1 - short > 0) { const p = spot(total - h.ap, (u() - .5) * 24); add(p, pickClub(yds(sh.at(-1).p, p)).id, p); }
+      const left = h.score - h.putts - (h.pen || 0) - (h.par > 3 ? 1 : 0), short = gir ? 0 : Math.max(1, left - 1 - (h.par === 5 && h.len - h.td > 215 ? 1 : 0)); if (left - 1 - short > 0) { const p = spot(total - h.ap, (u() - .5) * 24); add(p, pickClub(yds(sh.at(-1).p, p)).id, p); }
       const f = sh.at(-1).p, e = greenEdges(f, g.green), b = Math.atan2(G[0] - f[0], G[1] - f[1]), off = (d, s) => [f[0] + Math.sin(b) * d / YD + Math.cos(b) * s / YD, f[1] + Math.cos(b) * d / YD - Math.sin(b) * s / YD], on = k => { let w = Math.max(1, k / 3) / YD, t = u() * 6.28; for (;;) { const p = [G[0] + Math.cos(t) * w, G[1] + Math.sin(t) * w]; if (inside(p, g.green) || w < 1) return p; w *= .8; } }, v = u(), miss = v < .68 ? off(e.front - 4 - u() * 16, (u() - .4) * 20) : v < .78 ? off(e.back + 4 + u() * 8, (u() - .5) * 14) : off(e.center - 3 + u() * 6, (u() < .7 ? 1 : -1) * (17 + u() * 12));
       add(gir ? on(h.fp) : miss, pickClub(yds(f, G)).id, G); for (let i = 1; i <= short; i++) add(i === short ? on(h.fp) : off(e.front - 1 - u() * 3, (u() - .5) * 8), '58'); h.sh = sh;
     }); S.bag.forEach(b => b.n += n[b.id] || 0);
